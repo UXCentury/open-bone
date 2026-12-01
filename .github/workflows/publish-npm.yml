@@ -73,6 +73,27 @@ jobs:
       - run: pnpm test
       - run: pnpm build:packages
 
+      # Asks npm for a publish token the way the npm CLI does (GitHub ID token → npm token exchange) and prints npm's
+      # answer and the ID token's claims that npm matches against the trusted publisher. The npm token it may get is
+      # short-lived, never printed and not used. Runs on dry runs too, so trusted publishing can be checked without
+      # publishing.
+      - name: Check trusted publishing
+        if: vars.NPM_TRUSTED_PUBLISHING == 'true' || env.DRY_RUN == 'true'
+        run: |
+          idtoken=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=npm:registry.npmjs.org" | node -p 'JSON.parse(require("fs").readFileSync(0)).value')
+          echo "ID token claims:"
+          node -e '
+            const c = JSON.parse(Buffer.from(process.argv[1].split(".")[1], "base64url"));
+            for (const k of ["aud", "repository", "repository_owner", "workflow_ref", "job_workflow_ref", "environment", "event_name", "ref", "repository_visibility"]) console.log(`  ${k}: ${c[k]}`);
+          ' "$idtoken"
+          for pkg in @openbone/core openbone; do
+            code=$(curl -s -o oidc.json -w "%{http_code}" -X POST -H "Authorization: Bearer $idtoken" \
+              "https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/${pkg/\//%2F}")
+            echo "Token exchange for $pkg: HTTP $code $(node -p 'const j = JSON.parse(require("fs").readFileSync("oidc.json", "utf8")); j.token ? "(token received)" : JSON.stringify(j)' 2>/dev/null || cat oidc.json)"
+          done
+          rm -f oidc.json
+
       # pnpm publishes in dependency order, replaces workspace:* with the real versions and skips versions that are
       # already on npm.
       - name: Publish
@@ -87,6 +108,8 @@ jobs:
             # line `_authToken=${NODE_AUTH_TOKEN}`) counts as configured and ends in ENEEDAUTH.
             unset NODE_AUTH_TOKEN
             sed -i '/_authToken/d' "$NPM_CONFIG_USERCONFIG"
+            # npm logs why an OIDC sign-in failed only at this level, then reports ENEEDAUTH.
+            export NPM_CONFIG_LOGLEVEL=verbose
           fi
           if [ "$DRY_RUN" = "true" ]; then
             pnpm -r --filter "./packages/*" publish --access public --no-git-checks --dry-run
