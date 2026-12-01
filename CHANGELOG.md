@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.14
+
+- No changes to the Unity package; released with OpenBone 0.4.14 (Animate from video in the editor and MCP), so every package keeps the same version.
+
 ## 0.4.13
 
 - No changes to the Unity package; released with OpenBone 0.4.13 (MCP: tools with bezier curves or particle ranges load in clients that check tool schemas strictly, such as the Claude API), so every package keeps the same version.
