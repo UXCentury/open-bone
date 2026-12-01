@@ -80,7 +80,14 @@ jobs:
           # With trusted publishing on, no token is passed, so npm must authenticate through OIDC (and a missing or
           # wrong trusted publisher fails loudly instead of quietly falling back to the token).
           NODE_AUTH_TOKEN: ${{ vars.NPM_TRUSTED_PUBLISHING != 'true' && secrets.NPM_TOKEN || '' }}
+          TRUSTED_PUBLISHING: ${{ vars.NPM_TRUSTED_PUBLISHING }}
         run: |
+          if [ "$TRUSTED_PUBLISHING" = "true" ]; then
+            # npm only signs in through OIDC when no token is configured at all: an empty one (setup-node's .npmrc
+            # line `_authToken=${NODE_AUTH_TOKEN}`) counts as configured and ends in ENEEDAUTH.
+            unset NODE_AUTH_TOKEN
+            sed -i '/_authToken/d' "$NPM_CONFIG_USERCONFIG"
+          fi
           if [ "$DRY_RUN" = "true" ]; then
             pnpm -r --filter "./packages/*" publish --access public --no-git-checks --dry-run
           else
