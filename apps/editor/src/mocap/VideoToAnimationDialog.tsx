@@ -2,6 +2,7 @@
  * Animate from video: pick a video (or record one with the webcam), track the body in it, check which bone follows
  * which body part, and key an animation. Tracking runs in the browser with the bundled model; one undo step.
  */
+import { cleanUpAsk } from "../key-tools.ts";
 import {
   POSE_LANDMARKS,
   POSE_SEGMENTS,
@@ -263,7 +264,11 @@ export function VideoToAnimationDialog() {
     if (anim) setAnimationId(anim.id);
     setMode("animate");
     close();
-    toast(`Animated ${Object.keys(res.mapping).length} bones from the video: ${res.keys} keys over ${res.duration.toFixed(2)} s`);
+    toast(
+      `Animated ${Object.keys(res.mapping).length} bones from the video: ${res.keys} keys over ${res.duration.toFixed(2)} s`,
+      "info",
+      anim ? { label: "Clean up…", run: () => cleanUpAsk(anim.id) } : undefined,
+    );
     for (const w of res.warnings) toast(w, "info");
   };
 

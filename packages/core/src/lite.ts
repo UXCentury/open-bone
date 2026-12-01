@@ -4,6 +4,7 @@
  */
 export * from "./types.ts";
 export * from "./math.ts";
+export * from "./keys.ts";
 export * from "./document.ts";
 export * from "./geometry.ts";
 export * from "./path.ts";

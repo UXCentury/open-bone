@@ -91,7 +91,7 @@ function partTransformMenu(slotId: string, attName: string | null | undefined): 
 }
 import { playActive } from "./play.ts";
 import { setShortcutsOpen } from "./shortcuts/actions.ts";
-import { toast, loadDocument, mode, onionSkin, selection, setSelection, showBones, showMesh, store, apply, tool, setTool, type Tool } from "./state.ts";
+import { toast, loadDocument, mode, motionPaths, onionSkin, selection, setSelection, showBones, showMesh, store, apply, tool, setTool, type Tool } from "./state.ts";
 
 /** Examples gallery visibility. */
 export const [examplesOpen, setExamplesOpen] = createSignal(false);
@@ -319,6 +319,7 @@ export function contextItems(target: HTMLElement): MenuItem[] | null {
       { label: "Grid", checked: viewAids().grid, action: () => toggleViewAid("grid") },
       { label: "Rulers and guides", checked: viewAids().rulers, action: () => toggleViewAid("rulers") },
       { label: "Onion skin", shortcut: "view.onion", checked: onionSkin() },
+      { label: "Motion paths", shortcut: "view.motionPaths", checked: motionPaths() },
     ];
   }
   if (row) return [...selectionItems(), "sep", ...editItems()];

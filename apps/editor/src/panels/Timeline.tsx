@@ -1,4 +1,4 @@
-import { type Curve, EASINGS, type Key, type Timeline as TL, animationDuration } from "@openbone/core";
+import { type AnimationMarker, type Curve, EASINGS, type Key, type Timeline as TL, animationDuration } from "@openbone/core";
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import { isMac, tip } from "../shortcuts/index.ts";
 import { bakeConstraintsAsk } from "../bake.ts";
@@ -9,6 +9,8 @@ import { GraphView, timelineColor, timelineKey } from "./GraphView.tsx";
 import { lipSyncDialog } from "../lipsync-ui.ts";
 import { setVideoAnimOpen } from "../mocap/VideoToAnimationDialog.tsx";
 import { scrubAudio, scrubSound, setScrubSound } from "../audio.ts";
+import { openMenu } from "../menu.tsx";
+import { addMarkerAsk, cleanUpAsk, cropAsk, editMarkerAsk, staggerAsk, syncLoopAsk } from "../key-tools.ts";
 
 /** Dopesheet (keys per row) or Graph (value curves); remembered while the editor is open. */
 const [timelineView, setTimelineView] = createSignal<"dopesheet" | "graph">("dopesheet");
@@ -368,6 +370,40 @@ export function Timeline() {
     window.addEventListener("pointerup", up);
   };
 
+  // ---- markers: click jumps the playhead there, drag moves the marker (snapped to frames) ----
+  const [markerDrag, setMarkerDrag] = createSignal<{ m: AnimationMarker; dt: number } | null>(null);
+  const dragMarker = (e: PointerEvent, m: AnimationMarker) => {
+    e.stopPropagation();
+    if (e.button !== 0) return;
+    setPlaying(false);
+    if (mode() !== "animate") setMode("animate");
+    const startX = e.clientX;
+    let dt = 0;
+    setMarkerDrag({ m, dt });
+    const move = (ev: PointerEvent) => {
+      dt = Math.max(-m.time, Math.round(((ev.clientX - startX) / pps()) * fps()) / fps());
+      setMarkerDrag({ m, dt });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setMarkerDrag(null);
+      const a = anim();
+      if (!a) return;
+      if (Math.abs(dt) < 1e-9) return setTime(m.time);
+      apply("updateMarker", { animation: a.id, time: m.time, newTime: snap(m.time + dt) });
+      setTime(snap(m.time + dt));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  /** Height of the rows (ruler, markers, events, audio, keys), for the playhead and marker lines. */
+  const areaHeight = () => {
+    const a = anim();
+    if (!a) return 0;
+    return (rowCount() + 1 + (a.events.length ? 1 : 0) + (a.markers?.length ? 1 : 0)) * 24 + (a.audio?.length ? 44 : 0);
+  };
+
   const timelineKeys = (e: KeyboardEvent) => {
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
@@ -590,6 +626,31 @@ export function Timeline() {
         <button title="Animate from video: track a body in a video or webcam clip and key the skeleton to it" onClick={() => setVideoAnimOpen(true)}>
           From video…
         </button>
+        <button
+          title="Key tools: markers, close the loop, offset a chain, clean up captured motion, crop"
+          disabled={!anim()}
+          onClick={(e) => {
+            const a = anim();
+            if (!a) return;
+            const r = e.currentTarget.getBoundingClientRect();
+            const bone = selection()?.kind === "bone" ? selection()!.id : null;
+            openMenu(
+              r.left,
+              r.bottom + 4,
+              [
+                { label: `Add marker at ${snap(time()).toFixed(2)}s…`, action: () => addMarkerAsk(a, snap(time())) },
+                "sep",
+                { label: "Close the loop…", action: () => syncLoopAsk(a) },
+                { label: "Offset chain (overlap)…", disabled: !bone, action: () => staggerAsk(a, bone) },
+                { label: "Clean up motion…", action: () => cleanUpAsk(a.id) },
+                { label: "Crop…", action: () => cropAsk(a) },
+              ],
+              e.currentTarget,
+            );
+          }}
+        >
+          Keys ▾
+        </button>
         <label class="check" title="Zoom">
           🔍
           <input type="range" min="60" max="800" value={pps()} onInput={(e) => setPps(Number(e.currentTarget.value))} />
@@ -631,7 +692,7 @@ export function Timeline() {
         >
           <div class="ruler-row" style={{ width: `${LABEL_W + span() * pps()}px` }}>
             <div class="row-label" />
-            <div class="ruler" onPointerDown={scrub}>
+            <div class="ruler" onPointerDown={scrub} onDblClick={(e) => anim() && void addMarkerAsk(anim()!, timeAt(e.clientX))} title="Drag to scrub. Double-click to add a marker">
               <For each={ticks()}>
                 {(t) => (
                   <div class="tick" style={{ left: `${t * pps()}px` }}>
@@ -642,6 +703,29 @@ export function Timeline() {
               <div class="end-marker" style={{ left: `${duration() * pps()}px` }} />
             </div>
           </div>
+          <Show when={anim()!.markers?.length}>
+            <div class="track-row marker-row" style={{ width: `${LABEL_W + span() * pps()}px` }}>
+              <div class="row-label">⚑ markers</div>
+              <div class="track" onPointerDown={scrub}>
+                <For each={anim()!.markers}>
+                  {(m) => (
+                    <div
+                      class="marker-flag"
+                      style={{ left: `${(m.time + (markerDrag()?.m === m ? markerDrag()!.dt : 0)) * pps()}px`, "--marker-color": m.color ?? "#ffcc4d" }}
+                      title={`${m.name} (${m.time}s). Click to go there, drag to move, double-click to rename or delete.`}
+                      onPointerDown={(e) => dragMarker(e, m)}
+                      onDblClick={(e) => {
+                        e.stopPropagation();
+                        void editMarkerAsk(anim()!, m);
+                      }}
+                    >
+                      {m.name}
+                    </div>
+                  )}
+                </For>
+              </div>
+            </div>
+          </Show>
           <Show when={anim()!.events.length}>
             <div class="track-row" style={{ width: `${LABEL_W + span() * pps()}px` }}>
               <div class="row-label">⚡ events</div>
@@ -757,7 +841,10 @@ export function Timeline() {
               />
             )}
           </Show>
-          <div class="playhead" style={{ left: `${LABEL_W + time() * pps()}px`, height: `${(rowCount() + (anim()!.events.length ? 2 : 1)) * 24 + (anim()!.audio?.length ? 44 : 0)}px` }} />
+          <For each={anim()!.markers ?? []}>
+            {(m) => <div class="marker-line" style={{ left: `${LABEL_W + (m.time + (markerDrag()?.m === m ? markerDrag()!.dt : 0)) * pps()}px`, height: `${areaHeight()}px`, "--marker-color": m.color ?? "#ffcc4d" }} />}
+          </For>
+          <div class="playhead" style={{ left: `${LABEL_W + time() * pps()}px`, height: `${areaHeight()}px` }} />
         </div>
         <Show when={showGraph()}>
           <Show

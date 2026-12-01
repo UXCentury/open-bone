@@ -2,6 +2,26 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
+## Unreleased
+
+### Editor
+- **Timeline markers.** Double-click the timeline ruler (or **Keys ▾ → Add marker**) to put a named, coloured marker on an animation: *contact*, *passing*, *loop start*. Markers get their own row and a line through the keys; click one to jump there, drag it to move it, double-click to rename or delete it. They're notes for you: runtimes ignore them.
+- **Keys ▾ menu** in the timeline bar:
+  - **Close the loop…** keys the first pose again at the end (or the last pose at the start) on every timeline where they differ.
+  - **Offset chain (overlap)…** plays each bone below the selected one a few frames after its parent, for tails, hair, capes and tentacles. *Wrap to the start* keeps a loop seamless.
+  - **Clean up motion…** for captured motion: smooth jitter, lock feet that slide while they stand (on IK-target feet), and crop the take to the stretch that loops best. Animate from video offers it when it finishes.
+  - **Crop…** keeps part of an animation (between the first and last marker by default) and moves it to start at 0 without changing the motion.
+- **Motion paths.** View → **Motion paths** (<kbd>Shift</kbd>+<kbd>O</kbd>, or **Paths** in the viewport corner) draws where the selected bones' tips travel over the animation, one dot per frame and bigger dots on keys.
+- **Typed vertex positions.** With the Mesh tool, X and Y fields show the selected vertex (or the centre of several); type to move them. In Animate mode this keys a deform.
+- **Lasso select** for mesh vertices: with the Mesh tool, drag on empty space. <kbd>Shift</kbd> adds, <kbd>Ctrl</kbd>/<kbd>⌘</kbd> removes.
+
+### Format
+- Animations may carry `markers: [{ "time", "name", "color?" }]`, shown on the editor's timeline. Runtimes ignore them.
+
+### MCP
+- `add_marker`, `update_marker`, `delete_marker`; `sync_loop` (close a loop), `stagger_keys` (offset a chain for overlapping motion, with wrap-around for loops) and `crop_animation`.
+- Clean-up for captured motion: `smooth_keys`, `lock_feet` (returns the foot contacts it found) and `find_loop` (the best looping range; `crop: true` crops to it and closes the loop).
+
 ## 0.4.14 (2026-12-01)
 
 ### Editor

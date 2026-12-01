@@ -16,6 +16,8 @@ import { multiBones,
   meshSel,
   mode,
   onionSkin,
+  motionPaths,
+  setMotionPaths,
   playing,
   selection,
   setExportOpen,
@@ -251,6 +253,10 @@ export function setupShortcuts(): () => void {
     b("view.onion", () => {
       if (!enterAnimate()) return;
       setOnionSkin(!onionSkin());
+    }),
+    b("view.motionPaths", () => {
+      if (!enterAnimate()) return;
+      setMotionPaths(!motionPaths());
     }),
     b("anim.playPause", () => {
       if (mode() !== "animate") {

@@ -58,8 +58,17 @@ on another rig, without tracking the video again.
 
 ## Tidy up
 
-Tracked motion is a starting point. Typical next steps: loop a cycle by matching the last keys to the first, push the
-key poses further, ease the timing in the graph editor, and add secondary motion with physics.
+Press **Clean up…** on the message that appears when the keys are in (or **Keys ▾ → Clean up motion…** in the timeline
+bar). In one undo step it can:
+
+- **Smooth jitter**: light, medium or strong.
+- **Lock feet**: hold each foot still while it stands, easing in and out of each step, so feet don't slide. It works on
+  feet that are IK targets (rigs like Walker or the Knight).
+- **Crop to the best loop**: find where the pose repeats best (one walk or run cycle) and keep just that, with the first
+  pose keyed again at the end.
+
+Then push the key poses further, ease the timing in the graph editor, and add secondary motion with **Keys ▾ → Offset
+chain** or physics. Agents can do the same with `smooth_keys`, `lock_feet` and `find_loop`.
 
 ## With an AI agent
 

@@ -12,3 +12,4 @@ export * from "./text.ts";
 export * from "./fonts.ts";
 export * from "./pose.ts";
 export * from "./bake.ts";
+export * from "./cleanup.ts";

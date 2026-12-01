@@ -1,6 +1,6 @@
 ---
 title: Animating
-description: Keys, the dopesheet, the graph view, curves, free-form deformation, onion skin and events.
+description: Keys, the dopesheet, the graph view, curves, free-form deformation, onion skin, motion paths, markers and events.
 ---
 
 import { Steps, Aside } from "@astrojs/starlight/components";
@@ -57,6 +57,25 @@ a falloff.
 fields next to it set how many and how far apart.
 
 <Shot name="anim-onion" alt="Onion skin on Walker's walk: ghost poses before and after the current frame in red and green" />
+
+## Markers, loops and overlap
+
+Double-click the ruler above the keys to add a **marker**: a named point in time (*contact*, *passing*) with a line
+through the keys. Click a marker to jump there, drag it to move it, double-click it to rename or delete it.
+
+The **Keys ▾** menu in the timeline bar holds tools that work on a whole animation:
+
+- **Close the loop…** keys the first pose again at the end wherever the two differ, so a cycle loops without a jump.
+- **Offset chain (overlap)…** with the top bone of a tail, cape or hair selected, plays each bone below it a few frames
+  after its parent. *Wrap to the start* keeps a loop seamless.
+- **Clean up motion…** smooths jitter, locks sliding feet and crops a take to its best loop: see
+  [Video to animation](/guides/video-to-animation/).
+- **Crop…** keeps a range (between the first and last marker by default) and moves it to start at 0.
+
+## Motion paths
+
+**Paths** in the viewport corner (<kbd>Shift</kbd>+<kbd>O</kbd>) draws where the selected bones' tips travel over the
+animation: one dot per frame, bigger dots on keys, a ring at the current frame. Use it to check arcs and spacing.
 
 ## Mixing animations
 

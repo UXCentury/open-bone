@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { get, getAttachment, newId } from "../document.ts";
+import { animationDuration, descendantIds, get, getAttachment, newId } from "../document.ts";
+import { cropKeys, keyKind, sampleKeys, wrapShiftKeys } from "../keys.ts";
 import type { AnimationData, Curve, Key, OpenBoneDocument, Timeline } from "../types.ts";
 import { BONE_PROPERTIES, CONSTRAINT_PROPERTIES, INHERIT_MODES, PARTICLE_PROPERTIES } from "../types.ts";
 import { EASINGS, curve as curveSchema, defineOp, hex, optId, ref } from "./registry.ts";
@@ -513,5 +514,194 @@ defineOp({
       removed += before - anim.events.length;
     }
     return { removed };
+  },
+});
+
+// ---------------- markers ----------------
+
+const markerTime = z.number().min(0).describe("Marker time in seconds");
+const findMarker = (anim: AnimationData, time: number) => {
+  const m = anim.markers?.find((x) => near(x.time, time));
+  if (!m) throw new Error(`No marker at ${time}s in "${anim.name}"`);
+  return m;
+};
+const sortMarkers = (anim: AnimationData) => {
+  if (!anim.markers?.length) delete anim.markers;
+  else anim.markers.sort((p, q) => p.time - q.time);
+};
+
+defineOp({
+  name: "addMarker",
+  group: "animation",
+  description:
+    "Add a named marker to an animation's timeline (an editor note such as 'contact', 'passing' or 'loop start'; runtimes ignore markers). A marker already at that time is replaced. Example: {animation:'walk', time:0.5, name:'contact R'}.",
+  schema: z.object({ animation: ref("Animation"), time: markerTime, name: z.string().min(1), color: hex.optional() }),
+  apply(doc, a) {
+    const anim = get.animation(doc, a.animation);
+    const time = Math.round(a.time * 1e6) / 1e6;
+    anim.markers = (anim.markers ?? []).filter((m) => !near(m.time, time));
+    anim.markers.push({ time, name: a.name, ...(a.color ? { color: a.color } : {}) });
+    sortMarkers(anim);
+    return { markers: anim.markers?.length ?? 0 };
+  },
+});
+
+defineOp({
+  name: "updateMarker",
+  group: "animation",
+  description: "Rename, recolour (color: null removes it) or move (newTime) the marker at `time`.",
+  schema: z.object({
+    animation: ref("Animation"),
+    time: markerTime,
+    name: z.string().min(1).optional(),
+    newTime: z.number().min(0).optional(),
+    color: hex.nullable().optional(),
+  }),
+  apply(doc, a) {
+    const anim = get.animation(doc, a.animation);
+    const m = findMarker(anim, a.time);
+    if (a.name) m.name = a.name;
+    if (a.color === null) delete m.color;
+    else if (a.color) m.color = a.color;
+    if (a.newTime !== undefined) {
+      const to = Math.round(a.newTime * 1e6) / 1e6;
+      anim.markers = anim.markers!.filter((x) => x === m || !near(x.time, to));
+      m.time = to;
+    }
+    sortMarkers(anim);
+    return {};
+  },
+});
+
+defineOp({
+  name: "deleteMarker",
+  group: "animation",
+  description: "Delete the marker at `time` from an animation's timeline.",
+  schema: z.object({ animation: ref("Animation"), time: markerTime }),
+  apply(doc, a) {
+    const anim = get.animation(doc, a.animation);
+    const m = findMarker(anim, a.time);
+    anim.markers = anim.markers!.filter((x) => x !== m);
+    sortMarkers(anim);
+    return {};
+  },
+});
+
+// ---------------- loops, stagger, crop ----------------
+
+const timelinePick = z.object({ target, id: z.string().optional(), property: z.string().optional(), attachment: z.string().optional() });
+const sameValue = (a: unknown, b: unknown) =>
+  typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 1e-6 : JSON.stringify(a) === JSON.stringify(b);
+
+defineOp({
+  name: "syncLoop",
+  group: "animation",
+  description:
+    "Make a looping animation seamless: key the first pose again at the end (from:'start', default), or the last pose again at 0 (from:'end'), on every timeline whose start and end differ. `timelines` limits it to some timelines; `end` defaults to the animation's length. Example: {animation:'walk'}.",
+  schema: z.object({
+    animation: ref("Animation"),
+    from: z.enum(["start", "end"]).default("start"),
+    timelines: z.array(timelinePick).optional(),
+    end: z.number().positive().optional(),
+  }),
+  apply(doc, a) {
+    const anim = get.animation(doc, a.animation);
+    const end = a.end ?? animationDuration(anim);
+    if (end <= 0) throw new Error(`"${anim.name}" has no length: add keys or set its duration`);
+    const tls = a.timelines ? a.timelines.map((p) => resolveTimeline(doc, anim, p, false)).filter((t): t is Timeline => !!t) : anim.timelines;
+    let synced = 0;
+    for (const tl of tls) {
+      const keys = tl.keys as Key<unknown>[];
+      if (!keys.length) continue;
+      const kind = keyKind(tl);
+      const first = sampleKeys(keys, 0, kind);
+      const last = sampleKeys(keys, end, kind);
+      if (sameValue(first, last)) continue;
+      const at = a.from === "start" ? end : 0;
+      const old = keys.find((k) => near(k.time, at));
+      upsertKey(tl, { time: at, value: structuredClone(a.from === "start" ? first : last), curve: old?.curve ?? (a.from === "start" ? keys[keys.length - 1].curve : "linear") });
+      synced++;
+    }
+    if (a.from === "start" && end > anim.duration && anim.duration > 0) anim.duration = end;
+    return { synced };
+  },
+});
+
+defineOp({
+  name: "staggerKeys",
+  group: "animation",
+  description:
+    "Offset bones' keys in time one after another, for overlapping / secondary motion (tails, hair, capes, tentacles): the n-th bone's keys move n × `step` seconds later. With `chain` (a bone id or name) the bone and every bone below it are offset by their depth below it; or list `bones` in order. With wrap:true (default) keys pushed past the end wrap around to the start, so a loop stays seamless. Example: {animation:'idle', chain:'tail-1', step:0.05}.",
+  schema: z.object({
+    animation: ref("Animation"),
+    chain: z.string().optional().describe("Top bone of a chain: it and the bones below it are offset by depth"),
+    bones: z.array(z.string()).optional().describe("Bones in order (the first is not moved) when `chain` is not given"),
+    step: z.number().describe("Seconds added per bone (negative: earlier)"),
+    wrap: z.boolean().default(true).describe("Wrap keys past the end around to the start (loops). false: plain shift"),
+    fps: z.number().positive().optional().describe("Round key times to frames"),
+  }),
+  apply(doc, a) {
+    const anim = get.animation(doc, a.animation);
+    let order: { id: string; n: number }[];
+    if (a.chain) {
+      const top = get.bone(doc, a.chain);
+      const below = descendantIds(doc, top.id);
+      const depth = (id: string): number => {
+        let n = 0;
+        for (let b = doc.skeleton.bones.find((x) => x.id === id); b && b.id !== top.id; b = doc.skeleton.bones.find((x) => x.id === b!.parent)) n++;
+        return n;
+      };
+      order = [{ id: top.id, n: 0 }, ...[...below].filter((id) => id !== top.id).map((id) => ({ id, n: depth(id) }))];
+    } else if (a.bones?.length) order = a.bones.map((r, i) => ({ id: get.bone(doc, r).id, n: i }));
+    else throw new Error("Give `chain` (a bone) or `bones` (in order)");
+    const period = animationDuration(anim);
+    if (a.wrap && period <= 0) throw new Error(`"${anim.name}" has no length to wrap around`);
+    let moved = 0;
+    for (const { id, n } of order) {
+      const dt = n * a.step;
+      if (Math.abs(dt) < 1e-9) continue;
+      for (const tl of anim.timelines) {
+        if (tl.target !== "bone" || tl.id !== id || !tl.keys.length) continue;
+        const keys = tl.keys as Key<unknown>[];
+        const snap = (t: number) => Math.round((a.fps ? Math.round(t * a.fps) / a.fps : t) * 1e6) / 1e6;
+        let next: Key<unknown>[];
+        if (a.wrap) next = wrapShiftKeys(keys, period, dt, keyKind(tl), a.fps);
+        else {
+          next = [];
+          for (const k of keys) {
+            const t = snap(Math.max(0, k.time + dt));
+            const i = next.findIndex((x) => near(x.time, t));
+            if (i >= 0) next[i] = { ...k, time: t };
+            else next.push({ ...k, time: t });
+          }
+        }
+        (tl as { keys: Key<unknown>[] }).keys = next;
+        moved++;
+      }
+    }
+    return { timelines: moved };
+  },
+});
+
+defineOp({
+  name: "cropAnimation",
+  group: "animation",
+  description:
+    "Keep only the part of an animation between `start` and `end` (seconds) and move it to start at 0: keys are added at both ends so the motion is unchanged, keys, events, sounds and markers outside are removed, and the length becomes end - start. Example: keep a clean loop of a video take {animation:'walk-video', start:1.2, end:2.3}.",
+  schema: z.object({ animation: ref("Animation"), start: z.number().min(0), end: z.number().positive() }),
+  apply(doc, a) {
+    const anim = get.animation(doc, a.animation);
+    if (a.end <= a.start + 1e-6) throw new Error("`end` must be after `start`");
+    const inside = (t: number) => t >= a.start - 1e-6 && t <= a.end + 1e-6;
+    const shift = (t: number) => Math.round(Math.max(0, t - a.start) * 1e6) / 1e6;
+    for (const tl of anim.timelines) (tl as { keys: Key<unknown>[] }).keys = cropKeys(tl.keys as Key<unknown>[], a.start, a.end, keyKind(tl));
+    anim.events = anim.events.filter((e) => inside(e.time)).map((e) => ({ ...e, time: shift(e.time) }));
+    if (anim.audio) anim.audio = anim.audio.filter((k) => inside(k.time)).map((k) => ({ ...k, time: shift(k.time) }));
+    if (anim.markers) {
+      anim.markers = anim.markers.filter((m) => inside(m.time)).map((m) => ({ ...m, time: shift(m.time) }));
+      sortMarkers(anim);
+    }
+    anim.duration = Math.round((a.end - a.start) * 1e6) / 1e6;
+    return { duration: anim.duration };
   },
 });

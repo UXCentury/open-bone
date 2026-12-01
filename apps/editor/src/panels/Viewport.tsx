@@ -14,7 +14,8 @@ import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from "s
 import { imageFor, setImageReadyCallback } from "../images.ts";
 import { playCommand, previewAudioStep, stopPreviewAudio } from "../audio.ts";
 import { commitBone, commitAttachmentMove } from "../edit.ts";
-import { currentDeform, deformInPose, keyDeform, posedVertices } from "../ffd.ts";
+import { currentDeform, deformInPose, keyDeform, nudgeDeform, posedVertices } from "../ffd.ts";
+import { NumberField } from "./fields.tsx";
 import { blendColor, boneColor, css, drawPie, fillGradientTriangle, heatRgb, setWeightView, weightView } from "../weight-view.ts";
 import { type PartOp, type PartState, dragAmount, partOrigin, partProps, scalable } from "../part-transform.ts";
 import { askForm } from "../dialogs.tsx";
@@ -31,6 +32,7 @@ import {
   meshTarget,
   movedWorld,
   moveVertices,
+  nudgeSelected,
   paintDab,
   setupVertices,
   weightTable,
@@ -106,6 +108,8 @@ import {
   setOnionCount,
   onionStep,
   setOnionStep,
+  motionPaths,
+  setMotionPaths,
 } from "../state.ts";
 
 export const [smInstance, setSmInstance] = createSignal<StateMachineInstance | null>(null);
@@ -140,8 +144,8 @@ function toolHint(): string {
       return "drag from a bone: new child bone";
     case "mesh":
       return mode() === "animate"
-        ? "drag vertices: key a deform · Shift-click: add to selection · Delete: reset the selected"
-        : "click: select vertex · drag: move · Ctrl/⌘-click: add a vertex · Delete: remove";
+        ? "drag vertices: key a deform · Shift-click: add to selection · drag empty space: lasso (Shift adds, Ctrl/⌘ removes) · Delete: reset the selected"
+        : "click: select vertex · drag: move · drag empty space: lasso (Shift adds, Ctrl/⌘ removes) · Ctrl/⌘-click: add a vertex · Delete: remove";
     case "weights":
       return "drag: paint weights · Shift-click a bone: paint that bone";
     case "pen":
@@ -219,6 +223,8 @@ type Drag =
       /** Animate mode (free-form deformation): the drag keys deform offsets instead of changing the mesh. */
       ffd?: { base: number[]; offsets: number[] | null };
     }
+  /** Mesh tool lasso (screen px): a freehand loop that selects the vertices inside it; `click` runs when it was only a click. */
+  | { kind: "lasso"; t: MeshTarget; pts: [number, number][]; mode: "replace" | "add" | "remove"; click: () => void }
   | { kind: "paint"; t: MeshTarget; table: WeightTable; world: number[]; changed: Set<number>; last: [number, number]; carry: number };
 
 /** Mesh tool: when on, moving existing vertices keeps their uvs (the image stretches). */
@@ -533,6 +539,7 @@ export function Viewport() {
         ctx.stroke();
       }
     }
+    if (motionPaths() && mode() === "animate" && !running()) drawMotionPaths(ctx, v, dpr);
     if (meshToolOn()) drawMeshOverlay(ctx, v, shown);
     if (!running()) {
       ctx.setTransform(v.zoom, 0, 0, -v.zoom, v.x + d.originX * v.zoom, v.y + d.originY * v.zoom);
@@ -1115,6 +1122,17 @@ export function Viewport() {
         ctx.stroke();
       }
     }
+    if (drag?.kind === "lasso" && drag.pts.length > 1) {
+      ctx.fillStyle = drag.mode === "remove" ? "#ff5d5d22" : "#5b8cff22";
+      ctx.strokeStyle = drag.mode === "remove" ? "#ff5d5d" : "#5b8cff";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      drag.pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
     if (drag?.kind === "marquee") {
       const [x0, y0] = drag.start;
       const [x1, y1] = drag.end;
@@ -1197,6 +1215,87 @@ export function Viewport() {
         ctx.drawImage(ghostCanvas, 0, 0);
         ctx.globalAlpha = 1;
       }
+  }
+
+  /** Motion paths: per selected bone, its tip (origin for bones without length) at every frame of the animation. */
+  let pathCache: { key: string; paths: { id: string; pts: number[]; keyed: Set<number> }[] } | null = null;
+  function motionPathSamples(): { id: string; pts: number[]; keyed: Set<number> }[] {
+    const anim = currentAnimation();
+    const ids = selectedBoneIds();
+    if (!anim || !ids.length) return [];
+    const fps = store.doc.fps || 30;
+    const key = `${rev()}|${anim.id}|${fps}|${ids.join(",")}`;
+    if (pathCache?.key === key) return pathCache.paths;
+    if (!ghost || ghostRev !== rev()) {
+      ghost = new Skeleton(store.doc);
+      ghostRev = rev();
+    }
+    const g = ghost;
+    const bones = ids.map((id) => g.boneById_(id)).filter((b): b is Bone => !!b);
+    const frames = Math.max(1, Math.round(animationDuration(anim) * fps));
+    const paths = bones.map((b) => {
+      // Frames where one of the bone's own timelines has a key: drawn bigger.
+      const keyed = new Set<number>();
+      for (const tl of anim.timelines) if (tl.target === "bone" && tl.id === b.data.id) for (const k of tl.keys as { time: number }[]) keyed.add(Math.round(k.time * fps));
+      return { id: b.data.id, pts: [] as number[], keyed };
+    });
+    for (let f = 0; f <= frames; f++) {
+      g.setToSetupPose();
+      applyAnimation(g, anim, f / fps);
+      g.updateWorldTransform();
+      bones.forEach((b, i) => {
+        const w = b.world;
+        const len = b.data.length;
+        paths[i].pts.push(w.x + w.a * len, w.y + w.c * len);
+      });
+    }
+    pathCache = { key, paths };
+    return paths;
+  }
+
+  /** The selected bones' paths over the current animation: a line through every frame, keys as bigger dots. */
+  function drawMotionPaths(ctx: CanvasRenderingContext2D, v: { x: number; y: number; zoom: number }, dpr: number) {
+    const paths = motionPathSamples();
+    if (!paths.length) return;
+    const d = store.doc;
+    const fps = d.fps || 30;
+    const sx = (x: number) => v.x + (x + d.originX) * v.zoom;
+    const sy = (y: number) => v.y + (d.originY - y) * v.zoom;
+    const now = Math.round(time() * fps);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    for (const p of paths) {
+      const n = p.pts.length / 2;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) (i ? ctx.lineTo : ctx.moveTo).call(ctx, sx(p.pts[i * 2]), sy(p.pts[i * 2 + 1]));
+      ctx.strokeStyle = "#ffb02e";
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.stroke();
+      for (let i = 0; i < n; i++) {
+        const key = p.keyed.has(i);
+        // Past frames dimmer than future ones, so the direction of travel reads at a glance.
+        ctx.globalAlpha = i < now ? 0.5 : 0.95;
+        ctx.fillStyle = key ? "#ffe08a" : "#ffb02e";
+        ctx.beginPath();
+        ctx.arc(sx(p.pts[i * 2]), sy(p.pts[i * 2 + 1]), (key ? 3.5 : 1.6) * dpr, 0, Math.PI * 2);
+        ctx.fill();
+        if (key) {
+          ctx.strokeStyle = "#7a4a00";
+          ctx.lineWidth = 1 * dpr;
+          ctx.stroke();
+        }
+      }
+      // The current frame: a ring.
+      const c = Math.min(Math.max(now, 0), n - 1);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2 * dpr;
+      ctx.beginPath();
+      ctx.arc(sx(p.pts[c * 2]), sy(p.pts[c * 2 + 1]), 5 * dpr, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function currentWeights(t: MeshTarget): WeightTable {
@@ -1380,20 +1479,23 @@ export function Viewport() {
           }
           return;
         }
-        if ((e.ctrlKey || e.metaKey) && mode() === "animate") {
-          toast("Vertices are added and removed in Setup mode; in Animate mode dragging them keys a deform", "info");
-          return;
-        }
-        if (e.ctrlKey || e.metaKey) {
-          const idx = addVertex(target, x, y, pointInPolygon(x, y, hull));
-          if (idx >= 0) setMeshSel([idx]);
-          return;
-        }
-        const slot = pickSlot(x, y);
-        if (!slot || slot.data.id === target.slotId) {
-          setMeshSel([]);
-          return;
-        }
+        // Empty space: drag a lasso around vertices (Shift adds, Ctrl/⌘ removes); a plain click keeps its old meaning.
+        const mod = e.ctrlKey || e.metaKey;
+        const click = () => {
+          if (mod && mode() === "animate") return void toast("Vertices are added and removed in Setup mode; in Animate mode dragging them keys a deform", "info");
+          if (mod) {
+            const idx = addVertex(target, x, y, pointInPolygon(x, y, hull));
+            if (idx >= 0) setMeshSel([idx]);
+            return;
+          }
+          const slot = pickSlot(x, y);
+          if (!slot || slot.data.id === target.slotId) return void setMeshSel([]);
+          setSelection({ kind: "slot", id: slot.data.id });
+          if (sk?.getAttachment(slot)?.type !== "mesh") toast(`Select a mesh attachment to edit its vertices or weights (paths and bounding boxes: Pen tool, ${kbd("tool.pen")})`, "info");
+        };
+        const p: [number, number] = [skToScreenX(x), skToScreenY(y)];
+        drag = { kind: "lasso", t: target, pts: [p], mode: e.shiftKey ? "add" : mod ? "remove" : "replace", click };
+        return;
       } else if (weightMode() === "direct") {
         // Direct weights: click vertices to select them (shift adds/removes); the panel sets their weights.
         const hit = pickVertex(world, x, y);
@@ -2104,6 +2206,9 @@ export function Viewport() {
       hoverInfo = drag.op === "rotate" ? `rotate ${drag.amount.toFixed(1)}°` : `scale ${(drag.amount * 100).toFixed(0)}%`;
     } else if (drag.kind === "marquee") {
       drag.end = [mx, my];
+    } else if (drag.kind === "lasso") {
+      const last = drag.pts[drag.pts.length - 1];
+      if (Math.hypot(mx - last[0], my - last[1]) >= 3) drag.pts.push([mx, my]);
     } else {
       const b = drag.bone;
       const pw = b.parent ? b.parent.world : { a: 1, b: 0, c: 0, d: 1, x: 0, y: 0 };
@@ -2214,6 +2319,16 @@ export function Viewport() {
         length: round2(len > 2 ? len / Math.hypot(pw.a, pw.c) : 0),
       }) as { id: string } | undefined;
       if (res) setSelection({ kind: "bone", id: res.id });
+    } else if (d.kind === "lasso") {
+      const xs = d.pts.map((p) => p[0]);
+      const ys = d.pts.map((p) => p[1]);
+      if (d.pts.length < 3 || (Math.max(...xs) - Math.min(...xs) < 4 && Math.max(...ys) - Math.min(...ys) < 4)) return d.click();
+      const loop = d.pts.flat();
+      const world = meshVerts(d.t);
+      const inside: number[] = [];
+      for (let i = 0; i < world.length / 2; i++) if (pointInPolygon(skToScreenX(world[i * 2]), skToScreenY(world[i * 2 + 1]), loop)) inside.push(i);
+      const prev = meshSel();
+      setMeshSel(d.mode === "add" ? [...new Set([...prev, ...inside])] : d.mode === "remove" ? prev.filter((i) => !inside.includes(i)) : inside);
     } else if (d.kind === "marquee") {
       const [x0, x1] = [Math.min(d.start[0], d.end[0]), Math.max(d.start[0], d.end[0])];
       const [y0, y1] = [Math.min(d.start[1], d.end[1]), Math.max(d.start[1], d.end[1])];
@@ -2471,6 +2586,9 @@ export function Viewport() {
         <button classList={{ active: onionSkin() }} disabled={mode() !== "animate"} title={tip("Onion skin: show ghost poses before (red) and after (green) the current frame (Animate mode)", "view.onion")} onClick={() => setOnionSkin(!onionSkin())}>
           Onion
         </button>
+        <button classList={{ active: motionPaths() }} disabled={mode() !== "animate"} title={tip("Motion paths: draw the path the selected bones take over the animation; bigger dots are keys (Animate mode)", "view.motionPaths")} onClick={() => setMotionPaths(!motionPaths())}>
+          Paths
+        </button>
         <Show when={onionSkin() && mode() === "animate"}>
           <label class="check" title="Ghosts on each side">
             ±
@@ -2671,6 +2789,48 @@ function WeightTools() {
   );
 }
 
+/** Skeleton posed at the playhead for the vertex fields (kept per document revision, re-posed on demand). */
+let vfSkel: { rev: number; sk: Skeleton } | null = null;
+/**
+ * Where the selected vertices are (skeleton space): the vertex itself, or the centre of several. Posed with the
+ * current deform when animating. Tracks edits, the playhead and the selection, so the fields follow drags and undo.
+ */
+function selectedVertexPos(t: MeshTarget): [number, number] | null {
+  const sel = meshSel();
+  const r = rev();
+  const at = time();
+  if (!sel.length) return null;
+  let w: number[];
+  const anim = currentAnimation();
+  if (mode() === "animate" && anim) {
+    if (!vfSkel || vfSkel.rev !== r) vfSkel = { rev: r, sk: new Skeleton(store.doc) };
+    const sk = vfSkel.sk;
+    sk.setToSetupPose();
+    applyAnimation(sk, anim, at);
+    sk.updateWorldTransform();
+    w = posedVertices(sk, t);
+  } else w = setupVertices(t);
+  let x = 0;
+  let y = 0;
+  for (const i of sel) {
+    x += w[i * 2];
+    y += w[i * 2 + 1];
+  }
+  return [round2(x / sel.length), round2(y / sel.length)];
+}
+/** Typed vertex position: moves the selection by the difference, like the arrow keys (a deform key when animating). */
+function moveSelectedVerticesTo(t: MeshTarget, axis: 0 | 1, v: number) {
+  const cur = selectedVertexPos(t);
+  if (!cur || !Number.isFinite(v)) return;
+  const d = v - cur[axis];
+  if (Math.abs(d) < 1e-9) return;
+  const [dx, dy] = axis === 0 ? [d, 0] : [0, d];
+  if (mode() !== "animate") return void nudgeSelected(dx, dy);
+  const sk = viewportApi.skeleton?.();
+  if (t.att.linked) return void toast("This linked mesh takes its deform from its parent: select the parent mesh to deform it", "info");
+  if (sk) nudgeDeform(sk, t, meshSel(), dx, dy);
+}
+
 function MeshPanel() {
   const target = () => (doc(), meshTarget());
   const influences = () => {
@@ -2701,6 +2861,15 @@ function MeshPanel() {
                 <div class="hint">
                   <b>Deform (Animate mode):</b> dragging vertices or the arrow keys key a deform at {time().toFixed(2)}s, so the image stretches, squashes or bends over time. Delete puts the selected vertices back in this key. Add or remove vertices in Setup mode.
                 </div>
+              </Show>
+              <Show when={selectedVertexPos(t())}>
+                {(pos) => (
+                  <div class="btn-row" title={meshSel().length > 1 ? "Centre of the selected vertices (skeleton space); typing moves them all" : "Position of the selected vertex (skeleton space)"}>
+                    <span class="muted small">{meshSel().length > 1 ? `${meshSel().length} vertices, centre` : "Vertex"}</span>
+                    <NumberField label="X" value={pos()[0]} onCommit={(v) => moveSelectedVerticesTo(t(), 0, v)} />
+                    <NumberField label="Y" value={pos()[1]} onCommit={(v) => moveSelectedVerticesTo(t(), 1, v)} />
+                  </div>
+                )}
               </Show>
               <label class="check" title="Dragging vertices also pulls nearby unselected vertices, less the further away they are">
                 <input type="checkbox" checked={softSelect()} onChange={(e) => setSoftSelect(e.currentTarget.checked)} /> Soft selection

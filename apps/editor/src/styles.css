@@ -146,6 +146,10 @@ input.tiny { width: 52px; }
 .ruler { flex: 1; position: relative; background: #191c22; cursor: ew-resize; border-bottom: 1px solid var(--line); }
 .tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid #2c313c; padding-left: 3px; font-size: 10px; color: var(--muted); }
 .end-marker { position: absolute; top: 0; bottom: 0; width: 2px; background: #ff5d5d88; }
+.marker-row .track { cursor: ew-resize; }
+.marker-flag { position: absolute; top: 3px; height: 17px; line-height: 17px; padding: 0 6px 0 5px; font-size: 11px; white-space: nowrap; color: #15171c; background: var(--marker-color); border-radius: 0 4px 4px 0; cursor: grab; user-select: none; z-index: 2; }
+.marker-flag:active { cursor: grabbing; }
+.marker-line { position: absolute; top: 0; width: 1px; background: var(--marker-color); opacity: 0.45; pointer-events: none; z-index: 1; }
 .track { flex: 1; position: relative; border-bottom: 1px solid #23272f; }
 /* Keys take their property's colour (same as the Graph view); the shape tells the curve:
    diamond = linear, rounded diamond = eased (bezier), square = stepped. */

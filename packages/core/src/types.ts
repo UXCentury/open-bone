@@ -763,6 +763,16 @@ export interface AnimationData {
   export?: boolean;
   /** Colour shown for the animation in the editor's lists. */
   color?: Hex;
+  /** Named points in time shown on the timeline (editor notes: runtimes ignore them). Sorted by time. */
+  markers?: AnimationMarker[];
+}
+
+/** A named point in time on an animation's timeline, e.g. "contact", "passing", "loop start". Editor only. */
+export interface AnimationMarker {
+  time: number;
+  name: string;
+  /** Colour of the marker on the timeline. */
+  color?: Hex;
 }
 
 // ---------- Audio ----------

@@ -26,6 +26,7 @@ export * from "./particles.ts";
 export * from "./template.ts";
 export * from "./folders.ts";
 export * from "./weights.ts";
+export * from "./keys.ts";
 export { registry, applyOp, defineOp, OpError, EASINGS, type OpDef, type OpCall, type OpGroup } from "./ops/registry.ts";
 import "./ops/project.ts";
 import "./ops/rig.ts";

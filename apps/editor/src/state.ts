@@ -213,6 +213,8 @@ export const [weightMode, setWeightMode] = createSignal<"brush" | "direct">("bru
 export const [onionSkin, setOnionSkin] = createSignal(false);
 export const [onionCount, setOnionCount] = createSignal(2);
 export const [onionStep, setOnionStep] = createSignal(2);
+/** Motion paths: the path the selected bones take over the current animation, drawn in the viewport (Animate mode). */
+export const [motionPaths, setMotionPaths] = createSignal(false);
 export const [stateMachineId, setStateMachineId] = createSignal<string | null>(null);
 /** When true the viewport runs the selected state machine live. */
 export const [running, setRunning] = createSignal(false);

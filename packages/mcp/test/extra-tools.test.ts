@@ -36,7 +36,7 @@ describe("extra MCP tools", () => {
   it("lists the new tools", async () => {
     const { client } = await connect();
     const names = (await client.listTools()).tools.map((t) => t.name);
-    for (const n of ["export_file", "trace_mesh", "lip_sync", "pose_bones", "get_stats", "smooth_weights", "prune_weights", "add_slider", "bake_constraints"]) expect(names).toContain(n);
+    for (const n of ["export_file", "trace_mesh", "lip_sync", "pose_bones", "get_stats", "smooth_weights", "prune_weights", "add_slider", "bake_constraints", "smooth_keys", "lock_feet", "find_loop", "add_marker", "sync_loop", "stagger_keys", "crop_animation"]) expect(names).toContain(n);
   });
 
   it("exports every format", async () => {
@@ -149,6 +149,26 @@ describe("extra MCP tools", () => {
       expect(walk.timelines.some((t) => t.target === "bone" && t.id === ik.bones[0] && t.property === "rotation")).toBe(true);
     }
     await expect(call("bake_constraints", { animation: "nope" })).rejects.toThrow(/not found/);
+  });
+
+  it("cleans up captured motion: smooth, lock feet, find and crop a loop", async () => {
+    const dir = sandbox();
+    const { call } = await connect();
+    await call("open_project", { path: path.join(dir, "walker.obone") });
+    const smooth = JSON.parse(await call("smooth_keys", { animation: "walk", strength: 1 }));
+    expect(smooth.ok).toBe(true);
+    const feet = JSON.parse(await call("lock_feet", { animation: "walk" }));
+    expect(feet.ok).toBe(true);
+    expect(Object.keys(feet.contacts).length).toBeGreaterThan(0);
+    const loop = JSON.parse(await call("find_loop", { animation: "walk", minLength: 0.3, crop: true }));
+    expect(loop.ok).toBe(true);
+    expect(loop.end).toBeGreaterThan(loop.start);
+    const doc = deserialize(readFileSync(path.join(dir, "walker.obone"), "utf8"));
+    expect(doc.animations.find((a) => a.name === "walk")!.duration).toBeCloseTo(loop.length, 3);
+    await call("add_marker", { animation: "walk", time: 0.1, name: "contact" });
+    const after = deserialize(readFileSync(path.join(dir, "walker.obone"), "utf8"));
+    expect(after.animations.find((a) => a.name === "walk")!.markers).toEqual([{ time: 0.1, name: "contact" }]);
+    await expect(call("lock_feet", { animation: "walk", bones: ["nope"] })).rejects.toThrow(/not found/);
   });
 
   it("smooths and prunes weights, and reports stats", async () => {

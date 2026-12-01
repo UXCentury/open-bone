@@ -62,6 +62,7 @@ export const DEFAULT_SHORTCUTS: ShortcutDef[] = [
   { id: "view.z", label: "Toggle order view (draw order, back to front)", group: "View", keys: ["Z"], scope: "editor" },
   { id: "view.3d", label: "Toggle 3D view (layers in depth)", group: "View", keys: ["Shift+Z"], scope: "editor" },
   { id: "view.onion", label: "Toggle onion skin", group: "View", keys: ["O"], scope: "editor" },
+  { id: "view.motionPaths", label: "Toggle motion paths", group: "View", keys: ["Shift+O"], scope: "editor" },
   { id: "view.pan", label: "Pan", group: "View", keys: [], scope: "editor", fixed: "Space / Alt + drag, right or middle drag" },
   { id: "view.wheel", label: "Zoom at cursor", group: "View", keys: [], scope: "editor", fixed: "Mouse wheel / trackpad pinch" },
 

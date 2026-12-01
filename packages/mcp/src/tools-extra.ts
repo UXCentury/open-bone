@@ -16,7 +16,7 @@ import {
   slotAttachments,
   traceMesh,
 } from "@openbone/core";
-import { OpenBoneInstance, type ScriptHost, Skeleton, applyAnimation, bakeConstraints, poseChainFrom, solvePose } from "@openbone/runtime";
+import { OpenBoneInstance, type ScriptHost, Skeleton, applyAnimation, bakeConstraints, findLoop, lockFeet, poseChainFrom, smoothKeys, solvePose } from "@openbone/runtime";
 import { z } from "zod";
 import { atlasSettingsSchema } from "./atlas-schema.ts";
 import { EXPORT_FORMATS, assetBytes, exportBaseName, exportFile } from "./export.ts";
@@ -438,6 +438,103 @@ export function registerExtraTools(server: McpServer, session: ProjectSession, s
         await commit();
         const keys = res.ops.filter((o) => o.target === "bone").reduce((n, o) => n + o.keys.length, 0);
         return text({ ok: true, bones: res.bones, constraintsKeyedOff: res.constraints, samples: res.samples, boneKeys: keys });
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  // ---------------- clean-up for captured motion ----------------
+  const range = {
+    animation: z.string().describe("Animation id or name"),
+    start: z.number().min(0).optional().describe("Range start in seconds (default 0)"),
+    end: z.number().min(0).optional().describe("Range end in seconds (default: the animation's length)"),
+    fps: z.number().min(1).max(240).default(30).describe("Samples per second"),
+  };
+  const applyOps = async (label: string, ops: { target: string }[]) => {
+    session.store.transaction(label, (s) => {
+      for (const op of ops) s.apply("setKeys", op);
+    });
+    await commit();
+  };
+
+  server.registerTool(
+    "smooth_keys",
+    {
+      description:
+        "Smooth jittery bone keys (e.g. from animate_from_video): resample the bones' number keys at `fps`, blur them with a Gaussian `strength` frames wide, then keep only the keys needed (`tolerance`). The values at both ends of the range stay, so the motion joins the keys around it. One undo step.",
+      inputSchema: {
+        ...range,
+        bones: z.array(z.string()).optional().describe("Bones (ids or names); default: every bone keyed in the animation"),
+        strength: z.number().min(0.1).max(30).default(2).describe("Smoothing width in frames: 1 light, 2 medium, 4 strong"),
+        tolerance: z.number().min(0).default(0.05).describe("Key reduction after smoothing (degrees/units; scales 1/100 of it)"),
+      },
+    },
+    async (a) => {
+      try {
+        const res = smoothKeys(session.doc, a);
+        if (!res.ops.length) return text({ ok: true, bones: [], note: "Nothing to smooth: no bone has two or more number keys in the range" });
+        await applyOps("smooth keys", res.ops);
+        return text({ ok: true, bones: res.bones, keys: res.ops.reduce((n, o) => n + o.keys.length, 0) });
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "lock_feet",
+    {
+      description:
+        "Stop feet sliding (e.g. after animate_from_video): find the frames where each foot stands (slow, and low in its height range), hold it at one spot there, and ease in and out around each contact. The foot bones get x/y keys in their parent's space, so use the legs' IK targets (the default: every IK target that isn't a hand). Returns the contacts found per foot. One undo step.",
+      inputSchema: {
+        ...range,
+        bones: z.array(z.string()).optional().describe("Foot bones (ids or names), usually the leg IK targets"),
+        threshold: z.number().min(0).optional().describe("Planted below this speed (units/second); default a quarter of the foot's average speed"),
+        height: z.number().min(0).max(1).default(0.35).describe("Also require the foot in the lowest part of its height range (0..1; 1 = off)"),
+        minFrames: z.number().int().min(1).default(3).describe("Shortest contact in frames"),
+        blend: z.number().int().min(0).default(3).describe("Frames to ease into and out of a locked spot"),
+        tolerance: z.number().min(0).default(0.05).describe("Key reduction (units)"),
+        skin: z.string().optional(),
+      },
+    },
+    async (a) => {
+      try {
+        const res = lockFeet(session.doc, a);
+        if (!res.ops.length) return text({ ok: true, bones: [], contacts: res.contacts, note: "No contacts found: try a higher threshold or height" });
+        await applyOps("lock feet", res.ops);
+        return text({ ok: true, bones: res.bones, contacts: res.contacts });
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "find_loop",
+    {
+      description:
+        "Find the stretch of an animation that loops best (e.g. one walk cycle in a video take): the start and end where the whole pose, and how it moves, match most closely. Returns the best range, its score (0 = identical ends) and other candidates. With crop:true the animation is cut to that range (crop_animation) and the loop closed (sync_loop), in one undo step.",
+      inputSchema: {
+        ...range,
+        minLength: z.number().min(0).default(0.4).describe("Shortest loop in seconds"),
+        maxLength: z.number().min(0).optional().describe("Longest loop in seconds (default: the whole range)"),
+        crop: z.boolean().default(false).describe("Crop the animation to the best loop and key its first pose at the end"),
+        skin: z.string().optional(),
+      },
+    },
+    async (a) => {
+      try {
+        const res = findLoop(session.doc, a);
+        if (a.crop) {
+          const anim = session.doc.animations.find((x) => x.id === a.animation || x.name === a.animation)!;
+          session.store.transaction("crop to loop", (s) => {
+            s.apply("cropAnimation", { animation: anim.id, start: res.start, end: res.end });
+            s.apply("syncLoop", { animation: anim.id });
+          });
+          await commit();
+        }
+        return text({ ok: true, start: res.start, end: res.end, length: Math.round((res.end - res.start) * 1000) / 1000, score: res.score, others: res.others, cropped: a.crop });
       } catch (e) {
         return fail(e);
       }

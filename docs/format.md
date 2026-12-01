@@ -223,7 +223,8 @@ A `particles` attachment is an emitter on the slot's bone. Ranges are `[min, max
 ## Animations and timelines
 
 An animation has a `duration`, `timelines`, `events` and optional `audio` keys. It may also carry `export: false`
-(left out of exports unless picked) and `color` (for the editor's lists).
+(left out of exports unless picked), `color` (for the editor's lists) and `markers`: `[{ "time", "name", "color?" }]`,
+named points in time shown on the editor's timeline. Runtimes ignore `color` and `markers`.
 
 | `target` | `property` | Notes |
 |---|---|---|
