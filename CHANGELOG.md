@@ -2,7 +2,7 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
-## Unreleased
+## 0.4.15 (2026-12-01)
 
 ### Editor
 - **Timeline markers.** Double-click the timeline ruler (or **Keys ▾ → Add marker**) to put a named, coloured marker on an animation: *contact*, *passing*, *loop start*. Markers get their own row and a line through the keys; click one to jump there, drag it to move it, double-click to rename or delete it. They're notes for you: runtimes ignore them.

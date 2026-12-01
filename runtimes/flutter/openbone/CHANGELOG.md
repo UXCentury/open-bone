@@ -1,3 +1,7 @@
+## 0.4.15
+
+- No changes to the Flutter plugin; released with OpenBone 0.4.15 (timeline markers, close the loop, offset chain, crop, motion paths, typed vertex positions, lasso and clean-up for captured motion in the editor and MCP), so every package keeps the same version.
+
 ## 0.4.14
 
 - No changes to the Flutter plugin; released with OpenBone 0.4.14 (Animate from video in the editor and MCP), so every package keeps the same version.
