@@ -169,7 +169,7 @@ pnpm cli render examples/walker.obone --animation walk --time 0.25 --out walk.pn
 pnpm cli export 'examples/*.obone' --format atlas --out build/atlas --strip-whitespace --polygons --premultiplied
 ```
 
-Formats: `json`, `obonb`, `atlas`, `png`, `jpeg`, `gif`, `apng`, `psd`, `avi`, `mov`, `spritesheet`, `web`. Quote globs; the CLI expands them. `pnpm cli` lists every command (validate, summary, render, gif, simulate, export, apply, ops, mcp).
+Formats: `obone`, `json`, `obonb`, `atlas`, `png`, `jpeg`, `gif`, `apng`, `psd`, `avi`, `mov`, `mp4`, `webm`, `spritesheet`, `web`. Quote globs; the CLI expands them. `pnpm cli` lists every command (validate, summary, render, gif, simulate, export, apply, ops, mcp).
 
 ### Desktop app
 

@@ -102,7 +102,7 @@ logs a bridge error and keeps running without the bridge.
 | Interactivity | `create_state_machine`, `add_layer`, `add_input`, `add_state`, `add_transition`, `add_listener`, `add_binding`, `add_script`, `attach_script`, `set_state_emitter`, … |
 | Audio | `add_sound`, `add_bus`, `set_audio_mix`, `add_audio_key`, `set_event_sound`, `set_state_sound`, … |
 | Rigging helpers | `trace_mesh` (replace a region with a mesh traced from its image), `pose_bones` (bend a chain so a bone's tip reaches a point), `lip_sync` (key a mouth slot to a WAV sound) |
-| Atlas and export | `pack_atlas` (pack images into atlas pages), `export_file` (formats `obone`, `json`, `obonb`, `atlas`, `png`, `jpeg`, `apng`, `gif`, `psd`, `avi`, `mov`, `spritesheet`, `web`) |
+| Atlas and export | `pack_atlas` (pack images into atlas pages), `export_file` (formats `obone`, `json`, `obonb`, `atlas`, `png`, `jpeg`, `apng`, `gif`, `psd`, `avi`, `mov`, `mp4`, `webm`, `spritesheet`, `web`; `mp4` and `webm` use `ffmpeg` from the PATH) |
 | Checking the work | `render_frame` (PNG), `render_gif`, `simulate_state_machine`, `inspect_pose`, `get_stats` |
 
 The edit tools are generated from the core ops, so the list grows with the editor. To list every op with its group and
