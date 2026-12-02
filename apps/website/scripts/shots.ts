@@ -3,7 +3,7 @@
  * editor (fresh browser profile, 1440 × 900 at 2×), runs its steps and captures the window or one element.
  * Helpers are in screenshots.ts; `ed.state()` runs code against the editor's own modules.
  */
-import { type ChildProcess, spawn } from "node:child_process";
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -271,6 +271,63 @@ export const SHOTS: Shot[] = [
       await ed.click("Onion skin");
     },
   },
+  {
+    name: "anim-markers",
+    about: "Timeline markers on the walk cycle and the Keys ▾ menu",
+    example: "walker",
+    steps: async (ed) => {
+      await animate(ed, "walk", 0.5);
+      await tallBottom(ed);
+      await ed.state(
+        `const a = d.animations.find((a) => a.name === "walk");
+         s.transaction("Markers", () => {
+           s.apply("addMarker", { animation: a.id, time: 0, name: "contact", color: "#ffb02e" });
+           s.apply("addMarker", { animation: a.id, time: 0.25, name: "passing", color: "#4cc2ff" });
+           s.apply("addMarker", { animation: a.id, time: 0.5, name: "contact", color: "#ffb02e" });
+           s.apply("addMarker", { animation: a.id, time: 0.75, name: "passing", color: "#4cc2ff" });
+         });`,
+      );
+      await ed.select("bone", "drape1");
+      await ed.click("Key tools: markers");
+    },
+  },
+  {
+    name: "anim-motion-paths",
+    about: "Motion paths: where the feet, hands and head travel over the walk cycle",
+    example: "walker",
+    steps: async (ed) => {
+      await animate(ed, "walk", 0.3);
+      await ed.state(
+        `const id = (n) => d.skeleton.bones.find((b) => b.name === n).id;
+         s.setSelection({ kind: "bone", id: id("front-foot") });
+         s.setMultiBones(["back-foot", "front-hand", "back-hand", "head", "front-foot"].map(id));`,
+      );
+      await ed.click("Motion paths");
+      await zoomAt(ed, 680, 430, 5);
+    },
+  },
+  {
+    name: "video-dialog",
+    about: "Animate from video: a tracked body drawn over the clip, and which bone follows which body part",
+    example: "walker",
+    steps: async (ed) => {
+      // The clip: the Knight's walk rendered to MP4 by the CLI (no real footage in the repo), tracked in the dialog.
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "openbone-video-"));
+      execFileSync(process.execPath, ["--import", "tsx", "packages/cli/src/bin.ts", "export", "examples/knight.obone", "--format", "mp4", "--animation", "walk", "--duration", "2", "--out", dir], { cwd: repo, stdio: "pipe" });
+      await ed.click("From video");
+      await ed.page.locator(".video-anim-dialog input[type=file][accept^='video']").setInputFiles(path.join(dir, "knight.mp4"));
+      await ed.wait(800);
+      await ed.page.getByRole("button", { name: "Track body" }).click();
+      await ed.page.getByRole("button", { name: "Track again" }).waitFor({ timeout: 120_000 });
+      await ed.page.evaluate(() => {
+        const v = document.querySelector<HTMLVideoElement>(".video-anim-dialog video");
+        if (v) v.currentTime = 0.7;
+      });
+      await ed.wait(800);
+    },
+    clipTo: ".modal",
+    clipPad: 16,
+  },
 
   // ── State machines ────────────────────────────────────────────────────────────────────────────────────────────
   {
@@ -465,6 +522,10 @@ export const SHOTS: Shot[] = [
     steps: async (ed) => {
       await ed.state(`localStorage.setItem("openbone.bridge", "ws://127.0.0.1:${MCP_BRIDGE}"); (await m("bridge")).connectBridge("ws://127.0.0.1:${MCP_BRIDGE}");`);
       await ed.wait(1500);
+      // The server has the robot open and the editor has Walker: open the agent's project.
+      const open = ed.page.getByRole("button", { name: /^Open “/ });
+      if (await open.count()) await open.first().click();
+      await ed.wait(1000);
       // What an agent would do next: a new animation with keys, and a state machine trigger.
       await mcpCall("create_animation", { name: "wave", duration: 1 });
       // Keys are absolute: the robot's head rests at -90° and its antenna at 90°.

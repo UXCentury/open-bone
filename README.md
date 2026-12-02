@@ -55,6 +55,7 @@
 - **Rig like Spine**: bones, weighted meshes with free-form deformation, IK, transform, path and physics constraints, skins, clipping, two-colour tint, texture atlases.
 - **Make it interactive like Rive**: state machines with inputs, pointer listeners, live text, input bindings and sandboxed scripts.
 - **Text that looks the same everywhere**: fonts travel inside the project, so every runtime draws your text in your typeface, Japanese included.
+- **Animate faster**: key a skeleton from a video of a person or a webcam clip (tracked on your computer), then tidy it with smoothing, foot locking and loop finding; markers, motion paths, onion skin and a graph editor.
 - **Sound built in**: sounds on the timeline, events and states, a mixer with buses and mute buttons, lip sync from a voice recording, and video exports with the sound mixed in.
 - **Play it anywhere**: web (WebGL, Canvas, PixiJS, Phaser, Three.js, CanvasKit) and native runtimes for C/C++ (Godot, Unreal, Cocos2d-x, SDL2, SFML, OpenGL), C# (Unity, MonoGame), Java (libGDX, Android), Swift, Flutter and Haxe, all checked against one conformance suite.
 - **Let an agent do it**: every edit is an MCP tool, and the editor shows an agent's work live.
@@ -243,6 +244,10 @@ covers the installers, releases and code signing.
 - **Dopesheet** grouped by bone, slot and constraint, with **● Rec**, auto-key, hold bars, events (int/float/string payloads) and an audio lane with waveforms.
 - **Free-form deformation**: with the Mesh tool in Animate mode, dragging vertices keys a deform at the playhead (weighted meshes and soft selection included).
 - Per-animation export switch and colour; track mixing and cross-fades (values only the outgoing animation keys ease back to the setup pose); **onion skin**.
+- **Markers**: named, coloured points in time on the timeline (*contact*, *passing*), with a line through the keys; drag to move, double-click to rename. Runtimes ignore them.
+- **Keys ▾ tools**: **close the loop** (key the first pose again at the end), **offset chain** (each bone in a tail, cape or hair chain a few frames after its parent, wrapping around for loops), **crop** to a range, and **clean up motion** for captured takes (smooth jitter, lock sliding feet, crop to the best loop).
+- **Motion paths**: where the selected bones travel over the animation, a dot per frame and bigger dots on keys.
+- **Bake constraints into keys**: IK, transform, path and physics constraints become editable keys, simplified within a tolerance.
 
 </details>
 
@@ -270,9 +275,10 @@ covers the installers, releases and code signing.
 <details>
 <summary><b>Editor</b>: tools, workspace, import</summary>
 
-- **Tools**: select, rotate, translate, scale, **Pose** (drag a bone and its parents bend to follow), create bone, **Pen** (paths and bounding boxes), mesh editing with soft selection, and **weights** (brush or direct values, lock bones, Smooth, Auto, Prune, Swap) with Spine-style **bone colours, a weight overlay and vertex pies**.
+- **Tools**: select, rotate, translate, scale, **Pose** (drag a bone and its parents bend to follow), create bone, **Pen** (paths and bounding boxes), mesh editing with soft selection, lasso select and typed vertex positions, and **weights** (brush or direct values, lock bones, Smooth, Auto, Prune, Swap) with Spine-style **bone colours, a weight overlay and vertex pies**.
 - **Bones or parts**: the **Bone | Part** switch decides whether dragging a picture moves its bone or the picture itself; parts get their own move, rotate and scale gizmos, and rotating shows the angle live. A **hover preview** outlines what a click will grab, and a **pick filter** rules out bones or parts.
-- **Animate from video**: pick a video of a person or record one with the webcam; OpenBone tracks the body on your computer (nothing is uploaded) and keys the arms, legs, spine, head, IK feet and hips, with keys simplified so they stay easy to edit. Agents can do it too (`animate_from_video`).
+- **Animate from video**: pick a video of a person or record one with the webcam; OpenBone tracks the body on your computer (nothing is uploaded) and keys the arms, legs, spine, head, IK feet and hips, with keys simplified so they stay easy to edit. **Clean up motion** then smooths it, locks the feet and crops it to a loop. Agents can do it too (`animate_from_video`, `smooth_keys`, `lock_feet`, `find_loop`).
+- **Problems panel**: every broken reference, warning and hint in the project, most with a one-click fix; **maths in number fields** (`v*2`, `+=15`, `clamp(v, 0, 1)`).
 - **Setup and Animate modes**, undo/redo for every change, **Compensate** (move a bone while its children stay put), **multi-selection** of bones and parts (Shift/Ctrl-click, box), flip and rotate parts or bones from the right-click menu.
 - **Views**: **3D view** (every part on its own layer in depth, with 3D bones, to check the stacking), **Order view** (the draw order side by side), bones only, mesh wireframes; **lock** and **show only selected** for parts and bones.
 - **Photoshop import**: every layer becomes an image, slot and region in place; groups can become bones.
@@ -297,7 +303,8 @@ covers the installers, releases and code signing.
 ## Documentation
 
 The **[OpenBone website](https://openbone.io/)** has step-by-step guides with screenshots (first rig,
-animating, state machines, audio and lip sync, particles, physics, exporting, MCP, CLI), quick starts for every engine,
+animating, animate from video, state machines, audio and lip sync, particles, physics, exporting, MCP, CLI), quick starts
+for every engine,
 every example running live, and the reference docs below. Its source is [apps/website](apps/website).
 
 - [docs/architecture.md](docs/architecture.md): how the editor, runtime and tools fit together

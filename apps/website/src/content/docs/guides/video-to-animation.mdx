@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Steps, Aside } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
 
 **Animate from video** turns a clip of a person into an animation: OpenBone follows the body through the video and
 keys your rig's bones to it. It's a fast way to rough out a walk, a wave or a dance, which you then clean up and
@@ -50,6 +51,8 @@ video never leaves your machine.
 6. Press **Animate**. It's one undo step.
 
 </Steps>
+
+<Shot name="video-dialog" alt="The Animate from video dialog: a clip of the Knight walking with the tracked skeleton drawn over him, the From and to fields, and the Bones list mapping Walker's hip, torso, head, arms, hands and feet to body parts, with the animation options below" caption="A clip tracked and ready to animate Walker. Each row picks the body part a bone follows." />
 
 <Aside type="tip">
 **Save tracking…** keeps the tracked body as a `.pose.json` file. **Load tracking…** maps it again later, for example
