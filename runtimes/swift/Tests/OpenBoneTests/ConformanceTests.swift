@@ -323,7 +323,7 @@ final class ConformanceTests: XCTestCase {
     static let files = [
         "atlas-knight", "atlas-polygons", "atlas-walker", "bounds", "constraints", "dynamics", "example-button",
         "example-campfire", "example-crash", "example-fox", "example-knight", "example-robot", "example-rocket",
-        "example-tail", "example-walker", "example-windswept", "interactive", "mapping", "meshes", "mixing", "paths", "rigging",
+        "example-tail", "example-walker", "example-windswept", "interactive", "layers", "mapping", "meshes", "mixing", "paths", "rigging",
         "transforms",
     ]
 
@@ -395,6 +395,7 @@ final class ConformanceTests: XCTestCase {
     func testExampleWalker() throws { try run("example-walker") }
     func testExampleWindswept() throws { try run("example-windswept") }
     func testInteractive() throws { try run("interactive") }
+    func testLayers() throws { try run("layers") }
     func testMapping() throws { try run("mapping") }
     func testMeshes() throws { try run("meshes") }
     func testMixing() throws { try run("mixing") }
