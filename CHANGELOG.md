@@ -2,7 +2,7 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
-## Unreleased
+## 0.4.16 (2026-12-02)
 
 ### Editor
 - **Retargeting.** Keys ▾ → **Retarget from another rig…** (or ☰ Menu → Import from project… → **Retarget**) plays another project's animations on this rig, even when its bones are named differently or it's a different size. Each bone here follows a bone there, matched by name, then by body part and side (`thigh_L` ↔ `front-thigh`, `Tail_01` ↔ `tail1`); change any pair in the list. Rotations and moves are copied as changes from each rig's setup pose, and moves are scaled by the rigs' size ratio (or a scale you type). Slots, events and sounds come along as in Import. One undo step.
