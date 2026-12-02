@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.16
+
+- Additive state machine layers (`blend: "add"`): a layer's bone changes from the setup pose add on top of the layers before it. Files without it play exactly as before.
+
 ## 0.4.15
 
 - No changes to the Unity package; released with OpenBone 0.4.15 (timeline markers, close the loop, offset chain, crop, motion paths, typed vertex positions, lasso and clean-up for captured motion in the editor and MCP), so every package keeps the same version.
