@@ -461,10 +461,14 @@ struct TransitionData {
   std::optional<double> exitTime;
 };
 
+enum class LayerBlend : uint8_t { Replace, Add };
+
 struct LayerData {
   Id id;
   std::string name;
   std::optional<Id> entry;
+  /** "add": the layer adds its bones' change from the setup pose instead of replacing (spec 9.1). */
+  LayerBlend blend = LayerBlend::Replace;
   std::vector<StateData> states;
   std::vector<TransitionData> transitions;
 };

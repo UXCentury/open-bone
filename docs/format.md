@@ -50,7 +50,7 @@ in the [runtime specification](runtime-spec.md).
               "sounds": [{ "id", "name", "asset", "bus", "volume", "rate", "loop", "fadeIn", "fadeOut" }] },
   "stateMachines": [{ "id", "name", "inputs": [{ "id", "name", "type": "bool"|"number"|"string"|"trigger", "default" }],
                      "bindings": [{ "id", "input", "target", "object", "property", "inMin", "inMax", "outMin", "outMax" }],
-                     "layers": [{ "states": [{ "…", "onComplete?": stateId }], "transitions", "entry" }], "listeners", "scripts" }],
+                     "layers": [{ "states": [{ "…", "onComplete?": stateId }], "transitions", "entry", "blend?" }], "listeners", "scripts" }],
   "scripts": [{ "id", "name", "code" }]
 }
 ```
@@ -138,6 +138,9 @@ The skeleton scale is its placement scale (`Skeleton.scaleX/scaleY`), not bone s
 another size (bone positions and lengths × k) should multiply `referenceScale` by k too, so the rig behaves the same.
 
 ### Sliders
+
+`skeleton.poses` (optional): the pose library, `[{ id, name, folder?, bones: { boneId: { rotation?, x?, y?, scaleX?,
+scaleY?, shearX?, shearY? } } }]`, saved bone poses the editor and tools apply again. Runtimes ignore them.
 
 `skeleton.sliders` (optional): `[{ id, name, animation, bone?, property?, input?, from, to, timeFrom?, timeTo?, mix, loop, additive }]`.
 
@@ -247,6 +250,10 @@ Each key is `{time, value, curve}`, where `curve` is `"linear"`, `"stepped"` or 
 A state machine has `inputs` (`bool`, `number`, `string`, `trigger`), `bindings`, `layers` of states and
 transitions, `listeners` and `scripts`.
 
+- **Layers** run in order. A layer's `blend` is `"replace"` (default: its keys take over) or `"add"`: its bone keys'
+  change from the setup pose is added on top of the layers before it (breathing, a recoil or a head turn over any
+  walk). Other keys (colours, attachments, constraint values) take over on either kind. See
+  [runtime-spec.md §9.1](runtime-spec.md#91-advancedt-order).
 - **Flow**: a state's `onComplete` names the state to go to once its animation has played through (after the first
   cycle when it loops). The state's own transitions are checked first, so a trigger can still interrupt it.
 - **Conditions** on `string` inputs compare with `==` / `!=`.

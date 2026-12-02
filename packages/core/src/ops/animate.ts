@@ -3,7 +3,7 @@ import { animationDuration, descendantIds, get, getAttachment, newId } from "../
 import { cropKeys, keyKind, sampleKeys, wrapShiftKeys } from "../keys.ts";
 import type { AnimationData, Curve, Key, OpenBoneDocument, Timeline } from "../types.ts";
 import { BONE_PROPERTIES, CONSTRAINT_PROPERTIES, INHERIT_MODES, PARTICLE_PROPERTIES } from "../types.ts";
-import { EASINGS, curve as curveSchema, defineOp, hex, optId, ref } from "./registry.ts";
+import { EASINGS, curve as curveSchema, defineOp, hex, optId, ref, unchanged } from "./registry.ts";
 
 const curveIn = z
   .union([curveSchema, z.enum(["easeIn", "easeOut", "easeInOut", "backOut"])])
@@ -622,8 +622,12 @@ defineOp({
       upsertKey(tl, { time: at, value: structuredClone(a.from === "start" ? first : last), curve: old?.curve ?? (a.from === "start" ? keys[keys.length - 1].curve : "linear") });
       synced++;
     }
-    if (a.from === "start" && end > anim.duration && anim.duration > 0) anim.duration = end;
-    return { synced };
+    let grew = false;
+    if (a.from === "start" && end > anim.duration && anim.duration > 0) {
+      anim.duration = end;
+      grew = true;
+    }
+    return synced || grew ? { synced } : unchanged({ synced });
   },
 });
 
@@ -679,7 +683,7 @@ defineOp({
         moved++;
       }
     }
-    return { timelines: moved };
+    return moved ? { timelines: moved } : unchanged({ timelines: moved });
   },
 });
 

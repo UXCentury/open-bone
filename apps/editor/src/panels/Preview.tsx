@@ -1,4 +1,4 @@
-import { type ImageAsset, type OpenBoneDocument, textureAssets } from "@openbone/core";
+import { type ImageAsset, type OpenBoneDocument, type StateMachineData, textureAssets } from "@openbone/core";
 import { CanvasRenderer } from "@openbone/render-canvas";
 import { OpenBoneInstance } from "@openbone/runtime";
 import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from "solid-js";
@@ -48,12 +48,33 @@ export function renderInstance(
  * Preview panel (Spine's Preview view): a second, live view that plays an animation or runs a state machine while
  * you keep editing in the main viewport. It follows the document, so edits show up on the next frame.
  */
+const LAYERED = "\u0001preview layers";
+
+/** A throwaway state machine: `base` looping on a normal layer, `top` looping on an additive layer above it. */
+function layeredMachine(base: string, top: string): StateMachineData {
+  const state = (id: string, animation: string) => ({ id, name: id, type: "animation" as const, animation, loop: true, speed: 1, x: 0, y: 0 });
+  return {
+    id: "\u0001layers",
+    name: LAYERED,
+    inputs: [],
+    bindings: [],
+    listeners: [],
+    scripts: [],
+    layers: [
+      { id: "\u0001base", name: "base", entry: "\u0001s-base", states: [state("\u0001s-base", base)], transitions: [] },
+      { id: "\u0001top", name: "top", entry: "\u0001s-top", states: [state("\u0001s-top", top)], transitions: [], blend: "add" },
+    ],
+  };
+}
+
 export function PreviewPanel() {
   let canvas!: HTMLCanvasElement;
   const [source, setSource] = createSignal("current");
   const [playing, setPlaying] = createSignal(true);
   const [speed, setSpeed] = createSignal(1);
   const [sound, setSound] = createSignal(true);
+  // Another animation added on top of the one playing (an additive layer): a breath or a recoil over a walk.
+  const [over, setOver] = createSignal<string | null>(null);
   let inst: OpenBoneInstance | null = null;
   // The preview's own voices (separate from the viewport's), on the editor's audio context once it is unlocked.
   let sfx: WebAudioBackend | null = null;
@@ -84,11 +105,23 @@ export function PreviewPanel() {
     else {
       const id = src === "current" ? (animationId() ?? d.animations[0]?.id) : src.slice(5);
       const a = d.animations.find((x) => x.id === id);
-      if (a) inst.animationState.setAnimation(0, a.name, true, 0);
+      const top = d.animations.find((x) => x.id === over());
+      if (a && top) {
+        // Played as a state machine of two layers, the second additive: exactly what a game gets from such a machine.
+        inst.dispose();
+        inst = new OpenBoneInstance({ ...d, stateMachines: [...d.stateMachines, layeredMachine(a.id, top.id)] }, { scriptHost: editorScriptHost() });
+        inst.on("audio", (c) => {
+          if (!sound() || !d.audio?.assets.length) return;
+          const au = audioFor();
+          au.setDocument(d);
+          au.handle(c);
+        });
+        inst.useStateMachine(LAYERED);
+      } else if (a) inst.animationState.setAnimation(0, a.name, true, 0);
     }
     inst.advance(0);
   };
-  createEffect(on([doc, source, () => (source() === "current" ? animationId() : null)], build));
+  createEffect(on([doc, source, over, () => (source() === "current" ? animationId() : null)], build));
 
   onMount(() => {
     let raf = 0;
@@ -126,6 +159,16 @@ export function PreviewPanel() {
           <For each={doc().animations}>{(a) => <option value={`anim:${a.id}`} selected={source() === `anim:${a.id}`}>▶ {a.name}</option>}</For>
           <For each={doc().stateMachines}>{(m) => <option value={`sm:${m.id}`} selected={source() === `sm:${m.id}`}>◈ {m.name}</option>}</For>
         </select>
+        <Show when={!source().startsWith("sm:")}>
+          <select
+            value={over() ?? ""}
+            onChange={(e) => setOver(e.currentTarget.value || null)}
+            title="Add another animation on top (an additive layer): its bone changes from the setup pose add to the one playing, like a state machine layer set to Add"
+          >
+            <option value="" selected={!over()}>+ layer: none</option>
+            <For each={doc().animations}>{(a) => <option value={a.id} selected={over() === a.id}>+ {a.name} (add)</option>}</For>
+          </select>
+        </Show>
         <button
           title={sound() ? "Sound on: click to mute the preview" : "Sound off: click to hear the preview"}
           onClick={() => {

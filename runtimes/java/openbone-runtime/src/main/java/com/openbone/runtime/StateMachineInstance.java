@@ -2,6 +2,7 @@ package com.openbone.runtime;
 
 import com.openbone.runtime.data.AnimationData;
 import com.openbone.runtime.data.EventData;
+import com.openbone.runtime.data.Inherit;
 import com.openbone.runtime.data.OpenBoneDocument;
 import com.openbone.runtime.data.ScriptData;
 import com.openbone.runtime.data.StateMachineData;
@@ -671,6 +672,49 @@ public final class StateMachineInstance {
     return out;
   }
 
+  /** A layer's from/current application (§9.1 step 8). */
+  private void applyLayer(LayerInstance l) {
+    double mixA = l.mixDuration > 0 ? Math.min(1, l.mixTime / l.mixDuration) : 1;
+    if (l.from != null) {
+      // Fading to a state: what it doesn't key fades from the old state's value to the pose underneath.
+      if (l.current != null) applyState(l.from, 1, stateAnimations(l.current), 1 - mixA);
+      else applyState(l.from, l.exited ? 1 - mixA : 1);
+    }
+    if (l.current != null) applyState(l.current, l.from != null ? mixA : 1);
+  }
+
+  private static final String[] BONE_PROPS = {"x", "y", "rotation", "scaleX", "scaleY", "shearX", "shearY"};
+
+  /**
+   * An additive layer: its states pose the bones from the setup pose, and each bone's change from the setup pose
+   * (x, y, rotation the short way, scale, shear) is added to the pose the layers before it made. Other keys
+   * (colours, attachments, constraint values) take over as on any layer. Inherit modes aren't added: a bone keeps
+   * the mode it had unless this layer switched it.
+   */
+  private void additive(Runnable apply) {
+    List<Bone> bones = skeleton.bones;
+    int n = bones.size();
+    double[][] before = new double[n][7];
+    Inherit[] inherits = new Inherit[n];
+    for (int i = 0; i < n; i++) {
+      Bone b = bones.get(i);
+      for (int k = 0; k < 7; k++) before[i][k] = b.get(BONE_PROPS[k]);
+      inherits[i] = b.inherit;
+    }
+    for (Bone b : bones) b.setToSetupPose();
+    apply.run();
+    for (int i = 0; i < n; i++) {
+      Bone b = bones.get(i);
+      for (int k = 0; k < 7; k++) {
+        String p = BONE_PROPS[k];
+        double delta = b.get(p) - b.data.get(p);
+        if (k == 2) delta = MathUtil.wrapDeg(delta);
+        b.set(p, before[i][k] + delta);
+      }
+      if (b.inherit == b.data.inherit) b.inherit = inherits[i];
+    }
+  }
+
   private void applyState(StateInstance s, double alpha) {
     applyState(s, alpha, null, 0);
   }
@@ -743,13 +787,8 @@ public final class StateMachineInstance {
     Skeleton sk = skeleton;
     sk.setToSetupPose();
     for (LayerInstance l : layers) {
-      double mixA = l.mixDuration > 0 ? Math.min(1, l.mixTime / l.mixDuration) : 1;
-      if (l.from != null) {
-        // Fading to a state: what it doesn't key fades from the old state's value to the pose underneath.
-        if (l.current != null) applyState(l.from, 1, stateAnimations(l.current), 1 - mixA);
-        else applyState(l.from, l.exited ? 1 - mixA : 1);
-      }
-      if (l.current != null) applyState(l.current, l.from != null ? mixA : 1);
+      if ("add".equals(l.data.blend)) additive(() -> applyLayer(l));
+      else applyLayer(l);
     }
     for (Map.Entry<String, Map<String, Double>> e : boneOverrides.entrySet()) {
       Bone b = sk.boneById(e.getKey());

@@ -743,6 +743,7 @@ A snapshot of the current world pose, in skeleton space (y up, the draw list's c
               if from: current ? applyState(from, 1, into = animations(current), outAlpha = 1 − mixA)   // §5.1a
                                : applyState(from, exited ? 1 − mixA : 1)
               if current: applyState(current, from ? mixA : 1)
+              a layer with blend "add" wraps those two lines in additive(…), below
 9  script overrides: bone props (Object.assign onto the local pose), slot colour (parseHex) and attachment
 10 every number input → skeleton.inputValues;  emitter overrides → particleValues[slot].emitting
 11 applyBindings()                                     // §9.6
@@ -750,6 +751,19 @@ A snapshot of the current world pose, in skeleton space (y up, the draw list's c
 13 pending events in order: emit "event"; machine scripts onEvent(e); current-state scripts onEvent(e)
 ```
 `activeStates`: per layer, `"exit"` if exited, else the current state's name or null.
+
+**Additive layers** (`blend: "add"`; absent or `"replace"` is the normal layer above). `additive(apply)`:
+```
+save every bone's 7 local values (x, y, rotation, scaleX, scaleY, shearX, shearY) and its inherit mode
+every bone ← setup pose (inherit too)
+apply()                                   // the layer's from/current lines of step 8, unchanged
+per bone: x = saved.x + (x − setup.x);  y, scaleX, scaleY, shearX, shearY the same way
+          rotation = saved.rotation + wrap(rotation − setup.rotation)       // wrap to (−180, 180]
+          if inherit == setup inherit: inherit = saved inherit             // keyed modes stay
+```
+Non-bone timelines (slot colour and attachment, draw order, constraint values, deform, particles…) apply as on any
+layer: they mix onto what earlier layers left, with the same alphas. Fading inside an additive layer fades its bone
+change towards zero (the setup pose underneath).
 
 ### 9.2 Entering a state (`enter(l, state, mix)`)
 If there is a current state: dispose its scripts, stop its looping sounds (fade `max(mix, fadeOut)`), run its

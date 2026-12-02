@@ -1,5 +1,5 @@
-import { type ImportReport, type OpenBoneDocument, importConflicts, parseDocument } from "@openbone/core";
-import { For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-js";
+import { type ImportReport, type OpenBoneDocument, guessRetargetMapping, importConflicts, parseDocument, retargetScale } from "@openbone/core";
+import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from "solid-js";
 import { isDesktop } from "../storage.ts";
 import { apply, doc, toast } from "../state.ts";
 
@@ -16,6 +16,8 @@ interface Source {
 }
 const [source, setSource] = createSignal<Source | null>(null);
 export const importOpen = () => !!source();
+/** "name": copy keys to bones of the same name. "retarget": another rig's animations, each bone here following one of its bones. */
+const [startMode, setStartMode] = createSignal<"name" | "retarget">("name");
 
 const bytesToDataUrl = (bytes: Uint8Array, mime: string) =>
   new Promise<string>((res, rej) => {
@@ -99,8 +101,9 @@ async function openSource(bytes: Uint8Array, file: string, dir: string | null) {
   }
 }
 
-/** Ask for a project file to import from. */
-export async function importFromProject() {
+/** Ask for a project file to import from. `retarget` opens the dialog on retargeting another rig's animations. */
+export async function importFromProject(mode: "name" | "retarget" = "name") {
+  setStartMode(mode);
   if (isDesktop()) {
     try {
       const { open } = await import("@tauri-apps/plugin-dialog");
@@ -132,7 +135,17 @@ export function ImportDialog() {
   const [skins, setSkins] = createSignal<string[]>([]);
   const [skeleton, setSkeleton] = createSignal(false);
   const [onConflict, setOnConflict] = createSignal<"rename" | "replace" | "skip">("rename");
-  const [report, setReport] = createSignal<ImportReport | null>(null);
+  const [report, setReport] = createSignal<(ImportReport & { mapping?: Record<string, string>; scale?: number }) | null>(null);
+  const [mode, setMode] = createSignal(startMode());
+  // Retargeting: which source bone each bone here follows ("" = none), and how much to scale moves ("" = automatic).
+  const [pairs, setPairs] = createSignal<Record<string, string>>({});
+  createEffect(() => setPairs({ ...guessRetargetMapping(doc(), src().doc) }));
+  const [scaleText, setScaleText] = createSignal("");
+  const autoScale = () => {
+    const m = Object.fromEntries(Object.entries(pairs()).filter(([, v]) => v));
+    return retargetScale(doc(), src().doc, m);
+  };
+  const retargeting = () => mode() === "retarget";
   const toggle = (list: () => string[], set: (v: string[]) => void, id: string) => set(list().includes(id) ? list().filter((x) => x !== id) : [...list(), id]);
   const close = () => setSource(null);
   const key = (e: KeyboardEvent) => {
@@ -148,8 +161,19 @@ export function ImportDialog() {
   // Images this project already has (same name) are reused, so only the others matter.
   const unreadable = () => src().unreadable.filter((n) => !doc().images.some((i) => i.name === n));
   const conflicts = () => info().animations.filter((a) => a.conflict && anims().includes(a.id)).length + info().skins.filter((s) => s.conflict && skins().includes(s.id)).length;
-  const nothing = () => !skeleton() && !anims().length && !skins().length;
+  const nothing = () => (retargeting() ? !anims().length : !skeleton() && !anims().length && !skins().length);
   const run = () => {
+    if (retargeting()) {
+      const scale = Number(scaleText());
+      const mapping = Object.fromEntries(doc().skeleton.bones.map((b) => [b.id, pairs()[b.id] || null]));
+      const r = apply("retargetAnimations", { document: src().doc, animations: anims(), mapping, ...(scaleText().trim() && scale > 0 ? { scale } : {}), onConflict: onConflict() }) as
+        | (ImportReport & { mapping: Record<string, string>; scale: number })
+        | undefined;
+      if (!r) return;
+      setReport(r);
+      toast(`Retargeted ${r.animations.length} animation${r.animations.length === 1 ? "" : "s"} from ${src().file} onto ${Object.keys(r.mapping).length} bones`);
+      return;
+    }
     const r = apply("importData", { document: src().doc, animations: anims(), skins: skeleton() ? [] : skins(), skeleton: skeleton(), onConflict: onConflict() }) as ImportReport | undefined;
     if (!r) return;
     setReport(r);
@@ -165,7 +189,7 @@ export function ImportDialog() {
     <div class="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && close()}>
       <div class="modal import-dialog" role="dialog" aria-modal="true" aria-labelledby="import-title">
         <div class="modal-head">
-          <h2 id="import-title">Import from “{src().file}”</h2>
+          <h2 id="import-title">{retargeting() ? "Retarget from" : "Import from"} “{src().file}”</h2>
           <span class="muted small">{src().doc.name}</span>
         </div>
         <Show
@@ -185,6 +209,11 @@ export function ImportDialog() {
                   </li>
                 </Show>
               </ul>
+              <Show when={report()!.mapping}>
+                <p class="muted small">
+                  {Object.keys(report()!.mapping!).length} bones followed the source, moves scaled {report()!.scale}×.
+                </p>
+              </Show>
               <Show when={report()!.skipped.length}>
                 <h3>Notes</h3>
                 <ul class="import-report warn">
@@ -196,10 +225,19 @@ export function ImportDialog() {
           }
         >
           <div class="import-body">
+            <div class="field">
+              <span>Bones</span>
+              <div class="segmented group">
+                <button classList={{ active: !retargeting() }} onClick={() => setMode("name")} title="Keys go to the bones with the same names: for rigs that share a skeleton">Same names</button>
+                <button classList={{ active: retargeting() }} onClick={() => setMode("retarget")} title="Another rig's animations on this one: each bone here follows a bone there, and moves are scaled to this rig's size">Retarget</button>
+              </div>
+            </div>
+            <Show when={!retargeting()}>
             <label class="check import-skeleton" title="Bring in every bone, slot, constraint and attachment under a new root bone">
               <input type="checkbox" checked={skeleton()} onChange={(e) => setSkeleton(e.currentTarget.checked)} /> Whole skeleton
               <span class="muted small"> · {src().doc.skeleton.bones.length} bones, {src().doc.skeleton.slots.length} slots, all skins, under a new root bone “{src().doc.name || "imported"}”</span>
             </label>
+            </Show>
             <div class="import-cols">
               <section>
                 <h3>
@@ -220,6 +258,25 @@ export function ImportDialog() {
                   )}
                 </For>
               </section>
+              <Show
+                when={!retargeting()}
+                fallback={
+                  <section class="retarget-map">
+                    <h3>Each bone here follows</h3>
+                    <For each={doc().skeleton.bones}>
+                      {(b) => (
+                        <label class="retarget-row">
+                          <span title={b.name}>{b.name}</span>
+                          <select value={pairs()[b.id] ?? ""} onChange={(e) => setPairs({ ...pairs(), [b.id]: e.currentTarget.value })}>
+                            <option value="">—</option>
+                            <For each={src().doc.skeleton.bones}>{(x) => <option value={x.id}>{x.name}</option>}</For>
+                          </select>
+                        </label>
+                      )}
+                    </For>
+                  </section>
+                }
+              >
               <section classList={{ disabled: skeleton() }}>
                 <h3>Skins</h3>
                 <For each={info().skins}>
@@ -237,8 +294,16 @@ export function ImportDialog() {
                   )}
                 </For>
               </section>
+              </Show>
             </div>
-            <Show when={!skeleton() && (info().missingBones.length || info().missingSlots.length)}>
+            <Show when={retargeting()}>
+              <div class="field">
+                <span>Scale moves</span>
+                <input type="text" class="num" style={{ width: "80px" }} placeholder={`${autoScale()}`} value={scaleText()} onInput={(e) => setScaleText(e.currentTarget.value)} title="Multiplies how far bones move (root motion, bounces). Empty: this rig's size over the source's, from the matched bones' lengths" />
+                <span class="muted small">{scaleText().trim() ? "" : `automatic: ${autoScale()}×`}</span>
+              </div>
+            </Show>
+            <Show when={!retargeting() && !skeleton() && (info().missingBones.length || info().missingSlots.length)}>
               <div class="hint warn">
                 Matched by name: {info().missingBones.length ? `${info().missingBones.length} bone${info().missingBones.length === 1 ? "" : "s"} (${info().missingBones.slice(0, 4).join(", ")}${info().missingBones.length > 4 ? "…" : ""})` : ""}
                 {info().missingBones.length && info().missingSlots.length ? " and " : ""}
@@ -264,12 +329,16 @@ export function ImportDialog() {
           </div>
         </Show>
         <div class="modal-foot">
-          <span class="muted small">Bones, slots, constraints and events are matched by name; images and sounds come along.</span>
+          <span class="muted small">
+            {retargeting()
+              ? "Rotations and moves are copied as changes from each rig's setup pose; slots, constraints and events are matched by name."
+              : "Bones, slots, constraints and events are matched by name; images and sounds come along."}
+          </span>
           <span style={{ flex: 1 }} />
           <Show when={!report()} fallback={<button class="primary" onClick={close}>Done</button>}>
             <button onClick={close}>Cancel</button>
             <button class="primary" disabled={nothing()} onClick={run}>
-              Import
+              {retargeting() ? "Retarget" : "Import"}
             </button>
           </Show>
         </div>

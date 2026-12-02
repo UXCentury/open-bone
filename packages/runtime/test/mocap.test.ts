@@ -45,7 +45,7 @@ describe("video to animation", () => {
   it("keys bones to point along their body segments, under their parents' new poses", () => {
     const doc = knight();
     const res = poseToKeys(doc, track(2), { animation: "from video", fps: 30, tolerance: 0, smoothing: 0 });
-    expect(res.ops[0]).toEqual({ op: "createAnimation", args: { name: "from video" } });
+    expect(res.ops[0]).toEqual({ op: "createAnimation", args: { name: "from video", duration: 2 } });
     expect(res.samples).toBe(61);
     expect(res.warnings).toEqual([]);
     const after = applyOps(doc, res.ops);

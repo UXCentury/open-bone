@@ -47,6 +47,14 @@ click it.
 
 <Shot name="sm-button" alt="The Button example's state machine: hover and press inputs, four listeners (enter, exit, down and a hover sound), and the idle, hover and press states" caption="The Button: enter and exit listeners set hover, down fires press, and a listener plays the hover sound." />
 
+## Additive layers
+
+Layers run in parallel, and a later layer normally takes over the bones it keys. Set a layer to **Add** (the switch
+next to the layer list) and its bones' change from the setup pose is added on top instead: a breathing layer keyed
+on the torso works over idle, walk and run alike, and a recoil can play over any of them. Key such animations as
+changes from the setup pose. To check one before building the machine, pick it in the **Preview** panel's
+**+ layer** list while another animation plays.
+
 ## Try it in Play mode
 
 **▶ Play** runs the machine with pointer interaction, scripts and sound. The **Inputs** panel shows every input; fire

@@ -17,6 +17,7 @@ import {
   animationDuration,
   bindingT,
   parseHex,
+  wrapDeg,
 } from "@openbone/core";
 import { type FiredEvent, applyAnimation, eventsBetween, localTime } from "./animation.ts";
 import { type AudioCommand, AudioDirector, playAudioKeys } from "./audio.ts";
@@ -543,6 +544,32 @@ export class StateMachineInstance extends Emitter<SMEvents> {
    * Pose a state at weight `alpha`. With `into` (the state being faded to) and its outgoing weight `outAlpha`, the
    * blending values none of `into` key are applied at `outAlpha` instead, so they fade towards the pose underneath.
    */
+  /**
+   * An additive layer: its states pose the bones from the setup pose, and each bone's change from the setup pose
+   * (x, y, rotation the short way, scale, shear) is added to the pose the layers before it made. Other keys
+   * (colours, attachments, constraint values) take over as on any layer. Inherit modes aren't added: a bone keeps
+   * the mode it had unless this layer switched it.
+   */
+  private additive(apply: () => void) {
+    const bones = this.skeleton.bones;
+    const before = bones.map((b) => [b.x, b.y, b.rotation, b.scaleX, b.scaleY, b.shearX, b.shearY]);
+    const inherits = bones.map((b) => b.inherit);
+    for (const b of bones) b.setToSetupPose();
+    apply();
+    bones.forEach((b, i) => {
+      const d = b.data;
+      const o = before[i];
+      b.x = o[0] + (b.x - d.x);
+      b.y = o[1] + (b.y - d.y);
+      b.rotation = o[2] + wrapDeg(b.rotation - d.rotation);
+      b.scaleX = o[3] + (b.scaleX - d.scaleX);
+      b.scaleY = o[4] + (b.scaleY - d.scaleY);
+      b.shearX = o[5] + (b.shearX - d.shearX);
+      b.shearY = o[6] + (b.shearY - d.shearY);
+      if (b.inherit === d.inherit) b.inherit = inherits[i];
+    });
+  }
+
   private applyState(s: StateInstance, alpha: number, into?: AnimationData[], outAlpha = 0) {
     const d = s.data;
     if (d.type === "animation") {
@@ -605,12 +632,16 @@ export class StateMachineInstance extends Emitter<SMEvents> {
     sk.setToSetupPose();
     for (const l of this.layers) {
       const mixA = l.mixDuration > 0 ? Math.min(1, l.mixTime / l.mixDuration) : 1;
-      if (l.from) {
-        // Fading to a state: what it doesn't key fades from the old state's value to the pose underneath.
-        if (l.current) this.applyState(l.from, 1, this.stateAnimations(l.current), 1 - mixA);
-        else this.applyState(l.from, l.exited ? 1 - mixA : 1);
-      }
-      if (l.current) this.applyState(l.current, l.from ? mixA : 1);
+      const apply = () => {
+        if (l.from) {
+          // Fading to a state: what it doesn't key fades from the old state's value to the pose underneath.
+          if (l.current) this.applyState(l.from, 1, this.stateAnimations(l.current), 1 - mixA);
+          else this.applyState(l.from, l.exited ? 1 - mixA : 1);
+        }
+        if (l.current) this.applyState(l.current, l.from ? mixA : 1);
+      };
+      if (l.data.blend === "add") this.additive(apply);
+      else apply();
     }
     for (const [id, o] of this.boneOverrides) {
       const b = sk.boneById_(id);

@@ -608,6 +608,7 @@ public final class DocumentLoader {
       layer.id = str(l, "id", "");
       layer.name = str(l, "name", "");
       layer.entry = str(l, "entry", null);
+      layer.blend = str(l, "blend", "replace");
       for (Map<String, Object> s : maps(l.get("states"))) {
         StateMachineData.State st = new StateMachineData.State();
         st.id = str(s, "id", "");

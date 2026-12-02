@@ -170,6 +170,41 @@ function interactive(): OpenBoneDocument {
   return s.doc;
 }
 
+/** Additive state-machine layers: a breathing layer over a walk, a crossfade to a recoil inside it, an inherit key. */
+function layers(): OpenBoneDocument {
+  const s = store("layers");
+  image(s, "chest", 30, 40);
+  s.apply("addBone", { name: "hip", y: 100, rotation: 90, length: 50 });
+  s.apply("addBone", { name: "torso", parent: "hip", x: 50, length: 40 });
+  s.apply("addBone", { name: "arm", parent: "torso", x: 30, rotation: -90, length: 30 });
+  s.apply("addSlot", { name: "chest", bone: "torso", color: "#ffffff" });
+  s.apply("addRegion", { slot: "chest", image: "chest", x: 20 });
+  const keys = (animation: string, id: string, property: string, k: [number, number][]) =>
+    s.apply("setKeys", { animation, target: "bone", id, property, keys: k.map(([time, value]) => ({ time, value, curve: "easeInOut" })) });
+  s.apply("createAnimation", { name: "walk", duration: 1 });
+  keys("walk", "hip", "x", [[0, 0], [0.5, 20], [1, 0]]);
+  keys("walk", "torso", "rotation", [[0, 0], [0.5, 15], [1, 0]]);
+  keys("walk", "arm", "rotation", [[0, -90], [0.5, -60], [1, -90]]);
+  s.apply("createAnimation", { name: "breathe", duration: 1.2 });
+  keys("breathe", "torso", "rotation", [[0, 0], [0.6, 6], [1.2, 0]]);
+  keys("breathe", "torso", "scaleY", [[0, 1], [0.6, 1.1], [1.2, 1]]);
+  keys("breathe", "arm", "rotation", [[0, -90], [0.6, -80], [1.2, -90]]);
+  s.apply("setKeys", { animation: "breathe", target: "slot", id: "chest", property: "color", keys: [{ time: 0, value: "#ffffffff" }, { time: 0.6, value: "#ffc0c0ff" }, { time: 1.2, value: "#ffffffff" }] });
+  s.apply("createAnimation", { name: "recoil", duration: 0.5 });
+  keys("recoil", "torso", "rotation", [[0, 0], [0.15, -20], [0.5, 0]]);
+  keys("recoil", "hip", "x", [[0, 0], [0.15, -6], [0.5, 0]]);
+  s.apply("setKeys", { animation: "recoil", target: "bone", id: "arm", property: "inherit", keys: [{ time: 0, value: "normal" }, { time: 0.1, value: "noRotation" }, { time: 0.4, value: "normal" }] });
+  s.apply("createStateMachine", { name: "main", layerName: "body" });
+  s.apply("addInput", { stateMachine: "main", name: "hit", type: "trigger" });
+  s.apply("addState", { stateMachine: "main", layer: "body", name: "walk", animation: "walk" });
+  s.apply("addLayer", { stateMachine: "main", name: "breath", blend: "add" });
+  s.apply("addState", { stateMachine: "main", layer: "breath", name: "breathe", animation: "breathe" });
+  s.apply("addState", { stateMachine: "main", layer: "breath", name: "recoil", animation: "recoil", loop: false });
+  s.apply("addTransition", { stateMachine: "main", layer: "breath", from: "@any", to: "recoil", conditions: [{ input: "hit" }], duration: 0.15 });
+  s.apply("addTransition", { stateMachine: "main", layer: "breath", from: "recoil", to: "breathe", exitTime: 1, duration: 0.2 });
+  return s.doc;
+}
+
 /** Skin bones and skin constraints, inherit-mode keys, a custom constraint order, and a reference scale. */
 function rigging(): OpenBoneDocument {
   const s = store("rigging");
@@ -376,7 +411,7 @@ function mapping(): OpenBoneDocument {
   return s.doc;
 }
 
-export const FIXTURES: Record<string, () => OpenBoneDocument> = { transforms, constraints, meshes, dynamics, interactive, rigging, mixing, bounds, paths, mapping };
+export const FIXTURES: Record<string, () => OpenBoneDocument> = { transforms, constraints, meshes, dynamics, interactive, rigging, mixing, bounds, paths, mapping, layers };
 
 /** Bounding-box queries recorded for a fixture (see conformance/README.md). Candidates unstable under a tiny nudge are dropped. */
 export interface BoundsQueries {

@@ -95,3 +95,22 @@ describe("marker, loop, stagger and crop ops", () => {
     expect(at(tl(s, "tail1"), 0.25)).toBeCloseTo(30);
   });
 });
+
+describe("ops that change nothing", () => {
+  it("add no undo step and emit nothing", () => {
+    const store = new DocumentStore();
+    store.apply("addBone", { name: "a" });
+    store.apply("createAnimation", { name: "loop", duration: 1 });
+    store.apply("setKeys", { animation: "loop", target: "bone", id: "a", property: "rotation", keys: [{ time: 0, value: 10 }, { time: 1, value: 10 }] });
+    const steps = store.history().past.length;
+    let events = 0;
+    store.subscribe(() => events++);
+    expect(store.apply("syncLoop", { animation: "loop", from: "start" })).toEqual({ synced: 0 });
+    expect(store.apply("staggerKeys", { animation: "loop", bones: ["a"], step: 0.1 })).toEqual({ timelines: 0 });
+    expect(store.history().past.length).toBe(steps);
+    expect(events).toBe(0);
+    store.apply("setKeys", { animation: "loop", target: "bone", id: "a", property: "rotation", keys: [{ time: 0, value: 10 }, { time: 1, value: 40 }] });
+    expect(store.apply("syncLoop", { animation: "loop", from: "start" })).toEqual({ synced: 1 });
+    expect(store.history().past.length).toBe(steps + 2);
+  });
+});

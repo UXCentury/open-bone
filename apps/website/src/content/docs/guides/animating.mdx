@@ -81,6 +81,21 @@ animation: one dot per frame, bigger dots on keys, a ring at the current frame. 
 
 <Shot name="anim-motion-paths" alt="Walker mid-stride with motion paths drawn in orange: loops where the feet travel and arcs for the hands, with a dot on every frame" caption="Motion paths for Walker's feet and hands over the walk cycle." />
 
+## The pose library
+
+The **Poses** section in the left panel keeps poses to reuse: a fist, a blink, a crouch. Pose the rig, select the
+bones the pose is about (or none, for every bone) and press **+**. Click a pose to put it back: in Animate mode it is
+keyed at the playhead, in Setup mode it becomes the setup pose. **Alt**-click goes halfway, for an in-between.
+Double-click a pose to rename it. Poses are saved with the project; runtimes ignore them.
+
+## Retargeting
+
+**Keys ▾ → Retarget from another rig…** plays another project's animations on this rig, even when its bones are named
+differently or it's a different size. Pick the animations, then check the list: each bone here follows a bone there,
+matched by name and then by body part and side (`thigh_L` ↔ `front-thigh`, `Tail_01` ↔ `tail1`). Rotations and moves
+are copied as changes from each rig's setup pose, and moves are scaled by the rigs' size ratio, or by the **Scale
+moves** you type. Slots, events and sounds come along as with **Import from project**, and it's one undo step.
+
 ## Mixing animations
 
 Animations play on **tracks**. A higher track overrides a lower one for the properties it keys, so an `aim` animation

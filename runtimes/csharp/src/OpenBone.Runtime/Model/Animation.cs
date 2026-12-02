@@ -187,6 +187,8 @@ namespace OpenBone
     public sealed class LayerData
     {
         public string Id, Name, Entry;
+        /// <summary>"replace" (default): the layer's keys override earlier layers. "add": each bone's change from the setup pose is added on top of earlier layers.</summary>
+        public string Blend = "replace";
         public List<StateData> States = new List<StateData>();
         public List<TransitionData> Transitions = new List<TransitionData>();
     }

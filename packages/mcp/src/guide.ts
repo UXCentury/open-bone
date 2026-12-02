@@ -43,10 +43,14 @@ Everything can be referenced by **name or id**. Every edit tool validates its in
    keys limb bones along the arms and legs, IK targets to the ankles/wrists and the hips bone to the body; it returns
    the mapping it guessed from bone names (pass mapping {bone: "leftUpperArm"|…|"hips"|"leftAnkle"…} to change it,
    rootMotion "inPlace" for a cycle). saveTrack keeps the tracking; animate_from_pose_track maps it again without the editor.
+   Another rig's animations: retarget_animations {document: "other.obone", animations} (bones matched by name, then
+   body part; moves scaled by the rigs' size ratio). Reusable poses: save_pose {name, bones?, animation?, time?}, then
+   apply_pose {pose, animation, time} keys it (mix < 1 for in-betweens).
 7. Interactivity (Rive-style): create_state_machine → add_input (bool/number/trigger) → add_state {animation}
    (first state = entry) → add_transition {from, to, conditions:[{input, op, value}], duration, exitTime}.
    Transition with no conditions waits for the source animation to finish (exitTime 1).
    from:"@any" fires from any state. blend1d states blend animations by a number input.
+   add_layer {name, blend:"add"} runs alongside and adds its bone changes on top (breathing or recoil over any walk).
    Pointer: add_bounding_box on a slot, then add_listener {slot, event:"click"|"down"|"up"|"enter"|"exit"|"move", actions:[...]}.
    Staged flows: add_state {..., loop:false, onComplete:"next"} plays once then moves on (its own transitions can still interrupt).
    Live data: add_input {type:"string"} or number inputs; add_text {slot, text:"{multiplier:0.00}x", size, weight, color, outline}

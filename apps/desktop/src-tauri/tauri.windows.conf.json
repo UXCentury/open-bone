@@ -3,6 +3,8 @@
   "app": {
     "windows": [
       {
+        "label": "main",
+        "create": false,
         "title": "OpenBone",
         "width": 1440,
         "height": 900,

@@ -10,6 +10,7 @@ import { lipSyncDialog } from "../lipsync-ui.ts";
 import { setVideoAnimOpen } from "../mocap/VideoToAnimationDialog.tsx";
 import { scrubAudio, scrubSound, setScrubSound } from "../audio.ts";
 import { openMenu } from "../menu.tsx";
+import { importFromProject } from "./ImportDialog.tsx";
 import { addMarkerAsk, cleanUpAsk, cropAsk, editMarkerAsk, staggerAsk, syncLoopAsk } from "../key-tools.ts";
 
 /** Dopesheet (keys per row) or Graph (value curves); remembered while the editor is open. */
@@ -644,6 +645,8 @@ export function Timeline() {
                 { label: "Offset chain (overlap)…", disabled: !bone, action: () => staggerAsk(a, bone) },
                 { label: "Clean up motion…", action: () => cleanUpAsk(a.id) },
                 { label: "Crop…", action: () => cropAsk(a) },
+                "sep",
+                { label: "Retarget from another rig…", action: () => importFromProject("retarget") },
               ],
               e.currentTarget,
             );

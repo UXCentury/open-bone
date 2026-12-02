@@ -3,6 +3,7 @@
 #include "exact_math.h"  // first: no FMA contraction (bit-exact results)
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <stdexcept>
 
@@ -16,6 +17,7 @@ using json = nlohmann::json;
 namespace {
 long long stateCounter = 0;
 constexpr double ON_COMPLETE_MIX = 0.1;
+const BoneProp BONE_PROPS[7] = {BoneProp::X, BoneProp::Y, BoneProp::Rotation, BoneProp::ScaleX, BoneProp::ScaleY, BoneProp::ShearX, BoneProp::ShearY};
 
 json valueToJson(const Value& v) {
   switch (v.type) {
@@ -583,6 +585,35 @@ struct StateMachineInstance::Impl {
     }
   }
 
+  /**
+   * An additive layer: its states pose the bones from the setup pose, and each bone's change from the setup pose
+   * (x, y, rotation the short way, scale, shear) is added to the pose the layers before it made. Other keys
+   * (colours, attachments, constraint values) take over as on any layer. Inherit modes aren't added: a bone keeps
+   * the mode it had unless this layer switched it.
+   */
+  template <typename F>
+  void additive(F&& apply) {
+    auto& bones = sm.skeleton.bones;
+    std::vector<std::array<double, 7>> before(bones.size());
+    std::vector<Inherit> inherits(bones.size());
+    for (size_t i = 0; i < bones.size(); i++) {
+      for (int k = 0; k < 7; k++) before[i][k] = bones[i]->get(BONE_PROPS[k]);
+      inherits[i] = bones[i]->inherit;
+    }
+    for (auto& b : bones) b->setToSetupPose();
+    apply();
+    for (size_t i = 0; i < bones.size(); i++) {
+      Bone& b = *bones[i];
+      const BoneData& d = *b.data;
+      const double setup[7] = {d.x, d.y, d.rotation, d.scaleX, d.scaleY, d.shearX, d.shearY};
+      for (int k = 0; k < 7; k++) {
+        const double cur = b.get(BONE_PROPS[k]);
+        b.set(BONE_PROPS[k], before[i][k] + (BONE_PROPS[k] == BoneProp::Rotation ? wrapDeg(cur - setup[k]) : cur - setup[k]));
+      }
+      if (b.inherit == d.inherit) b.inherit = inherits[i];
+    }
+  }
+
   void collectEvents(StateInstance& s) {
     const StateData& d = *s.data;
     const AnimationData* a = nullptr;
@@ -641,21 +672,24 @@ struct StateMachineInstance::Impl {
     sk.setToSetupPose();
     for (auto& l : layers) {
       const double mixA = l.mixDuration > 0 ? std::min(1.0, l.mixTime / l.mixDuration) : 1;
-      if (l.from) {
-        // Fading to a state: what it doesn't key fades from the old state's value to the pose underneath.
-        if (l.current) {
-          const auto into = stateAnimations(*l.current);
-          applyState(*l.from, 1, &into, 1 - mixA);
-        } else
-          applyState(*l.from, l.exited ? 1 - mixA : 1);
-      }
-      if (l.current) applyState(*l.current, l.from ? mixA : 1);
+      auto apply = [&] {
+        if (l.from) {
+          // Fading to a state: what it doesn't key fades from the old state's value to the pose underneath.
+          if (l.current) {
+            const auto into = stateAnimations(*l.current);
+            applyState(*l.from, 1, &into, 1 - mixA);
+          } else
+            applyState(*l.from, l.exited ? 1 - mixA : 1);
+        }
+        if (l.current) applyState(*l.current, l.from ? mixA : 1);
+      };
+      if (l.data->blend == LayerBlend::Add) additive(apply);
+      else apply();
     }
-    static const BoneProp props[7] = {BoneProp::X, BoneProp::Y, BoneProp::Rotation, BoneProp::ScaleX, BoneProp::ScaleY, BoneProp::ShearX, BoneProp::ShearY};
     for (const auto& [id, o] : boneOverrides)
       if (Bone* b = sk.boneById(id))
         for (int k = 0; k < 7; k++)
-          if (o.v[k]) b->set(props[k], *o.v[k]);
+          if (o.v[k]) b->set(BONE_PROPS[k], *o.v[k]);
     for (const auto& [id, o] : slotOverrides) {
       Slot* s = sk.slotById(id);
       if (!s) continue;

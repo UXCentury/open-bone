@@ -35,6 +35,8 @@ public class StateMachineData {
 
   public static class Layer {
     public String id, name, entry;
+    /** "replace" (default) or "add": an additive layer adds its bones' change from the setup pose. */
+    public String blend = "replace";
     public final List<State> states = new ArrayList<>();
     public final List<Transition> transitions = new ArrayList<>();
   }

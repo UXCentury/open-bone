@@ -1113,6 +1113,10 @@ class SmLayer {
 	public var id:String;
 	public var name:String;
 	public var entry:String;
+
+	/** "replace" (default) or "add": an additive layer adds its bones' change from the setup pose (spec §9.1). */
+	public var blend = "replace";
+
 	public final states:Array<SmState> = [];
 	public final transitions:Array<SmTransition> = [];
 

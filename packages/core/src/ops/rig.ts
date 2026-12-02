@@ -107,6 +107,7 @@ defineOp({
     sk.path = sk.path.filter((c) => !c.bones.some((x) => ids.has(x)) && !slotIds.has(c.target));
     sk.physics = sk.physics.filter((c) => !ids.has(c.bone));
     if (sk.sliders) sk.sliders = sk.sliders.filter((c) => !c.bone || !ids.has(c.bone));
+    for (const pose of sk.poses ?? []) for (const id of ids) delete pose.bones[id];
     dropConstraintTimelines(doc);
     for (const anim of doc.animations)
       anim.timelines = anim.timelines.filter(

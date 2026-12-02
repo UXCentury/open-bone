@@ -403,6 +403,16 @@ export function StateMachinePanel() {
             <select value={layer()?.id} onChange={(e) => setLayerId(e.currentTarget.value)}>
               <For each={sm()!.layers}>{(l) => <option value={l.id} selected={l.id === (layer()?.id)}>{l.name}</option>}</For>
             </select>
+            <Show when={layer()}>
+              <select
+                value={layer()!.blend ?? "replace"}
+                onChange={(e) => apply("updateLayer", { stateMachine: sm()!.id, layer: layer()!.id, blend: e.currentTarget.value })}
+                title="How this layer's bone keys combine with the layers before it. Replace: its keys take over. Add: its change from the setup pose adds on top (breathing, a recoil or a head turn over any walk)"
+              >
+                <option value="replace" selected={(layer()!.blend ?? "replace") === "replace"}>Replace</option>
+                <option value="add" selected={layer()!.blend === "add"}>Add</option>
+              </select>
+            </Show>
             <button
               onClick={async () => {
                 const name = await askText({

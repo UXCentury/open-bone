@@ -731,6 +731,37 @@ class StateMachineInstance implements ScriptApi {
 		return out;
 	}
 
+	static final BONE_PROPS = ["x", "y", "rotation", "scaleX", "scaleY", "shearX", "shearY"];
+
+	/**
+		An additive layer (spec §9.1): its states pose the bones from the setup pose, and each bone's change from the
+		setup pose (x, y, rotation the short way, scale, shear) is added to the pose the layers before it made. Other
+		keys (colours, attachments, constraint values) take over as on any layer. Inherit modes aren't added: a bone
+		keeps the mode it had unless this layer switched it.
+	**/
+	function additive(apply:() -> Void):Void {
+		var bones = skeleton.bones;
+		var before:Array<Array<Float>> = [];
+		var inherits:Array<Inherit> = [];
+		for (b in bones) {
+			before.push([for (p in BONE_PROPS) b.get(p)]);
+			inherits.push(b.inherit);
+		}
+		for (b in bones)
+			b.setToSetupPose();
+		apply();
+		for (i in 0...bones.length) {
+			var b = bones[i];
+			for (k in 0...7) {
+				var p = BONE_PROPS[k];
+				var delta = b.get(p) - b.data.get(p);
+				b.set(p, before[i][k] + (p == "rotation" ? MathUtil.wrapDeg(delta) : delta));
+			}
+			if (b.inherit == b.data.inherit)
+				b.inherit = inherits[i];
+		}
+	}
+
 	/**
 		Pose a state at weight `alpha`. With `into` (the state being faded to) and its outgoing weight `outAlpha`, the
 		blending values none of `into` key are applied at `outAlpha` instead (spec §5.1a).
@@ -815,15 +846,21 @@ class StateMachineInstance implements ScriptApi {
 		sk.setToSetupPose();
 		for (l in layers) {
 			var mixA = l.mixDuration > 0 ? Math.min(1, l.mixTime / l.mixDuration) : 1;
-			if (l.from != null) {
-				// Fading to a state: what it doesn't key fades from the old state's value to the pose underneath.
+			var apply = function() {
+				if (l.from != null) {
+					// Fading to a state: what it doesn't key fades from the old state's value to the pose underneath.
+					if (l.current != null)
+						applyState(l.from, 1, stateAnimations(l.current), 1 - mixA);
+					else
+						applyState(l.from, l.exited ? 1 - mixA : 1);
+				}
 				if (l.current != null)
-					applyState(l.from, 1, stateAnimations(l.current), 1 - mixA);
-				else
-					applyState(l.from, l.exited ? 1 - mixA : 1);
-			}
-			if (l.current != null)
-				applyState(l.current, l.from != null ? mixA : 1);
+					applyState(l.current, l.from != null ? mixA : 1);
+			};
+			if (l.data.blend == "add")
+				additive(apply);
+			else
+				apply();
 		}
 		for (id in boneOverrides.keys) {
 			var b = sk.boneById(id);

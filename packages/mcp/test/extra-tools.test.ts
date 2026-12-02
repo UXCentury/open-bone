@@ -36,7 +36,7 @@ describe("extra MCP tools", () => {
   it("lists the new tools", async () => {
     const { client } = await connect();
     const names = (await client.listTools()).tools.map((t) => t.name);
-    for (const n of ["export_file", "trace_mesh", "lip_sync", "pose_bones", "get_stats", "smooth_weights", "prune_weights", "add_slider", "bake_constraints", "smooth_keys", "lock_feet", "find_loop", "add_marker", "sync_loop", "stagger_keys", "crop_animation"]) expect(names).toContain(n);
+    for (const n of ["export_file", "trace_mesh", "lip_sync", "pose_bones", "get_stats", "smooth_weights", "prune_weights", "add_slider", "bake_constraints", "smooth_keys", "lock_feet", "find_loop", "add_marker", "sync_loop", "stagger_keys", "crop_animation", "retarget_animations"]) expect(names).toContain(n);
   });
 
   it("exports every format", async () => {
@@ -185,5 +185,32 @@ describe("extra MCP tools", () => {
     expect(stats.bones).toBe(doc.skeleton.bones.length);
     expect(stats.vertices).toBeGreaterThan(40);
     expect(stats.drawCallsEstimate).toBeGreaterThanOrEqual(1);
+  });
+
+  it("retargets another project's animation from its path, with its art paths made relative to this project", async () => {
+    const dir = sandbox();
+    // The source sits in another folder, with its art next to it.
+    const other = path.join(dir, "other");
+    cpSync(path.join(dir, "knight.obone"), path.join(other, "knight.obone"));
+    cpSync(path.join(dir, "assets"), path.join(other, "assets"), { recursive: true });
+    const { call } = await connect();
+    await call("open_project", { path: path.join(dir, "walker.obone") });
+    const r = JSON.parse(await call("retarget_animations", { document: "other/knight.obone", animations: ["attack"], onConflict: "rename" }));
+    expect(r.ok).toBe(true);
+    expect(r.animations[0]).toMatchObject({ from: "attack", name: "attack" });
+    expect(r.mapping["front-arm"]).toBe("front-arm");
+    expect(r.scale).toBeGreaterThan(0);
+    const doc = deserialize(readFileSync(path.join(dir, "walker.obone"), "utf8"));
+    const anim = doc.animations.find((a) => a.name === "attack")!;
+    expect(anim.timelines.length).toBeGreaterThan(3);
+    // import_data takes a path too; the Knight's skin brings its images, found from here.
+    const im = JSON.parse(await call("import_data", { document: "other/knight.obone", skins: ["default"] }));
+    expect(im.images.length).toBeGreaterThan(3);
+    const after = deserialize(readFileSync(path.join(dir, "walker.obone"), "utf8"));
+    for (const name of im.images) {
+      const img = after.images.find((i) => i.name === name)!;
+      expect(img.src.startsWith("other/assets/") || img.src.startsWith("data:")).toBe(true);
+      if (!img.src.startsWith("data:")) expect(statSync(path.join(dir, img.src)).isFile()).toBe(true);
+    }
   });
 });

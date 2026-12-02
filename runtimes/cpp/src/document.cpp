@@ -767,6 +767,7 @@ std::shared_ptr<const Document> build(const json& j) {
           ld.id = str(l, "id");
           ld.name = str(l, "name");
           ld.entry = optStr(l, "entry");
+          ld.blend = str(l, "blend") == "add" ? LayerBlend::Add : LayerBlend::Replace;
           if (const json* ss = get(l, "states"))
             for (const auto& st : *ss) ld.states.push_back(state(st));
           if (const json* ts = get(l, "transitions"))

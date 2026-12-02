@@ -9,6 +9,7 @@
 import { type Affine, RAD, apply, boneWorld, invert, simplifyKeys, wrapDeg } from "./math.ts";
 import { setupWorld } from "./setup.ts";
 import type { BoneData, Id, OpenBoneDocument } from "./types.ts";
+import { partOf, sideOf, words } from "./names.ts";
 
 /** One landmark: x and y as fractions of the video's width and height (y down), and a visibility score 0..1. */
 export type PosePoint = [x: number, y: number, visibility: number] | null;
@@ -100,44 +101,6 @@ export const isPosePoint = (s: PoseSource): s is PosePointRole => s in POSE_POIN
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Guessing the mapping from bone names
-
-type Part = "upperArm" | "forearm" | "hand" | "thigh" | "shin" | "foot" | "spine" | "neck" | "head" | "hips";
-
-const PARTS: [Part, RegExp][] = [
-  ["forearm", /fore ?arm|lower ?arm|lowarm|elbow|ulna|radius/],
-  ["upperArm", /upper ?arm|uparm|bicep|humerus|shoulder|\barm\b/],
-  ["hand", /hand|wrist|palm|fist/],
-  ["thigh", /thigh|up ?leg|upper ?leg|femur/],
-  ["shin", /shin|calf|lower ?leg|low ?leg|knee|tibia|\bleg\b/],
-  ["foot", /foot|feet|ankle|boot|shoe/],
-  ["neck", /neck/],
-  ["head", /head|skull|face/],
-  ["spine", /spine|torso|chest|body|abdomen|belly|trunk|upper ?body/],
-  ["hips", /hips?|pelvis|waist|lower ?body/],
-];
-
-/** Lower-cased words of a bone name: "frontForearm_L" → "front forearm l". */
-function words(name: string): string {
-  return name
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .replace(/\d+/g, " ")
-    .trim();
-}
-
-function sideOf(w: string, frontSide: "left" | "right"): "left" | "right" | null {
-  if (/\b(l|left|lf|lft)\b/.test(w)) return "left";
-  if (/\b(r|right|rt|rgt)\b/.test(w)) return "right";
-  if (/\b(front|near|fore)\b/.test(w)) return frontSide;
-  if (/\b(back|far|rear|behind)\b/.test(w)) return frontSide === "left" ? "right" : "left";
-  return null;
-}
-
-function partOf(w: string): Part | null {
-  for (const [part, re] of PARTS) if (re.test(w)) return part;
-  return null;
-}
 
 export interface GuessPoseOptions {
   /** Which side of the body the "front"/"near" bones are (for side-view rigs named front-/back-). Default "left". */
@@ -511,8 +474,8 @@ export function poseToKeys(doc: OpenBoneDocument, track: PoseTrack, o: PoseToKey
   const ops: PoseToKeysResult["ops"] = [];
   const existing = doc.animations.find((a) => a.id === o.animation || a.name === o.animation);
   const animRef = existing?.id ?? o.animation;
-  if (!existing) ops.push({ op: "createAnimation", args: { name: o.animation } });
   const duration = (samples - 1) / fps;
+  if (!existing) ops.push({ op: "createAnimation", args: { name: o.animation, duration: Math.round(duration * 1e4) / 1e4 } });
   let keys = 0;
   const picks: { target: "bone"; id: Id; property: string; times: number[] }[] = [];
   for (const s of series.values()) {

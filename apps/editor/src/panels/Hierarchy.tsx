@@ -30,6 +30,7 @@ import { FontsSection } from "./FontsPanel.tsx";
 import { boneLocked, cycleVis, isIsolated, isLocked, slotLocked, toggleIsolateSelection, toggleLock, visOf } from "../visibility.ts";
 import { resolveImageUrl } from "../images.ts";
 import { StatsSection } from "./Stats.tsx";
+import { PosesSection } from "./PosesSection.tsx";
 import { Foldered, allFolderPaths, draggableItem, newFolder, setAllFolders } from "./Folders.tsx";
 
 // ---- skeleton tree: guide lines and collapsible nodes (bones and slots), like Spine's tree ----
@@ -645,6 +646,7 @@ export function Hierarchy() {
           )}
         </Foldered>
       </Section>
+      <PosesSection />
       <EventsSection />
       <Section
         title="State machines"

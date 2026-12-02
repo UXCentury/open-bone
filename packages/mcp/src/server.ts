@@ -3,7 +3,7 @@ import { decodeImage } from "./image-load.ts";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { FONT_MIME, findProblems, fontNameFromFile, isTrimmed, readFontMeta, registry, serialize, summarize, validate } from "@openbone/core";
+import { FONT_MIME, type OpenBoneDocument, findProblems, fontNameFromFile, isTrimmed, parseDocument, readFontMeta, registry, serialize, summarize, validate } from "@openbone/core";
 import type { ScriptHost } from "@openbone/runtime";
 import { createQuickJsHost } from "@openbone/scripting";
 import { z } from "zod";
@@ -49,6 +49,17 @@ export function createServer(opts: ServerOptions = {}) {
     },
   );
 
+  /** Read another project for import or retargeting; its relative asset paths are made relative to this project. */
+  async function readSourceProject(file: string, baseDir: string): Promise<Record<string, unknown>> {
+    const abs = path.resolve(baseDir, file);
+    const d: OpenBoneDocument = parseDocument(new Uint8Array(await readFile(abs)));
+    const rebase = (src: string) => (/^(data:|https?:|blob:)/.test(src) || path.isAbsolute(src) ? src : path.relative(baseDir, path.join(path.dirname(abs), src)).split(path.sep).join("/"));
+    for (const im of d.images) if (im.src) im.src = rebase(im.src);
+    for (const a of d.audio?.assets ?? []) if (a.src) a.src = rebase(a.src);
+    for (const f of d.fonts ?? []) if (f.src) f.src = rebase(f.src);
+    return d as unknown as Record<string, unknown>;
+  }
+
   // ---------- Generated edit tools (one per core op) ----------
   for (const def of registry.values()) {
     server.registerTool(
@@ -56,6 +67,9 @@ export function createServer(opts: ServerOptions = {}) {
       { title: def.name, description: `[${def.group}] ${def.description}`, inputSchema: def.schema.shape },
       async (args: Record<string, unknown>) => {
         try {
+          // `document` (import_data, retarget_animations) may be a project file's path instead of its contents.
+          if ("document" in def.schema.shape && typeof args.document === "string" && !args.document.trimStart().startsWith("{"))
+            args = { ...args, document: await readSourceProject(args.document, session.baseDir) };
           const result = session.store.apply(def.name, args);
           await session.maybeAutosave();
           return text({ ok: true, ...(result && typeof result === "object" ? result : { result }) });

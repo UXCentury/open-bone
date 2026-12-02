@@ -599,6 +599,7 @@ class DocumentLoader {
 			layer.id = str(l, "id", "");
 			layer.name = str(l, "name", "");
 			layer.entry = str(l, "entry", null);
+			layer.blend = str(l, "blend", "replace") == "add" ? "add" : "replace";
 			for (s in maps(l.get("states"))) {
 				var st = new SmState();
 				st.id = str(s, "id", "");

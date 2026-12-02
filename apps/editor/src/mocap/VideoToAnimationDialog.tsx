@@ -112,8 +112,17 @@ export function VideoToAnimationDialog() {
     let d = videoEl.duration;
     if (!Number.isFinite(d)) {
       // A fresh recording: find its length.
-      const v = await openVideo(url()!);
-      d = v.duration;
+      try {
+        d = (await openVideo(url()!)).duration;
+      } catch {
+        d = 0;
+      }
+    }
+    if (!(d > 0)) {
+      toast(source()?.name === "webcam recording" ? "The recording is empty: the camera sent no picture. Is it covered, or in use by another app?" : "This video has no frames to track", "error");
+      setSource(null);
+      setUrl(null);
+      return;
     }
     setDuration(d);
     setStart(0);
@@ -148,6 +157,7 @@ export function VideoToAnimationDialog() {
     r.close();
     setRecorder(null);
     videoEl.srcObject = null;
+    if (!blob.size) return toast("The recording is empty: the camera sent no picture. Is it covered, or in use by another app?", "error");
     setVideo(blob, "webcam recording");
   };
 

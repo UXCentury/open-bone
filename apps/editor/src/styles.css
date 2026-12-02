@@ -748,6 +748,9 @@ input.small { width: 90px; }
 .import-cols section.disabled { opacity: 0.6; }
 .import-item { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
 .skin-badge.conflict { background: #5a3a1a; color: #ffc27a; }
+.retarget-map { display: flex; flex-direction: column; gap: 2px; }
+.retarget-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 8px; }
+.retarget-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .import-report { margin: 0; padding-left: 18px; line-height: 1.6; }
 .import-report.warn { color: #ffc27a; }
 @media (max-width: 560px) { .import-cols { grid-template-columns: 1fr; } }

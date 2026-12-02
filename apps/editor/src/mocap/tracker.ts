@@ -19,7 +19,10 @@ function load(): Promise<PoseLandmarker> {
     const { PoseLandmarker } = await import("@mediapipe/tasks-vision");
     const fileset = { wasmLoaderPath: `${BASE}vision_wasm_internal.js`, wasmBinaryPath: `${BASE}vision_wasm_internal.wasm` };
     const model = new Uint8Array(await (await fetch(`${BASE}pose_landmarker_full.task`)).arrayBuffer());
+    // A page canvas, not the OffscreenCanvas MediaPipe picks by default: WebKit (the Linux and macOS desktop app) has
+    // OffscreenCanvas without WebGL on it, so the tracker got no GL context there.
     const options = (delegate: "GPU" | "CPU") => ({
+      canvas: document.createElement("canvas"),
       baseOptions: { modelAssetBuffer: model, delegate },
       runningMode: "VIDEO" as const,
       numPoses: 1,

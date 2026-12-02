@@ -635,6 +635,8 @@ export interface SkeletonData {
   physics: PhysicsConstraintData[];
   /** Sliders: animations scrubbed by a bone property or an input. Applied first, before the constraints above. */
   sliders?: SliderData[];
+  /** The pose library: saved bone poses to apply again (editor and tools only: runtimes ignore them). */
+  poses?: PoseData[];
   /**
    * Size, in percent, the rig's physics and IK softness values were made for (default 100). Exporting the rig at
    * another size changes this with it: physics gravity and wind and IK softness are multiplied by
@@ -765,6 +767,15 @@ export interface AnimationData {
   color?: Hex;
   /** Named points in time shown on the timeline (editor notes: runtimes ignore them). Sorted by time. */
   markers?: AnimationMarker[];
+}
+
+/** A saved pose: some bones' local transforms, applied again as keys or as the setup pose. Editor and tools only. */
+export interface PoseData {
+  id: Id;
+  name: string;
+  folder?: string;
+  /** Bone id → the values saved for it (rotation, x, y, scaleX, scaleY, shearX, shearY). */
+  bones: Record<Id, Partial<Record<BoneProperty, number>>>;
 }
 
 /** A named point in time on an animation's timeline, e.g. "contact", "passing", "loop start". Editor only. */
@@ -915,7 +926,16 @@ export interface LayerData {
   entry: Id | null;
   states: StateData[];
   transitions: TransitionData[];
+  /**
+   * How the layer's bone keys combine with the layers before it. "replace" (default): keyed values take over.
+   * "add": the change from the setup pose is added on top (a breathing or recoil layer over any walk). Other keys
+   * (colours, attachments, constraint values) take over either way.
+   */
+  blend?: LayerBlend;
 }
+
+export const LAYER_BLENDS = ["replace", "add"] as const;
+export type LayerBlend = (typeof LAYER_BLENDS)[number];
 
 export type PointerEventType = "down" | "up" | "enter" | "exit" | "move" | "click";
 

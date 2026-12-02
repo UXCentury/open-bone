@@ -1,5 +1,5 @@
 import { cloneDocument, createDocument, normalizeDocument } from "./document.ts";
-import { applyOp, type OpCall } from "./ops/registry.ts";
+import { applyOp, isUnchanged, type OpCall } from "./ops/registry.ts";
 import type { OpenBoneDocument } from "./types.ts";
 
 export interface ChangeEvent {
@@ -56,7 +56,7 @@ export class DocumentStore {
   apply(op: string, args: unknown = {}, origin?: string): unknown {
     if (this.txn) {
       const r = applyOp(this.doc, op, args);
-      this.txn.ops.push({ op, args: r.args });
+      if (!isUnchanged(r.result)) this.txn.ops.push({ op, args: r.args });
       return r.result;
     }
     const before = cloneDocument(this.doc);
@@ -67,6 +67,8 @@ export class DocumentStore {
       this.doc = before;
       throw e;
     }
+    // An op that found nothing to do adds no undo step (and nothing to sync).
+    if (isUnchanged(r.result)) return r.result;
     this.pushHistory(before, op);
     this.emit({ kind: "op", ops: [{ op, args: r.args }], origin });
     return r.result;

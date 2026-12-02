@@ -2,7 +2,7 @@ import { z } from "zod";
 import { findSound, findBus } from "../audio.ts";
 import { get, newId } from "../document.ts";
 import type { Condition, InputData, InputType, InputValue, ListenerAction, OpenBoneDocument, StateMachineData } from "../types.ts";
-import { ANY_STATE } from "../types.ts";
+import { ANY_STATE, LAYER_BLENDS } from "../types.ts";
 import { defineOp, optId, ref } from "./registry.ts";
 
 const mutesArg = z
@@ -81,13 +81,27 @@ defineOp({
 defineOp({
   name: "addLayer",
   group: "interactivity",
-  description: "Add a layer. Layers run in parallel; later layers override properties they key (e.g. body walk + face blink).",
-  schema: z.object({ stateMachine: smRef, id: optId, name: z.string() }),
+  description:
+    "Add a layer. Layers run in parallel; later layers override properties they key (e.g. body walk + face blink). `blend: \"add\"` adds the layer's bone changes from the setup pose on top instead (breathing, recoil or a head turn over any walk).",
+  schema: z.object({ stateMachine: smRef, id: optId, name: z.string(), blend: z.enum(LAYER_BLENDS).optional() }),
   apply(doc, a) {
     const sm = get.stateMachine(doc, a.stateMachine);
     const id = (a.id ??= newId("layer"));
-    sm.layers.push({ id, name: a.name, entry: null, states: [], transitions: [] });
+    sm.layers.push({ id, name: a.name, entry: null, states: [], transitions: [], ...(a.blend === "add" ? { blend: "add" as const } : {}) });
     return { id };
+  },
+});
+
+defineOp({
+  name: "updateLayer",
+  group: "interactivity",
+  description: 'Rename a layer or change how it blends: "replace" (keys take over) or "add" (bone changes from the setup pose add on top of the layers before it).',
+  schema: z.object({ stateMachine: smRef, layer: ref("Layer"), name: z.string().min(1).optional(), blend: z.enum(LAYER_BLENDS).optional() }),
+  apply(doc, a) {
+    const layer = get.layer(get.stateMachine(doc, a.stateMachine), a.layer);
+    if (a.name !== undefined) layer.name = a.name;
+    if (a.blend === "add") layer.blend = "add";
+    else if (a.blend === "replace") delete layer.blend;
   },
 });
 

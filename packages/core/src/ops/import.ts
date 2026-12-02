@@ -12,7 +12,8 @@ import type {
   SlotData,
   Timeline,
 } from "../types.ts";
-import { defineOp } from "./registry.ts";
+import { retarget } from "../retarget.ts";
+import { applyOp, defineOp } from "./registry.ts";
 
 /**
  * Import data (like Spine's "Import data"): copy animations and skins from another project, matching bones,
@@ -564,5 +565,33 @@ defineOp({
       }
     }
     return im.report;
+  },
+});
+
+defineOp({
+  name: "retargetAnimations",
+  group: "project",
+  description:
+    "Play another rig's animations on this one (retargeting). Each bone here follows a source bone, guessed by name and then by body part and side (thigh_L ↔ front-thigh, tail1 ↔ Tail_01; the roots pair up); `mapping` changes or adds pairs (this bone → source bone, or null to leave a bone out). Keys move over as changes from each rig's setup pose: rotations add to this bone's setup rotation, moves turn into this bone's parent space and are multiplied by `scale` (default: the rigs' size ratio, from the matched bones' lengths), scales multiply. Slots, constraints and events are matched by name, as in importData. Returns the import report plus `mapping` (bone names) and `scale`.",
+  schema: z.object({
+    document: z.union([z.string(), z.record(z.string(), z.unknown())]).describe("Source project: an OpenBone document object or its JSON text"),
+    animations: z.array(z.string()).optional().describe("Source animation ids or names (default: all)"),
+    mapping: z.record(z.string(), z.string().nullable()).optional().describe("This project's bone (id or name) → source bone (id or name), or null for none; merged over the guess"),
+    scale: z.number().positive().optional().describe("Multiplies moves (default: the rigs' size ratio)"),
+    onConflict: z.enum(["rename", "replace", "skip"]).default("rename"),
+  }),
+  apply(doc, a) {
+    const raw = a.document as unknown as Partial<OpenBoneDocument>;
+    if (typeof a.document !== "string" && (raw.format !== "openbone" || !raw.skeleton)) throw new Error('Not an OpenBone document (missing format: "openbone")');
+    const src = typeof a.document === "string" ? deserialize(a.document) : normalizeDocument(structuredClone(raw) as OpenBoneDocument);
+    const r = retarget(doc, src, { animations: a.animations, mapping: a.mapping, scale: a.scale });
+    const report = applyOp(doc, "importData", { document: r.document as unknown as Record<string, unknown>, animations: r.animations, onConflict: a.onConflict }).result as ImportReport;
+    const name = (list: { id: string; name: string }[], id: string) => list.find((b) => b.id === id)?.name ?? id;
+    return {
+      ...report,
+      skipped: [...r.notes, ...report.skipped],
+      mapping: Object.fromEntries(Object.entries(r.mapping).map(([t, s]) => [name(doc.skeleton.bones, t), name(src.skeleton.bones, s)])),
+      scale: r.scale,
+    };
   },
 });

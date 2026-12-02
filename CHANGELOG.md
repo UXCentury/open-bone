@@ -2,6 +2,28 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
+## Unreleased
+
+### Editor
+- **Retargeting.** Keys ▾ → **Retarget from another rig…** (or ☰ Menu → Import from project… → **Retarget**) plays another project's animations on this rig, even when its bones are named differently or it's a different size. Each bone here follows a bone there, matched by name, then by body part and side (`thigh_L` ↔ `front-thigh`, `Tail_01` ↔ `tail1`); change any pair in the list. Rotations and moves are copied as changes from each rig's setup pose, and moves are scaled by the rigs' size ratio (or a scale you type). Slots, events and sounds come along as in Import. One undo step.
+- **Pose library.** A **Poses** section in the left panel: pose the rig (or select a hand, a face) and press **+** to keep the pose; click it to key it at the playhead in Animate mode, or to make it the setup pose in Setup mode. Alt-click goes halfway. Poses are saved with the project; runtimes ignore them.
+- **Additive layers.** In the State Machine panel, a layer can **Add** instead of **Replace**: its bone changes from the setup pose add on top of the layers before it, so a breathing, recoil or head-turn layer works over any walk. The Preview panel can play an animation with another **added on top** to check it.
+- Tools that find nothing to change (Close the loop, Offset chain, a pose already in place) no longer add an empty undo step.
+
+### Desktop app
+- **Animate from video tracks in the desktop app.** The body tracker asked the webview for WebGL on an offscreen canvas, which WebKit (Linux and macOS) doesn't provide, so tracking failed with "GLctx.activeTexture". It now uses a page canvas.
+- **Webcam recording works on Linux.** The webview refused every camera request because nothing answered it; the app now allows the camera (only the camera), which the editor asks for when you click **Use webcam**. macOS builds declare the camera use (`NSCameraUsageDescription`, and the camera entitlement for signed builds).
+- An empty webcam recording (a covered camera, or one in use by another app) now says so instead of "The operation was aborted".
+- An animation made from video gets the clip's length instead of 0.
+
+### Format (all runtimes)
+- State machine layers take `blend: "add"` for additive layers. Implemented in the TypeScript, C++ (and so Swift and Flutter), C#, Java and Haxe runtimes, with a new conformance fixture `layers`. Files without it play exactly as before.
+- `skeleton.poses`: the pose library (editor and tools only; runtimes ignore it).
+
+### MCP
+- `retarget_animations`; `save_pose`, `apply_pose`, `update_pose`, `delete_pose`; `update_layer`, and `blend` on `add_layer`.
+- `import_data` and `retarget_animations` take the other project as a file path (its art paths are made relative to the open project).
+
 ## 0.4.15 (2026-12-01)
 
 ### Editor

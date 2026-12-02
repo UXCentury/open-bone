@@ -15,6 +15,21 @@ export interface OpDef<S extends z.ZodObject = z.ZodObject> {
 
 export const registry = new Map<string, OpDef>();
 
+const UNCHANGED = Symbol("openbone.unchanged");
+
+/**
+ * Mark an op's result as "the document did not change" (nothing to loop, nothing to offset…): the store then adds no
+ * undo step and sends nothing to listeners. The mark is not enumerable, so the result serializes as before.
+ */
+export function unchanged<T extends object>(result: T): T {
+  Object.defineProperty(result, UNCHANGED, { value: true });
+  return result;
+}
+
+export function isUnchanged(result: unknown): boolean {
+  return typeof result === "object" && result !== null && (result as Record<symbol, unknown>)[UNCHANGED] === true;
+}
+
 export function defineOp<S extends z.ZodObject>(def: OpDef<S>): OpDef<S> {
   if (registry.has(def.name)) throw new Error(`Duplicate op ${def.name}`);
   registry.set(def.name, def as unknown as OpDef);

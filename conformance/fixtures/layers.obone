@@ -1,0 +1,574 @@
+{
+  "format": "openbone",
+  "version": 1,
+  "name": "layers",
+  "width": 400,
+  "height": 400,
+  "originX": 200,
+  "originY": 300,
+  "background": null,
+  "fps": 30,
+  "images": [
+    {
+      "id": "img_chest",
+      "name": "chest",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+      "width": 30,
+      "height": 40
+    }
+  ],
+  "skeleton": {
+    "bones": [
+      {
+        "id": "bone_k09xx57",
+        "name": "root",
+        "parent": null,
+        "length": 0,
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_b8u9258",
+        "name": "hip",
+        "parent": "bone_k09xx57",
+        "length": 50,
+        "x": 0,
+        "y": 100,
+        "rotation": 90,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_xqetr59",
+        "name": "torso",
+        "parent": "bone_b8u9258",
+        "length": 40,
+        "x": 50,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_313rr5a",
+        "name": "arm",
+        "parent": "bone_xqetr59",
+        "length": 30,
+        "x": 30,
+        "y": 0,
+        "rotation": -90,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      }
+    ],
+    "slots": [
+      {
+        "id": "slot_eb4gt5b",
+        "name": "chest",
+        "bone": "bone_xqetr59",
+        "color": "#ffffff",
+        "attachment": "chest",
+        "blend": "normal"
+      }
+    ],
+    "skins": [
+      {
+        "id": "skin_default",
+        "name": "default",
+        "attachments": {
+          "slot_eb4gt5b": {
+            "chest": {
+              "type": "region",
+              "name": "chest",
+              "image": "img_chest",
+              "x": 20,
+              "y": 0,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 30,
+              "height": 40,
+              "color": "#ffffff"
+            }
+          }
+        }
+      }
+    ],
+    "ik": [],
+    "transform": [],
+    "path": [],
+    "physics": []
+  },
+  "events": [],
+  "animations": [
+    {
+      "id": "anim_n8scv5c",
+      "name": "walk",
+      "duration": 1,
+      "timelines": [
+        {
+          "target": "bone",
+          "id": "bone_b8u9258",
+          "property": "x",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.5,
+              "value": 20,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_xqetr59",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.5,
+              "value": 15,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_313rr5a",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": -90,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.5,
+              "value": -60,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1,
+              "value": -90,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "anim_redmh5d",
+      "name": "breathe",
+      "duration": 1.2,
+      "timelines": [
+        {
+          "target": "bone",
+          "id": "bone_xqetr59",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": 6,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1.2,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_xqetr59",
+          "property": "scaleY",
+          "keys": [
+            {
+              "time": 0,
+              "value": 1,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": 1.1,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1.2,
+              "value": 1,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_313rr5a",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": -90,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": -80,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1.2,
+              "value": -90,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_eb4gt5b",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffffff",
+              "curve": "linear"
+            },
+            {
+              "time": 0.6,
+              "value": "#ffc0c0ff",
+              "curve": "linear"
+            },
+            {
+              "time": 1.2,
+              "value": "#ffffffff",
+              "curve": "linear"
+            }
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "anim_ruir75e",
+      "name": "recoil",
+      "duration": 0.5,
+      "timelines": [
+        {
+          "target": "bone",
+          "id": "bone_xqetr59",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.15,
+              "value": -20,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.5,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_b8u9258",
+          "property": "x",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.15,
+              "value": -6,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.5,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_313rr5a",
+          "property": "inherit",
+          "keys": [
+            {
+              "time": 0,
+              "value": "normal",
+              "curve": "stepped"
+            },
+            {
+              "time": 0.1,
+              "value": "noRotation",
+              "curve": "stepped"
+            },
+            {
+              "time": 0.4,
+              "value": "normal",
+              "curve": "stepped"
+            }
+          ]
+        }
+      ],
+      "events": []
+    }
+  ],
+  "stateMachines": [
+    {
+      "id": "sm_598wx5f",
+      "name": "main",
+      "inputs": [
+        {
+          "id": "in_w0rx95g",
+          "name": "hit",
+          "type": "trigger",
+          "default": false
+        }
+      ],
+      "bindings": [],
+      "layers": [
+        {
+          "id": "sm_598wx5f_layer1",
+          "name": "body",
+          "entry": "st_hgr855h",
+          "states": [
+            {
+              "id": "st_hgr855h",
+              "name": "walk",
+              "type": "animation",
+              "animation": "anim_n8scv5c",
+              "loop": true,
+              "speed": 1,
+              "x": 160,
+              "y": 80
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "layer_45ml15i",
+          "name": "breath",
+          "entry": "st_y0w1z5j",
+          "states": [
+            {
+              "id": "st_y0w1z5j",
+              "name": "breathe",
+              "type": "animation",
+              "animation": "anim_redmh5d",
+              "loop": true,
+              "speed": 1,
+              "x": 160,
+              "y": 80
+            },
+            {
+              "id": "st_mkt5o5k",
+              "name": "recoil",
+              "type": "animation",
+              "animation": "anim_ruir75e",
+              "loop": false,
+              "speed": 1,
+              "x": 340,
+              "y": 80
+            }
+          ],
+          "transitions": [
+            {
+              "id": "tr_qznfe5l",
+              "from": "@any",
+              "to": "st_mkt5o5k",
+              "conditions": [
+                {
+                  "input": "in_w0rx95g",
+                  "op": "==",
+                  "value": true
+                }
+              ],
+              "duration": 0.15,
+              "exitTime": null
+            },
+            {
+              "id": "tr_u5yrv5m",
+              "from": "st_mkt5o5k",
+              "to": "st_y0w1z5j",
+              "conditions": [],
+              "duration": 0.2,
+              "exitTime": 1
+            }
+          ],
+          "blend": "add"
+        }
+      ],
+      "listeners": [],
+      "scripts": []
+    }
+  ],
+  "scripts": []
+}

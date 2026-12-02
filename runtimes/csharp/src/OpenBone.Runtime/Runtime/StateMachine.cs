@@ -655,6 +655,52 @@ namespace OpenBone
             return out_;
         }
 
+        /// <summary>Each bone's local values and inherit mode from before an additive layer was applied.</summary>
+        sealed class AdditiveState
+        {
+            public double[][] Before;
+            public string[] Inherits;
+        }
+
+        /// <summary>
+        /// An additive layer: its states pose the bones from the setup pose, and each bone's change from the setup pose
+        /// (x, y, rotation the short way, scale, shear) is added to the pose the layers before it made. Other keys
+        /// (colours, attachments, constraint values) take over as on any layer. Inherit modes aren't added: a bone keeps
+        /// the mode it had unless this layer switched it.
+        /// </summary>
+        AdditiveState BeginAdditive()
+        {
+            var bones = Skeleton.Bones;
+            var st = new AdditiveState { Before = new double[bones.Count][], Inherits = new string[bones.Count] };
+            for (int i = 0; i < bones.Count; i++)
+            {
+                var b = bones[i];
+                st.Before[i] = new[] { b.X, b.Y, b.Rotation, b.ScaleX, b.ScaleY, b.ShearX, b.ShearY };
+                st.Inherits[i] = b.Inherit;
+            }
+            foreach (var b in bones) b.SetToSetupPose();
+            return st;
+        }
+
+        void EndAdditive(AdditiveState st)
+        {
+            var bones = Skeleton.Bones;
+            for (int i = 0; i < bones.Count; i++)
+            {
+                var b = bones[i];
+                var d = b.Data;
+                var o = st.Before[i];
+                b.X = o[0] + (b.X - d.X);
+                b.Y = o[1] + (b.Y - d.Y);
+                b.Rotation = o[2] + MathUtil.WrapDeg(b.Rotation - d.Rotation);
+                b.ScaleX = o[3] + (b.ScaleX - d.ScaleX);
+                b.ScaleY = o[4] + (b.ScaleY - d.ScaleY);
+                b.ShearX = o[5] + (b.ShearX - d.ShearX);
+                b.ShearY = o[6] + (b.ShearY - d.ShearY);
+                if (b.Inherit == d.Inherit) b.Inherit = st.Inherits[i];
+            }
+        }
+
         /// <summary>Pose a state at weight alpha. With <paramref name="into"/> (the state being faded to) and its outgoing weight,
         /// the blending values none of <paramref name="into"/> key are applied at <paramref name="outAlpha"/> instead (§5.1a).</summary>
         void ApplyState(StateInstance s, double alpha, List<AnimationData> into = null, double outAlpha = 0)
@@ -728,6 +774,8 @@ namespace OpenBone
             foreach (var l in _layers)
             {
                 double mixA = l.MixDuration > 0 ? Math.Min(1, l.MixTime / l.MixDuration) : 1;
+                bool add = l.Data.Blend == "add";
+                AdditiveState saved = add ? BeginAdditive() : null;
                 if (l.From != null)
                 {
                     // Fading to a state: what it doesn't key fades from the old state's value to the pose underneath.
@@ -735,6 +783,7 @@ namespace OpenBone
                     else ApplyState(l.From, l.Exited ? 1 - mixA : 1);
                 }
                 if (l.Current != null) ApplyState(l.Current, l.From != null ? mixA : 1);
+                if (add) EndAdditive(saved);
             }
             foreach (var kv in _boneOverrides)
             {

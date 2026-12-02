@@ -623,7 +623,7 @@ namespace OpenBone
                 });
             foreach (var l in s.Arr("layers"))
             {
-                var layer = new LayerData { Id = S(l, "id"), Name = S(l, "name"), Entry = S(l, "entry") };
+                var layer = new LayerData { Id = S(l, "id"), Name = S(l, "name"), Entry = S(l, "entry"), Blend = l.Str("blend", "replace") };
                 foreach (var st in l.Arr("states"))
                 {
                     var state = new StateData
