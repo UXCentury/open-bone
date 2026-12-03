@@ -1,4 +1,4 @@
-import { type BoneData, type SlotData, slotAttachments } from "@openbone/core";
+import { type BoneData, type SequenceAttachment, type SlotData, sequenceFrameIndex, slotAttachments } from "@openbone/core";
 import { For, Show, createEffect, createMemo, createRoot, createSignal, untrack } from "solid-js";
 import { agentFlash } from "../agent-fx.ts";
 import {
@@ -29,6 +29,7 @@ import { AudioSection } from "./AudioPanel.tsx";
 import { FontsSection } from "./FontsPanel.tsx";
 import { boneLocked, cycleVis, isIsolated, isLocked, slotLocked, toggleIsolateSelection, toggleLock, visOf } from "../visibility.ts";
 import { resolveImageUrl } from "../images.ts";
+import { sequenceFramesShown } from "../sequence-import.ts";
 import { StatsSection } from "./Stats.tsx";
 import { PosesSection } from "./PosesSection.tsx";
 import { Foldered, allFolderPaths, draggableItem, newFolder, setAllFolders } from "./Folders.tsx";
@@ -198,12 +199,46 @@ function LockBtn(p: { id: string; name: string; inherited: () => boolean }) {
   );
 }
 
-/** Small preview of an attachment's image (regions, meshes, sequences), from wherever the editor loads it. */
+/** Small preview of an attachment's image (regions, meshes), from wherever the editor loads it. */
 function Thumb(p: { image?: string }) {
   const img = () => doc().images.find((i) => i.id === p.image);
   return (
     <Show when={img()?.src}>
       <img class="tree-thumb" src={resolveImageUrl(img()!)} alt="" loading="lazy" draggable={false} />
+    </Show>
+  );
+}
+
+/**
+ * A sequence's preview: the frame the viewport shows on this slot (its setup frame when the slot shows something
+ * else), cropped out of its sprite sheet.
+ */
+function SequenceThumb(p: { slotId: string; att: SequenceAttachment }) {
+  const frame = () => {
+    doc(); // follow in-place edits of the frames and undo
+    const shown = sequenceFramesShown()[`${p.slotId}/${p.att.name}`];
+    const i = shown ?? sequenceFrameIndex(p.att.frames.length, p.att.mode, p.att.offset);
+    return p.att.frames[Math.max(0, i)];
+  };
+  const style = () => {
+    const f = frame();
+    const i = f && doc().images.find((x) => x.id === f.image);
+    if (!f || !i?.src) return null;
+    const r = f.rect ?? { x: 0, y: 0, width: i.width, height: i.height };
+    const k = 18 / Math.max(r.width, r.height);
+    return {
+      width: `${r.width * k}px`,
+      height: `${r.height * k}px`,
+      "background-image": `url("${resolveImageUrl(i)}")`,
+      "background-size": `${i.width * k}px ${i.height * k}px`,
+      "background-position": `${-r.x * k}px ${-r.y * k}px`,
+    };
+  };
+  return (
+    <Show when={style()}>
+      <span class="tree-thumb seq-tree-thumb">
+        <span style={style()!} />
+      </span>
     </Show>
   );
 }
@@ -297,7 +332,9 @@ function SlotNode(p: { s: SlotData }) {
       onClick={() => setSelection({ kind: "slot", id: s.id, attachment: a.name })}
     >
       <span class="icon"><Icon name={ATTACHMENT_ICONS[a.attachment.type] ?? "image"} /></span> <Name text={a.name} />
-      <Thumb image={(a.attachment as { image?: string; frames?: { image: string }[] }).image ?? (a.attachment as { frames?: (string | { image: string })[] }).frames?.map((f) => (typeof f === "string" ? f : f.image))[0]} />
+      <Show when={a.attachment.type === "sequence"} fallback={<Thumb image={(a.attachment as { image?: string }).image} />}>
+        <SequenceThumb slotId={s.id} att={a.attachment as SequenceAttachment} />
+      </Show>
       <Show when={a.skin.id !== doc().skeleton.skins[0].id}>
         <span class="skin-badge">{a.skin.name}</span>
       </Show>

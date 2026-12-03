@@ -23,6 +23,8 @@ const isZip = (f: File) => ext(f.name) === "zip" || f.type === "application/zip"
 export const [sequencePreview, setSequencePreview] = createSignal<{ slotId: string; attachment: string; frame: number } | null>(null);
 /** Frame the viewport drew last for the selected slot's sequence (-1 = hidden or none). */
 export const [sequenceShown, setSequenceShown] = createSignal(-1);
+/** Frame the viewport drew last for every slot showing a sequence, keyed `slotId/attachment` (-1 = hidden). */
+export const [sequenceFramesShown, setSequenceFramesShown] = createSignal<Record<string, number>>({});
 
 /** Viewport hook after posing: apply the pinned frame and report the frame shown for the selected slot. */
 export function applySequencePreview(sk: Skeleton) {
@@ -37,6 +39,15 @@ export function applySequencePreview(sk: Skeleton) {
   const att = slot && sk.getAttachment(slot, (sel as { attachment?: string }).attachment ?? slot.attachmentName);
   const shown = slot && att?.type === "sequence" ? sk.sequenceFrame(slot, att) : -1;
   if (shown !== sequenceShown()) setSequenceShown(shown);
+  // Every visible sequence's frame, for the hierarchy's thumbnails (a new object only when one changed).
+  const next: Record<string, number> = {};
+  for (const s of sk.slots) {
+    const a = s.attachmentName ? sk.getAttachment(s, s.attachmentName) : null;
+    if (a?.type === "sequence") next[`${s.data.id}/${a.name}`] = sk.sequenceFrame(s, a);
+  }
+  const prev = sequenceFramesShown();
+  const keys = Object.keys(next);
+  if (keys.length !== Object.keys(prev).length || keys.some((k) => prev[k] !== next[k])) setSequenceFramesShown(next);
 }
 
 /** Expand ZIP archives into their image and JSON files (macOS resource forks skipped). */

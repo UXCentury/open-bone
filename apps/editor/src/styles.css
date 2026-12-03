@@ -686,6 +686,8 @@ input.small { width: 90px; }
 .eye-btn:hover { color: var(--text, #e6e8ee); }
 .tree-row.vis-off > :not(.eye-btn):not(.lock-btn) { opacity: 0.5; }
 .tree-thumb { width: 18px; height: 18px; object-fit: contain; margin-left: 6px; border-radius: 3px; background: #0004; flex: none; }
+.seq-tree-thumb { display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }
+.seq-tree-thumb > span { flex: none; background-repeat: no-repeat; }
 .sound-row .icon { color: #7fd1a8; }
 .draw-order button { padding: 2px 8px; min-width: 28px; }
 
