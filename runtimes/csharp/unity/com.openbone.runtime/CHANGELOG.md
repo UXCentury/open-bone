@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.17
+
+- No changes to the Unity package; released with OpenBone 0.4.17 (new icons in the editor and on the website), so every package keeps the same version.
+
 ## 0.4.16
 
 - Additive state machine layers (`blend: "add"`): a layer's bone changes from the setup pose add on top of the layers before it. Files without it play exactly as before.
