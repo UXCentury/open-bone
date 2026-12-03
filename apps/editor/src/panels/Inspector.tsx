@@ -18,6 +18,7 @@ import { PRESET_NAMES, ParticlesEditor } from "./ParticlesInspector.tsx";
 import { presetSettings, userPresetNames } from "../particle-presets.ts";
 import { BindingList } from "./Bindings.tsx";
 import { BoundingBoxTools, PathKnotWeights } from "../tools/PenInspector.tsx";
+import { CONSTRAINT_ICON, Icon } from "../icons.tsx";
 
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-4;
 
@@ -78,7 +79,7 @@ function BoneInspector(p: { id: string }) {
               if (r) setSelection({ kind: "bone", id: r.id });
             }}
           >
-            + Child bone
+            <Icon name="add" /> Child bone
           </button>
           <button
             onClick={() => {
@@ -86,7 +87,7 @@ function BoneInspector(p: { id: string }) {
               if (r) setSelection({ kind: "slot", id: r.id });
             }}
           >
-            + Slot
+            <Icon name="add" /> Slot
           </button>
           <button class="danger" onClick={() => void deleteBoneAsk(p.id)}>
             Delete
@@ -122,7 +123,7 @@ function BoneInspector(p: { id: string }) {
             Copy transform
           </button>
           <button title="Spring secondary motion on this bone" onClick={() => addAndSelect("physics", "addPhysicsConstraint", { bone: p.id })}>
-            + Physics
+            <Icon name="add" /> Physics
           </button>
           <button
             disabled={descendantIds(doc(), p.id).size < 2}
@@ -133,7 +134,7 @@ function BoneInspector(p: { id: string }) {
               })
             }
           >
-            + Physics chain
+            <Icon name="add" /> Physics chain
           </button>
           <button
             disabled={!doc().animations.length}
@@ -144,13 +145,13 @@ function BoneInspector(p: { id: string }) {
               if (r) setSelection({ kind: "slider", id: r.id });
             }}
           >
-            + Slider
+            <Icon name="add" /> Slider
           </button>
         </div>
         <For each={constraintsOf(p.id)}>
           {(c) => (
             <div class="tree-row" onClick={() => setSelection({ kind: c.kind, id: c.id } as never)}>
-              <span class="icon">{ICONS[c.kind]}</span> {c.name} <span class="muted">{c.kind}</span>
+              <span class="icon"><Icon name={CONSTRAINT_ICON[c.kind]} /></span> {c.name} <span class="muted">{c.kind}</span>
             </div>
           )}
         </For>
@@ -220,7 +221,6 @@ function SkinControls(p: { slotId: string; att: Attachment; owner: SkinData }) {
 }
 
 type ConstraintKind = "ik" | "transform" | "path" | "physics";
-const ICONS: Record<ConstraintKind, string> = { ik: "⤳", transform: "⇉", path: "〰", physics: "≋" };
 const UPDATE_OP: Record<ConstraintKind, string> = {
   ik: "updateIkConstraint",
   transform: "updateTransformConstraint",
@@ -292,7 +292,7 @@ function IkSwitch(p: { id: string; prop: "bend" | "stretch" | "compress"; label:
       <input type="checkbox" checked={p.checked} onChange={(e) => (animate() ? keyConstraint("ik", p.id, p.prop, value(e.currentTarget.checked)) : p.onSetup(e.currentTarget.checked))} />
       <Show when={animate()}>
         <button class="key-btn" classList={{ keyed: isKeyed("ik", p.id, p.prop) }} title={`Key ${p.label} at this time (stepped)`} onClick={(e) => (e.preventDefault(), keyConstraint("ik", p.id, p.prop, value(p.checked)))}>
-          ◆
+          <Icon name="key" size={12} />
         </button>
       </Show>
     </label>
@@ -302,7 +302,7 @@ function IkSwitch(p: { id: string; prop: "bend" | "stretch" | "compress"; label:
 function AnimateHint() {
   return (
     <Show when={mode() === "animate"}>
-      <div class="hint">Animate mode: ◆ fields set keys at {time().toFixed(2)}s. Values shown are setup values.</div>
+      <div class="hint">Animate mode: <Icon name="key" size={11} /> fields set keys at {time().toFixed(2)}s. Values shown are setup values.</div>
     </Show>
   );
 }
@@ -432,14 +432,14 @@ function AttachmentEditor(p: { slotId: string; att: Attachment; owner: SkinData 
                   when={m().linked}
                   fallback={
                     <button title="Add a linked mesh: same vertices, triangles and weights with another image (e.g. this sleeve in another outfit). Edit this mesh and it follows." onClick={() => void newLinkedMesh(p.slotId, p.owner, m().name)}>
-                      + Linked mesh…
+                      <Icon name="add" /> Linked mesh…
                     </button>
                   }
                 >
                   {(l) => (
                     <div class="linked-box">
                       <div>
-                        🔗 Linked to <b>“{l().mesh}”</b>
+                        <Icon name="link" size={12} /> Linked to <b>“{l().mesh}”</b>
                         {l().slot && l().slot !== p.slotId ? ` on ${doc().skeleton.slots.find((s) => s.id === l().slot)?.name ?? "?"}` : ""}
                         {l().skin ? ` in ${doc().skeleton.skins.find((k) => k.id === l().skin)?.name ?? "?"}` : ""}. Its vertices and weights come from there: edit that mesh.
                       </div>
@@ -591,10 +591,10 @@ function SlotInspector(p: { id: string; attachment?: string }) {
         />
         <div class="field draw-order" title="Draw order: slots later in the list are drawn on top">
           <span>Draw order</span>
-          <button title={tip("Send to back", "edit.sendToBack")} onClick={() => reorderSlot(p.id, "back")} disabled={index() === 0}>⤓</button>
-          <button title={tip("Send backward", "edit.sendBackward")} onClick={() => reorderSlot(p.id, "backward")} disabled={index() === 0}>↓</button>
-          <button title={tip("Bring forward", "edit.bringForward")} onClick={() => reorderSlot(p.id, "forward")} disabled={index() === doc().skeleton.slots.length - 1}>↑</button>
-          <button title={tip("Bring to front", "edit.bringToFront")} onClick={() => reorderSlot(p.id, "front")} disabled={index() === doc().skeleton.slots.length - 1}>⤒</button>
+          <button title={tip("Send to back", "edit.sendToBack")} onClick={() => reorderSlot(p.id, "back")} disabled={index() === 0}><Icon name="toBack" /></button>
+          <button title={tip("Send backward", "edit.sendBackward")} onClick={() => reorderSlot(p.id, "backward")} disabled={index() === 0}><Icon name="down" /></button>
+          <button title={tip("Bring forward", "edit.bringForward")} onClick={() => reorderSlot(p.id, "forward")} disabled={index() === doc().skeleton.slots.length - 1}><Icon name="up" /></button>
+          <button title={tip("Bring to front", "edit.bringToFront")} onClick={() => reorderSlot(p.id, "front")} disabled={index() === doc().skeleton.slots.length - 1}><Icon name="toFront" /></button>
           <span class="muted small">{index() + 1} / {doc().skeleton.slots.length}</span>
         </div>
         <div class="btn-row">
@@ -603,23 +603,23 @@ function SlotInspector(p: { id: string; attachment?: string }) {
           </button>
         </div>
         <div class="btn-row">
-          <button onClick={() => addAttachment(p.id, "shape", "addShape", { name: `shape${atts().length + 1}`, shape: "ellipse", width: 50, height: 50, fill: "#ff9f43", ...skinArg() })}>+ Shape</button>
+          <button onClick={() => addAttachment(p.id, "shape", "addShape", { name: `shape${atts().length + 1}`, shape: "ellipse", width: 50, height: 50, fill: "#ff9f43", ...skinArg() })}><Icon name="add" /> Shape</button>
           <button
             title="Text; {input} or {input:0.00} shows a state machine input"
             onClick={() => addAttachment(p.id, "text", "addText", { name: atts().includes("text") ? `text${atts().length + 1}` : "text", text: "Text", ...skinArg() })}
           >
-            + Text
+            <Icon name="add" /> Text
           </button>
-          <button onClick={() => addAttachment(p.id, "hit box", "addBoundingBox", { width: 100, height: 100, ...skinArg() })}>+ Hit box</button>
-          <button onClick={() => addAttachment(p.id, "point", "addPoint", { ...skinArg() })}>+ Point</button>
+          <button onClick={() => addAttachment(p.id, "hit box", "addBoundingBox", { width: 100, height: 100, ...skinArg() })}><Icon name="add" /> Hit box</button>
+          <button onClick={() => addAttachment(p.id, "point", "addPoint", { ...skinArg() })}><Icon name="add" /> Point</button>
           <button
             title="Add a clipping mask: slots after this one in draw order are drawn only inside its outline"
             onClick={() => addAttachment(p.id, "mask", "addClipping", { name: atts().includes("mask") ? `mask${atts().length + 1}` : "mask", width: 120, height: 60, radius: 12, ...skinArg() })}
           >
-            + Mask
+            <Icon name="add" /> Mask
           </button>
           <button title="Bezier path for path constraints" onClick={() => addAttachment(p.id, "path", "addPath", { name: `path${atts().length + 1}`, anchors: [0, 0, 80, 40, 160, 0], ...skinArg() })}>
-            + Path
+            <Icon name="add" /> Path
           </button>
           <select
             class="add-select"
@@ -778,7 +778,7 @@ function TransformMapEditor(p: { id: string }) {
           title="Drive one property from another (e.g. the target's X turns these bones). Replaces copying; the mixes above still apply per written property."
           onClick={() => write([...rows(), { from: "rotation", to: "rotation", scale: 1, offset: 0 }])}
         >
-          + Add
+          <Icon name="add" /> Add
         </button>
       </div>
       <Show when={!rows().length}>
@@ -804,7 +804,7 @@ function TransformMapEditor(p: { id: string }) {
                 patch(i(), (cur) => (v === null ? without(cur, "max") : { ...cur, max: v }));
               }} />
               <button class="icon" title="Remove this mapping" onClick={() => write(rows().filter((_, j) => j !== i()))}>
-                ✕
+                <Icon name="close" />
               </button>
             </label>
           </div>
@@ -1250,7 +1250,7 @@ function DarkColorField(p: { slotId: string; dark?: string; animate: boolean; ke
       </Show>
       <Show when={p.animate}>
         <button class="key-btn" classList={{ keyed: p.keyed }} title="Set a dark colour key at the current time" onClick={() => keySlot(p.slotId, "dark", p.dark ?? "#000000")}>
-          ◆
+          <Icon name="key" size={12} />
         </button>
       </Show>
     </label>
@@ -1309,7 +1309,7 @@ function ConstraintOrderSection(p: { current?: string }) {
             {(e, i) => (
               <div class="tree-row" classList={{ selected: e.data.id === p.current }}>
                 <span class="order-index muted">{i() + 1}</span>
-                <span class="icon">{ICONS[e.kind]}</span>
+                <span class="icon"><Icon name={CONSTRAINT_ICON[e.kind]} /></span>
                 <span class="order-name" onClick={() => setSelection({ kind: e.kind, id: e.data.id } as never)}>
                   {e.data.name}
                 </span>
@@ -1318,10 +1318,10 @@ function ConstraintOrderSection(p: { current?: string }) {
                 </Show>
                 <span class="order-btns">
                   <button class="icon-btn" disabled={i() === 0} title="Apply earlier" aria-label={`Move ${e.data.name} up`} onClick={() => move(i(), -1)}>
-                    ↑
+                    <Icon name="up" />
                   </button>
                   <button class="icon-btn" disabled={i() === list().length - 1} title="Apply later" aria-label={`Move ${e.data.name} down`} onClick={() => move(i(), 1)}>
-                    ↓
+                    <Icon name="down" />
                   </button>
                 </span>
               </div>

@@ -92,7 +92,7 @@ pnpm install
 pnpm dev
 ```
 
-The editor opens at http://localhost:5180 with the *Walker* example. **☰ Menu → Examples…** opens the others; press **▶ Play** to run one, or **⬇ Download** to save it as a single `.obone` file with its art and sound inside.
+The editor opens at http://localhost:5180 with the *Walker* example. **Menu → Examples…** opens the others; press **Play** to run one, or **Download** to save it as a single `.obone` file with its art and sound inside.
 
 | Example | What it shows |
 |---|---|
@@ -157,7 +157,7 @@ This repo ships `.mcp.json`, so Claude Code picks up the `openbone` server autom
 
 From a checkout instead of npm: `"command": "pnpm", "args": ["exec", "tsx", "/path/to/OpenBone/packages/mcp/src/bin.ts"]`.
 
-Then ask: *"Create a project at ~/anim/robot.obone: a robot with IK arms, an idle and a wave animation, and a state machine that waves when clicked."* Click **⚡ Connect MCP** in the editor to watch it happen live. See [docs/mcp.md](docs/mcp.md).
+Then ask: *"Create a project at ~/anim/robot.obone: a robot with IK arms, an idle and a wave animation, and a state machine that waves when clicked."* Click **Connect MCP** in the editor to watch it happen live. See [docs/mcp.md](docs/mcp.md).
 
 ### CLI
 
@@ -241,11 +241,11 @@ covers the installers, releases and code signing.
 - Per-property timelines: bone transforms, slot colour and attachment, constraint values, mesh and path deform, sequence frame, particles, draw order.
 - **Key editing**: multi-select (Shift/Ctrl-click, box, Ctrl/⌘+A), drag and nudge, **copy and paste** across animations, **scale** in time, change curves or delete together.
 - Linear, stepped and bezier curves; a **Graph view** for value curves and bezier handles.
-- **Dopesheet** grouped by bone, slot and constraint, with **● Rec**, auto-key, hold bars, events (int/float/string payloads) and an audio lane with waveforms.
+- **Dopesheet** grouped by bone, slot and constraint, with **Rec**, auto-key, hold bars, events (int/float/string payloads) and an audio lane with waveforms.
 - **Free-form deformation**: with the Mesh tool in Animate mode, dragging vertices keys a deform at the playhead (weighted meshes and soft selection included).
 - Per-animation export switch and colour; track mixing and cross-fades (values only the outgoing animation keys ease back to the setup pose); **onion skin**.
 - **Markers**: named, coloured points in time on the timeline (*contact*, *passing*), with a line through the keys; drag to move, double-click to rename. Runtimes ignore them.
-- **Keys ▾ tools**: **close the loop** (key the first pose again at the end), **offset chain** (each bone in a tail, cape or hair chain a few frames after its parent, wrapping around for loops), **crop** to a range, and **clean up motion** for captured takes (smooth jitter, lock sliding feet, crop to the best loop).
+- **Keys menu tools**: **close the loop** (key the first pose again at the end), **offset chain** (each bone in a tail, cape or hair chain a few frames after its parent, wrapping around for loops), **crop** to a range, and **clean up motion** for captured takes (smooth jitter, lock sliding feet, crop to the best loop).
 - **Motion paths**: where the selected bones travel over the animation, a dot per frame and bigger dots on keys.
 - **Bake constraints into keys**: IK, transform, path and physics constraints become editable keys, simplified within a tolerance.
 
@@ -338,13 +338,14 @@ every example running live, and the reference docs below. Its source is [apps/we
 
 ## Open-source credits
 
-OpenBone stands on the shoulders of these open-source projects. Thank you to everyone who builds and maintains them. Every dependency is permissively licensed; a test checks the JavaScript ones, and the editor lists them with their versions under **☰ Menu → About OpenBone**.
+OpenBone stands on the shoulders of these open-source projects. Thank you to everyone who builds and maintains them. Every dependency is permissively licensed; a test checks the JavaScript ones, and the editor lists them with their versions under **Menu → About OpenBone**.
 
 ### Editor, web player and tools
 
 | Project | Used for | Licence |
 |---|---|---|
 | [SolidJS](https://solidjs.com) | The editor's user interface | MIT |
+| [Lucide](https://lucide.dev) | The editor's and the website's icons | ISC |
 | [Tauri](https://tauri.app) and its [dialog, fs and opener plugins](https://github.com/tauri-apps/plugins-workspace), [Serde](https://serde.rs) | The desktop app for Windows, macOS and Linux | MIT or Apache-2.0 |
 | [Model Context Protocol SDK](https://modelcontextprotocol.io) | The MCP server AI agents talk to | MIT |
 | [Zod](https://zod.dev) | Checking MCP tool inputs | MIT |
@@ -388,7 +389,7 @@ The example characters, backgrounds, sounds, music and voices were made with [El
 
 ## Versions
 
-One version covers the whole repo: `pnpm version:set <major|minor|patch|x.y.z>` updates every package, the editor and the desktop app, and `pnpm version:check` fails when they drift. The editor shows its version, commit and build date under **☰ Menu → About OpenBone**.
+One version covers the whole repo: `pnpm version:set <major|minor|patch|x.y.z>` updates every package, the editor and the desktop app, and `pnpm version:check` fails when they drift. The editor shows its version, commit and build date under **Menu → About OpenBone**.
 
 OpenBone is made by [UXCentury](https://uxcentury.com).
 

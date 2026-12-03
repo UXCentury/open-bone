@@ -381,9 +381,13 @@ const bg = ex.background ?? "transparent";
   button.ob-ctl:active {
     transform: translateY(1px);
   }
+  /* Trigger buttons: Lucide's zap icon (ISC) as a mask, so it takes the button's text colour. */
   button[data-fire]::before {
-    content: "⚡";
-    font-size: 0.8em;
+    content: "";
+    width: 0.85em;
+    height: 0.85em;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z'/%3E%3C/svg%3E") center / contain no-repeat;
   }
   .ob-toggle::before {
     content: "";

@@ -42,7 +42,7 @@ Claude Desktop, Cursor and other clients that use an `mcpServers` JSON file:
 Then ask, for example: *"Create a project at ~/anim/robot.obone: a robot with IK arms, an idle and a wave animation,
 and a state machine that waves when clicked. Check it with render_frame."*
 
-To watch the agent work, open the OpenBone editor and click **⚡ Connect MCP** in the toolbar (see
+To watch the agent work, open the OpenBone editor and click **Connect MCP** in the toolbar (see
 [Transports](#transports)).
 
 ## What an agent can do
@@ -82,7 +82,7 @@ the file unchanged. The `new_project` tool likewise refuses to replace an existi
 | Streamable HTTP | `http://127.0.0.1:<port>/mcp` | With `--http <port>`. Stateless: every request gets a fresh MCP server, and all requests share one open project. Other paths return 404. |
 | WebSocket bridge | `ws://127.0.0.1:7717` | For the editor, not for MCP clients. Starts with either transport unless you pass `--no-bridge`. |
 
-The bridge keeps the editor and the server in sync. When the editor connects (**⚡ Connect MCP**), the server sends its
+The bridge keeps the editor and the server in sync. When the editor connects (**Connect MCP**), the server sends its
 document. After that, the agent's edits appear in the editor as they happen, and your edits in the editor are applied on
 the server, so the agent sees them. Undo and redo in the editor are forwarded to the server. The server is the source of
 truth: if an op from the editor fails, the editor is reloaded from the server's document.

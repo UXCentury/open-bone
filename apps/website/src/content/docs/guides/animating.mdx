@@ -15,10 +15,10 @@ sounds. Each animation has its own length, colour and an **Export** switch that 
 
 <Steps>
 
-1. In the left panel's **Animations** list press **+**, and name it (`walk`, `idle`, `attack`).
+1. In the left panel's **Animations** list press the **plus** button, and name it (`walk`, `idle`, `attack`).
 2. Switch to **Animate** mode (<kbd>`</kbd>). The viewport's status line shows the animation and the time.
-3. Make sure **● Rec** is on, move the playhead, and pose bones in the viewport: each change becomes a key. In the
-   Inspector, the ◆ next to a property keys just that property.
+3. Make sure **Rec** is on, move the playhead, and pose bones in the viewport: each change becomes a key. In the
+   Inspector, the diamond key button next to a property keys just that property.
 4. Press <kbd>Space</kbd> to play. Keys past the end extend the animation; **Length** sets it exactly.
 
 </Steps>
@@ -34,7 +34,7 @@ at the top, with the waveform of each sound.
 - **Drag** to retime, arrow keys to nudge.
 - **Copy and paste** (<kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd>) at the playhead, even into another animation.
 - **Scale** a selection in time, change the curve of several keys at once, or delete them together.
-- **+ Event** keys an event (with int, float and string payloads) that game code and sounds can listen to.
+- **Event** keys an event (with int, float and string payloads) that game code and sounds can listen to.
 
 ## Curves and the graph view
 
@@ -63,7 +63,7 @@ fields next to it set how many and how far apart.
 Double-click the ruler above the keys to add a **marker**: a named point in time (*contact*, *passing*) with a line
 through the keys. Click a marker to jump there, drag it to move it, double-click it to rename or delete it.
 
-The **Keys ▾** menu in the timeline bar holds tools that work on a whole animation:
+The **Keys** menu in the timeline bar holds tools that work on a whole animation:
 
 - **Close the loop…** keys the first pose again at the end wherever the two differ, so a cycle loops without a jump.
 - **Offset chain (overlap)…** with the top bone of a tail, cape or hair selected, plays each bone below it a few frames
@@ -72,7 +72,7 @@ The **Keys ▾** menu in the timeline bar holds tools that work on a whole anima
   [Video to animation](/guides/video-to-animation/).
 - **Crop…** keeps a range (between the first and last marker by default) and moves it to start at 0.
 
-<Shot name="anim-markers" alt="Walker's walk cycle with four markers above the keys, contact and passing in orange and blue, a line through the keys at each, and the Keys menu open: Add marker, Close the loop, Offset chain, Clean up motion and Crop" caption="Markers on the walk cycle (contact, passing) and the Keys ▾ menu. Markers are notes for you: runtimes ignore them." />
+<Shot name="anim-markers" alt="Walker's walk cycle with four markers above the keys, contact and passing in orange and blue, a line through the keys at each, and the Keys menu open: Add marker, Close the loop, Offset chain, Clean up motion and Crop" caption="Markers on the walk cycle (contact, passing) and the Keys menu. Markers are notes for you: runtimes ignore them." />
 
 ## Motion paths
 
@@ -84,13 +84,13 @@ animation: one dot per frame, bigger dots on keys, a ring at the current frame. 
 ## The pose library
 
 The **Poses** section in the left panel keeps poses to reuse: a fist, a blink, a crouch. Pose the rig, select the
-bones the pose is about (or none, for every bone) and press **+**. Click a pose to put it back: in Animate mode it is
+bones the pose is about (or none, for every bone) and press the **plus** button. Click a pose to put it back: in Animate mode it is
 keyed at the playhead, in Setup mode it becomes the setup pose. **Alt**-click goes halfway, for an in-between.
 Double-click a pose to rename it. Poses are saved with the project; runtimes ignore them.
 
 ## Retargeting
 
-**Keys ▾ → Retarget from another rig…** plays another project's animations on this rig, even when its bones are named
+**Keys → Retarget from another rig…** plays another project's animations on this rig, even when its bones are named
 differently or it's a different size. Pick the animations, then check the list: each bone here follows a bone there,
 matched by name and then by body part and side (`thigh_L` ↔ `front-thigh`, `Tail_01` ↔ `tail1`). Rotations and moves
 are copied as changes from each rig's setup pose, and moves are scaled by the rigs' size ratio, or by the **Scale

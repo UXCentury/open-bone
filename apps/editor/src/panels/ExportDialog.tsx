@@ -13,6 +13,7 @@ import { animationId, doc, fileName, setExportOpen, toast } from "../state.ts";
 import { audioAsDataUrl } from "../audio.ts";
 import { fontAsDataUrl } from "../fonts.ts";
 import { exportWebPack, playerSizeKb } from "../export-web.ts";
+import { Icon } from "../icons.tsx";
 
 type Named = { id: string; name: string };
 type DataFormat = "project" | "json" | "binary";
@@ -774,7 +775,7 @@ export function ExportDialog() {
           <span class="muted">Your open project is not changed.</span>
           <span class="spacer" />
           <button class="icon-btn" title="Close (Esc)" onClick={close}>
-            ✕
+            <Icon name="close" />
           </button>
         </header>
         <div class="export-body">
@@ -966,7 +967,7 @@ export function ExportDialog() {
                               onInput={(e) => setA("scales", extraScales().map((r, k) => (k === i() ? { ...r, suffix: e.currentTarget.value } : r)))}
                             />
                             <button class="icon-btn" title="Remove this scale" aria-label={`Remove scale ${i() + 2}`} onClick={() => setA("scales", extraScales().filter((_, k) => k !== i()))}>
-                              ×
+                              <Icon name="close" />
                             </button>
                           </div>
                         )}
@@ -980,7 +981,7 @@ export function ExportDialog() {
                           setA("scales", [...extraScales(), { scale: next, suffix: `@${next}x` }]);
                         }}
                       >
-                        + Add scale
+                        <Icon name="add" /> Add scale
                       </button>
                     </div>
                     <details class="export-advanced">
@@ -1038,10 +1039,10 @@ export function ExportDialog() {
                             : "Packing…"
                         }
                       >
-                        <span class="error">⛔ {packError()}</span>
+                        <span class="error"><Icon name="error" size={12} /> {packError()}</span>
                       </Show>
                     </div>
-                    <For each={packed()?.warnings ?? []}>{(w) => <div class="warn small">⚠ {w}</div>}</For>
+                    <For each={packed()?.warnings ?? []}>{(w) => <div class="warn small"><Icon name="warning" size={12} /> {w}</div>}</For>
                     <Show when={packed()?.pages.length}>
                       <div class="atlas-pages">
                         <For each={packed()!.pages}>{(p) => <img src={p.src} alt={`Atlas page ${p.width}×${p.height}`} title={`${p.width}×${p.height}`} />}</For>
@@ -1363,7 +1364,7 @@ export function ExportDialog() {
                           </span>
                         </label>
                         <Show when={source.scripts.length && !webScripts()}>
-                          <div class="muted small">⚠ Without the sandbox this file's scripts are skipped; everything else plays.</div>
+                          <div class="muted small"><Icon name="warning" size={12} /> Without the sandbox this file's scripts are skipped; everything else plays.</div>
                         </Show>
                         <div class="muted small">
                           Player ≈ {playerSizeKb(webMin(), webScripts(), webSingle())} KB · {webFmt() === "esm" ? "openbone-player" + (webMin() ? ".min" : "") + ".mjs" : "openbone-player" + (webMin() ? ".min" : "") + ".js"}
@@ -1425,7 +1426,7 @@ export function ExportDialog() {
               </Show>
               <span class="spacer" />
               <button title="Restart the preview" onClick={() => setStage((n) => n + 1)}>
-                ↺
+                <Icon name="reset" />
               </button>
             </div>
             <div class="export-stage" ref={host} />
@@ -1482,13 +1483,13 @@ export function ExportDialog() {
             </Show>
             <Show when={issues().length}>
               <div class="export-issues error">
-                <For each={issues()}>{(i) => <div>⛔ {i.path}: {i.message}</div>}</For>
+                <For each={issues()}>{(i) => <div><Icon name="error" size={12} /> {i.path}: {i.message}</div>}</For>
               </div>
             </Show>
             <Show when={isData(format()) && result().warnings.length}>
               <details class="export-issues" open={result().warnings.length <= 3}>
                 <summary>
-                  ⚠ {result().warnings.length} reference{result().warnings.length === 1 ? "" : "s"} to left-out items will be removed
+                  <Icon name="warning" size={12} /> {result().warnings.length} reference{result().warnings.length === 1 ? "" : "s"} to left-out items will be removed
                 </summary>
                 <For each={result().warnings}>{(w) => <div>{w}</div>}</For>
               </details>

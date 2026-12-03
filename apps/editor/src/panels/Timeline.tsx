@@ -12,6 +12,7 @@ import { scrubAudio, scrubSound, setScrubSound } from "../audio.ts";
 import { openMenu } from "../menu.tsx";
 import { importFromProject } from "./ImportDialog.tsx";
 import { addMarkerAsk, cleanUpAsk, cropAsk, editMarkerAsk, staggerAsk, syncLoopAsk } from "../key-tools.ts";
+import { CONSTRAINT_ICON, Icon, type IconName } from "../icons.tsx";
 
 /** Dopesheet (keys per row) or Graph (value curves); remembered while the editor is open. */
 const [timelineView, setTimelineView] = createSignal<"dopesheet" | "graph">("dopesheet");
@@ -64,7 +65,7 @@ function curveName(c: Curve): string {
   return hit ? hit[0] : "custom";
 }
 
-type Group = { key: string; name: string; icon: string; timelines: TL[] };
+type Group = { key: string; name: string; icon: IconName; timelines: TL[] };
 
 const [collapsedGroups, setCollapsedGroups] = createSignal<Set<string>>(new Set());
 function toggleGroup(key: string) {
@@ -75,17 +76,17 @@ function toggleGroup(key: string) {
 }
 
 /** Which header a timeline sits under: its bone, its slot, its constraint, or draw order. */
-function groupInfo(tl: TL): { key: string; name: string; icon: string } {
+function groupInfo(tl: TL): { key: string; name: string; icon: IconName } {
   const d = doc();
-  if (tl.target === "bone") return { key: `bone:${tl.id}`, name: d.skeleton.bones.find((b) => b.id === tl.id)?.name ?? tl.id, icon: "🦴" };
+  if (tl.target === "bone") return { key: `bone:${tl.id}`, name: d.skeleton.bones.find((b) => b.id === tl.id)?.name ?? tl.id, icon: "bone" };
   if (tl.target === "slot" || tl.target === "particles" || tl.target === "deform" || tl.target === "sequence")
-    return { key: `slot:${tl.id}`, name: d.skeleton.slots.find((s) => s.id === tl.id)?.name ?? tl.id, icon: "▣" };
+    return { key: `slot:${tl.id}`, name: d.skeleton.slots.find((s) => s.id === tl.id)?.name ?? tl.id, icon: "slot" };
   if (tl.target === "ik" || tl.target === "transform" || tl.target === "path" || tl.target === "physics") {
     const prefix = { ik: "IK", transform: "Transform", path: "Path", physics: "Physics" }[tl.target];
     const list: { id: string; name: string }[] = d.skeleton[tl.target];
-    return { key: `${tl.target}:${tl.id}`, name: `${prefix} ${list.find((c) => c.id === tl.id)?.name ?? tl.id}`, icon: "⛓" };
+    return { key: `${tl.target}:${tl.id}`, name: `${prefix} ${list.find((c) => c.id === tl.id)?.name ?? tl.id}`, icon: CONSTRAINT_ICON[tl.target] };
   }
-  return { key: "drawOrder", name: "Draw order", icon: "☰" };
+  return { key: "drawOrder", name: "Draw order", icon: "drawOrder" };
 }
 function propName(tl: TL): string {
   if (tl.target === "deform") return `deform ${tl.attachment}`;
@@ -93,13 +94,13 @@ function propName(tl: TL): string {
   if (tl.target === "drawOrder") return "order";
   return tl.property;
 }
-const PROP_ICONS: Record<string, string> = { inherit: "⇊", rotation: "↻", x: "↔", y: "↕", scaleX: "⤢", scaleY: "⤢", shearX: "▱", shearY: "▱", color: "●", dark: "◐", attachment: "▣", emitting: "✺", rate: "✺" };
-function propIcon(tl: TL): string {
-  if (tl.target === "deform") return "◇";
-  if (tl.target === "sequence") return "🎞";
-  if (tl.target === "drawOrder") return "☰";
-  if (tl.target === "ik" || tl.target === "transform" || tl.target === "path" || tl.target === "physics") return "⛓";
-  return PROP_ICONS[tl.property] ?? "•";
+const PROP_ICONS: Record<string, IconName> = { inherit: "inherit", rotation: "rotate", x: "moveX", y: "moveY", scaleX: "scale", scaleY: "scale", shearX: "shear", shearY: "shear", color: "color", dark: "dark", attachment: "image", emitting: "particles", rate: "particles" };
+function propIcon(tl: TL): IconName {
+  if (tl.target === "deform") return "mesh";
+  if (tl.target === "sequence") return "sequence";
+  if (tl.target === "drawOrder") return "drawOrder";
+  if (tl.target === "ik" || tl.target === "transform" || tl.target === "path" || tl.target === "physics") return CONSTRAINT_ICON[tl.target];
+  return PROP_ICONS[tl.property] ?? "dot";
 }
 /** Spans between neighbouring keys with the same value (the value holds there). */
 function holds(tl: TL): [number, number][] {
@@ -475,7 +476,7 @@ export function Timeline() {
           <option value="" selected={!(anim()?.id ?? "")}>— animation —</option>
           <For each={doc().animations}>{(a) => <option value={a.id} selected={a.id === (anim()?.id ?? "")}>{a.name}</option>}</For>
         </select>
-        <button onClick={() => setTime(0)} title={tip("To start", "anim.first")}>⏮</button>
+        <button onClick={() => setTime(0)} title={tip("To start", "anim.first")}><Icon name="toStart" /></button>
         <button
           class="play"
           onClick={() => {
@@ -484,7 +485,7 @@ export function Timeline() {
           }}
           title={tip("Play/pause", "anim.playPause")}
         >
-          {playing() ? "⏸" : "▶"}
+          <Icon name={playing() ? "pause" : "play"} fill />
         </button>
         <span class="time">
           {time().toFixed(2)}s / {duration().toFixed(2)}s · frame {Math.round(time() * fps())}
@@ -525,7 +526,7 @@ export function Timeline() {
             title={autoKey() ? "Recording: dragging bones in Animate mode sets keys (keys past the end extend the animation). Click to stop." : "Not recording: click so dragging bones in Animate mode sets keys"}
             onClick={() => setAutoKey(!autoKey())}
           >
-            ● Rec
+            <Icon name="record" size={10} fill /> Rec
           </button>
           <button
             class="scrub-btn"
@@ -534,7 +535,7 @@ export function Timeline() {
             title={scrubSound() ? "Scrub sound on: dragging the playhead plays the audio under it. Click to scrub silently." : "Scrub sound off: dragging the playhead is silent. Click to hear the audio while scrubbing."}
             onClick={() => setScrubSound(!scrubSound())}
           >
-            {scrubSound() ? "🔊" : "🔇"} Scrub
+            <Icon name={scrubSound() ? "speaker" : "muted"} /> Scrub
           </button>
         
         <Show when={sel().length || keyClipboard()}>
@@ -616,10 +617,10 @@ export function Timeline() {
             if (name && anim()) apply("addEventKey", { animation: anim()!.id, event: name, time: at });
           }}
         >
-          + Event
+          <Icon name="add" /> Event
         </button>
         <button title="Add a sound key at the current time" disabled={!anim()} onClick={() => anim() && void addSoundKey(anim()!, snap(time()))}>
-          + Sound
+          <Icon name="add" /> Sound
         </button>
         <button title="Lip sync: key a mouth slot's images to the speech in a sound, from the current time" onClick={() => void lipSyncDialog(anim()?.id ?? null)}>
           Lip sync…
@@ -652,10 +653,10 @@ export function Timeline() {
             );
           }}
         >
-          Keys ▾
+          Keys <Icon name="chevronDown" size={12} />
         </button>
         <label class="check" title="Zoom">
-          🔍
+          <Icon name="zoom" />
           <input type="range" min="60" max="800" value={pps()} onInput={(e) => setPps(Number(e.currentTarget.value))} />
         </label>
       </div>
@@ -708,7 +709,7 @@ export function Timeline() {
           </div>
           <Show when={anim()!.markers?.length}>
             <div class="track-row marker-row" style={{ width: `${LABEL_W + span() * pps()}px` }}>
-              <div class="row-label">⚑ markers</div>
+              <div class="row-label"><Icon name="marker" size={12} /> markers</div>
               <div class="track" onPointerDown={scrub}>
                 <For each={anim()!.markers}>
                   {(m) => (
@@ -731,7 +732,7 @@ export function Timeline() {
           </Show>
           <Show when={anim()!.events.length}>
             <div class="track-row" style={{ width: `${LABEL_W + span() * pps()}px` }}>
-              <div class="row-label">⚡ events</div>
+              <div class="row-label"><Icon name="event" size={12} /> events</div>
               <div class="track" onPointerDown={trackDown}>
                 <For each={anim()!.events}>
                   {(k) => {
@@ -775,9 +776,9 @@ export function Timeline() {
                           toggleGroup(g.key);
                         }}
                       >
-                        {open() ? "▾" : "▸"}
+                        <Icon name={open() ? "chevronDown" : "chevronRight"} size={12} />
                       </span>
-                      <span class="group-icon">{g.icon}</span>
+                      <span class="group-icon"><Icon name={g.icon} /></span>
                       <span class="group-name">{g.name}</span>
                       <span class="muted group-count">{g.timelines.length}</span>
                     </div>
@@ -801,11 +802,11 @@ export function Timeline() {
                         <div class="track-row" style={{ width: width() }}>
                           <div class="row-label prop-label" title={label(tl)}>
                             <span class="prop-icon" style={{ color: timelineColor(tl) }}>
-                              {propIcon(tl)}
+                              <Icon name={propIcon(tl)} size={12} />
                             </span>
                             {propName(tl)}
                             <button class="row-del" title="Delete timeline" onClick={() => void confirmDelete(`all ${tl.keys.length} keys of ${propName(tl)}`, `The whole “${label(tl)}” timeline is removed from this animation.`, () => apply("deleteTimeline", { animation: anim()!.id, ...keyArgs(tl) }))}>
-                              ×
+                              <Icon name="trash" />
                             </button>
                           </div>
                           <div class="track" onPointerDown={trackDown} style={{ "--key-color": timelineColor(tl) }}>

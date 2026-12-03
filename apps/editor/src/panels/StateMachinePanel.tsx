@@ -6,6 +6,7 @@ import { askForm, askText, confirmDelete, uniqueName } from "../dialogs.tsx";
 import { StateSounds } from "./AudioPanel.tsx";
 import { emitterSlots } from "./ParticlesInspector.tsx";
 import { BindingList } from "./Bindings.tsx";
+import { Icon } from "../icons.tsx";
 
 const W = 130;
 const H = 40;
@@ -303,6 +304,7 @@ export function StateMachinePanel() {
           <div class="col-title">
             Inputs
             <button
+              title="New input"
               onClick={async () => {
                 const r = await askForm({
                   title: "New input",
@@ -327,13 +329,13 @@ export function StateMachinePanel() {
                 if (r) apply("addInput", { stateMachine: sm()!.id, name: r.name, type: r.type, ...(r.default.trim() && r.type !== "trigger" ? { default: parseDefault(r.type, r.default) } : {}) });
               }}
             >
-              +
+              <Icon name="add" />
             </button>
           </div>
           <For each={sm()!.inputs} fallback={<div class="muted pad">Inputs are what your app (or listeners) control.</div>}>
             {(i) => (
               <div class="input-row">
-                <span class={`badge ${i.type}`}>{i.type === "trigger" ? "⚡" : i.type === "bool" ? "◐" : i.type === "string" ? "T" : "#"}</span>
+                <span class={`badge ${i.type}`} title={i.type}><Icon name={i.type === "trigger" ? "event" : i.type === "bool" ? "bool" : i.type === "string" ? "string" : "number"} size={11} /></span>
                 <span class="grow input-name" title={running() ? i.name : "Click to rename or change the default"} onClick={() => !running() && editInput(i)}>
                   {i.name}
                   <Show when={i.type !== "trigger" && !running()}>
@@ -341,7 +343,7 @@ export function StateMachinePanel() {
                   </Show>
                   <Show when={i.mutes !== undefined}>
                     <span class="muted" title="While true, this input mutes the bus: set it from your app, a page button, a listener or a script">
-                      {" "}🔇 {i.mutes === null ? "all" : (doc().audio?.buses.find((b) => b.id === i.mutes)?.name ?? "?")}
+                      {" "}<Icon name="muted" size={12} /> {i.mutes === null ? "all" : (doc().audio?.buses.find((b) => b.id === i.mutes)?.name ?? "?")}
                     </span>
                   </Show>
                 </span>
@@ -349,7 +351,7 @@ export function StateMachinePanel() {
                   when={running()}
                   fallback={
                     <button class="row-del" title="Delete input" onClick={() => void confirmDelete(`input “${i.name}”`, "Conditions and listener actions that use it are removed too.", () => apply("deleteInput", { stateMachine: sm()!.id, input: i.id }))}>
-                      ×
+                      <Icon name="trash" />
                     </button>
                   }
                 >
@@ -390,7 +392,7 @@ export function StateMachinePanel() {
           <Show when={running()}>
             <div class="col-title">Event log</div>
             <div class="event-log">
-              <For each={eventLog()}>{(l) => <div>{l}</div>}</For>
+              <For each={eventLog()}>{(l) => <div><Show when={l.icon}>{(n) => <Icon name={n()} size={12} />}</Show> {l.text}</div>}</For>
             </div>
           </Show>
         </div>
@@ -428,13 +430,13 @@ export function StateMachinePanel() {
                 }
               }}
             >
-              + Layer
+              <Icon name="add" /> Layer
             </button>
-            <button onClick={addState}>+ State</button>
+            <button onClick={addState}><Icon name="add" /> State</button>
             <span class="muted">Shift-drag between states (or drag from Any) to add a transition · drag empty space to pan, wheel to zoom</span>
             <span class="spacer" />
             <button class={running() ? "live" : "primary"} onClick={() => setRunning(!running())}>
-              {running() ? "■ Stop" : "▶ Run"}
+              {running() ? <><Icon name="stop" fill /> Stop</> : <><Icon name="play" fill /> Run</>}
             </button>
           </div>
           <div
@@ -537,12 +539,12 @@ export function StateMachinePanel() {
               </g>
             </svg>
             <div class="sm-zoom" onPointerDown={(e) => e.stopPropagation()}>
-              <button title="Zoom out (-)" onClick={() => zoomBy(1 / 1.2)}>−</button>
+              <button title="Zoom out (-)" onClick={() => zoomBy(1 / 1.2)}><Icon name="minus" /></button>
               <button class="sm-zoom-pct" title="Reset to 100%" onClick={() => zoomBy(1 / view().z)}>
                 {Math.round(view().z * 100)}%
               </button>
-              <button title="Zoom in (+)" onClick={() => zoomBy(1.2)}>+</button>
-              <button title="Fit to view (F, or double-click empty space)" onClick={fit}>⛶</button>
+              <button title="Zoom in (+)" onClick={() => zoomBy(1.2)}><Icon name="add" /></button>
+              <button title="Fit to view (F, or double-click empty space)" onClick={fit}><Icon name="fit" /></button>
             </div>
           </div>
         </div>
@@ -611,7 +613,7 @@ function StateProps(p: { state: StateData; layer: LayerData; onDeleted: () => vo
           disabled={!doc().animations.length}
           onClick={() => apply("updateState", { ...args(), blend: [...(p.state.blend ?? []), { animation: doc().animations[0].id, value: (p.state.blend?.length ?? 0) }] })}
         >
-          + Blend entry
+          <Icon name="add" /> Blend entry
         </button>
       </Show>
       <label class="field">
@@ -706,9 +708,9 @@ function StateProps(p: { state: StateData; layer: LayerData; onDeleted: () => vo
       <div class="col-title">Add state</div>
       <div class="btn-row">
         <button onClick={() => apply("addState", { stateMachine: sm().id, layer: p.layer.id, name: `blend${p.layer.states.length + 1}`, type: "blend1d", blendInput: sm().inputs.find((i) => i.type === "number")?.id })} disabled={!sm().inputs.some((i) => i.type === "number")} title="Needs a number input">
-          + Blend 1D
+          <Icon name="add" /> Blend 1D
         </button>
-        <button onClick={() => apply("addState", { stateMachine: sm().id, layer: p.layer.id, name: `exit${p.layer.states.length + 1}`, type: "exit" })}>+ Exit</button>
+        <button onClick={() => apply("addState", { stateMachine: sm().id, layer: p.layer.id, name: `exit${p.layer.states.length + 1}`, type: "exit" })}><Icon name="add" /> Exit</button>
       </div>
     </div>
   );
@@ -777,8 +779,8 @@ function TransitionProps(p: { t: TransitionData; layer: LayerData; onDeleted: ()
                   <input class="tiny" type="number" step="0.1" value={Number(c.value)} onChange={(e) => update({ value: Number(e.currentTarget.value) })} />
                 </Match>
               </Switch>
-              <button class="row-del" onClick={() => setConds(p.t.conditions.filter((_, j) => j !== i()))}>
-                ×
+              <button class="row-del" title="Remove condition" onClick={() => setConds(p.t.conditions.filter((_, j) => j !== i()))}>
+                <Icon name="close" />
               </button>
             </div>
           );
@@ -791,7 +793,7 @@ function TransitionProps(p: { t: TransitionData; layer: LayerData; onDeleted: ()
           setConds([...p.t.conditions, { input: first.id, op: "==", value: emptyValue(first.type) }]);
         }}
       >
-        + Condition
+        <Icon name="add" /> Condition
       </button>
       <button
         class="danger"
@@ -872,12 +874,12 @@ function ListenerList() {
             <Show when={warnings().get(l.name)}>
               {(w) => (
                 <span class="warn-badge" title={w().join("\n")} aria-label={`Warning: ${w().join(" ")}`}>
-                  ⚠
+                  <Icon name="warning" size={13} />
                 </span>
               )}
             </Show>
             <button class="row-del" title="Delete listener" onClick={() => void confirmDelete(`this ${l.event} listener`, null, () => apply("deleteListener", { stateMachine: sm().id, listener: l.id }))}>
-              ×
+              <Icon name="trash" />
             </button>
           </div>
         )}
@@ -931,7 +933,7 @@ function ListenerList() {
             </Match>
           </Switch>
         </select>
-        <button onClick={add}>+ Listener</button>
+        <button onClick={add}><Icon name="add" /> Listener</button>
       </div>
     </>
   );

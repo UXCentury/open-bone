@@ -156,7 +156,7 @@ export async function importAudio(files: FileList | File[]) {
   }
   if (last) {
     setSelection({ kind: "sound", id: last });
-    toast("Audio imported. Add it to an animation (Timeline ♪) or a state (State Machine panel).");
+    toast("Audio imported. Add it to an animation (Timeline: Sound) or a state (State Machine panel).");
   }
 }
 

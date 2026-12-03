@@ -2,6 +2,7 @@ import { type Issue, findProblems } from "@openbone/core";
 import { For, Show, createMemo, createRoot, createSignal } from "solid-js";
 import { showPanel } from "../layout.ts";
 import { doc, setAnimationId, setMode, setSelection, store, toast } from "../state.ts";
+import { Icon, type IconName } from "../icons.tsx";
 
 type Problem = Issue & { hint?: boolean };
 
@@ -10,7 +11,7 @@ const all = createRoot(() => createMemo<Problem[]>(() => findProblems(doc())));
 /** Error count for the tab badge. */
 export const problemErrors = () => all().filter((p) => p.level === "error").length;
 
-const ICON = { error: "⛔", warning: "⚠", hint: "💡" } as const;
+const ICON = { error: "error", warning: "warning", hint: "hint" } as const satisfies Record<string, IconName>;
 const levelOf = (p: Problem) => (p.hint ? "hint" : p.level);
 
 /** Select what a problem is about, and show where it is edited. */
@@ -72,7 +73,7 @@ export function ProblemsPanel() {
         <For each={["all", "error", "warning", "hint"] as const}>
           {(f) => (
             <button classList={{ active: filter() === f }} onClick={() => setFilter(f)}>
-              {f === "all" ? `All ${all().length}` : `${ICON[f]} ${count(f)}`}
+              {f === "all" ? `All ${all().length}` : <><Icon name={ICON[f]} label={f} /> {count(f)}</>}
             </button>
           )}
         </For>
@@ -92,7 +93,7 @@ export function ProblemsPanel() {
                 title={p.ref ? "Click to select it" : undefined}
                 onClick={() => reveal(p)}
               >
-                <span class="problem-icon" aria-label={levelOf(p)}>{ICON[levelOf(p)]}</span>
+                <span class="problem-icon"><Icon name={ICON[levelOf(p)]} label={levelOf(p)} /></span>
                 <span class="problem-where">{p.path}</span>
                 <span class="problem-msg">{p.message}</span>
                 <Show when={p.fix}>

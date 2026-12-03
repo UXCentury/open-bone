@@ -177,7 +177,7 @@ export const SHOTS: Shot[] = [
   // ── First rig ─────────────────────────────────────────────────────────────────────────────────────────────────
   {
     name: "rig-add-menu",
-    about: "The + Add menu: images and PSDs, frame sequences, shapes and sounds",
+    about: "The Add menu: images and PSDs, frame sequences, shapes and sounds",
     example: "walker",
     steps: async (ed) => {
       await ed.select("bone", "torso");
@@ -273,7 +273,7 @@ export const SHOTS: Shot[] = [
   },
   {
     name: "anim-markers",
-    about: "Timeline markers on the walk cycle and the Keys ▾ menu",
+    about: "Timeline markers on the walk cycle and the Keys menu",
     example: "walker",
     steps: async (ed) => {
       await animate(ed, "walk", 0.5);

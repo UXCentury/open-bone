@@ -2,6 +2,7 @@ import { type FolderKind, type FolderNode, folderTree, inFolder, normalizeFolder
 import { For, type JSX, Show, createMemo, createSignal } from "solid-js";
 import { askConfirm, askForm, askText, count } from "../dialogs.tsx";
 import { apply, store } from "../state.ts";
+import { Icon } from "../icons.tsx";
 
 /**
  * Folders in the tree and the left-panel lists (Spine-style). An item's folder lives in the document (`folder`);
@@ -243,13 +244,13 @@ export function Foldered<T extends { id: string; folder?: string }>(p: FolderedP
           onDblClick={() => void renameFolder(p.kind, scope(), fp.path, p.items())}
           {...dropTarget(p.kind, scope(), () => fp.path)}
         >
-          <span class="twisty">{node()?.folders.length || node()?.items.length ? (isOpen(fp.path) ? "▾" : "▸") : ""}</span>
-          <span class="icon folder-icon">{isOpen(fp.path) ? "📂" : "📁"}</span> <span class="tname">{node()?.name}</span>
+          <span class="twisty">{node()?.folders.length || node()?.items.length ? <Icon name={isOpen(fp.path) ? "chevronDown" : "chevronRight"} size={12} /> : ""}</span>
+          <span class="icon folder-icon"><Icon name={isOpen(fp.path) ? "folderOpen" : "folder"} /></span> <span class="tname">{node()?.name}</span>
           <span class="muted small"> {total() || "empty"}</span>
           <span class="row-actions">
-            <button class="row-btn" title="New folder inside" onClick={(e) => { e.stopPropagation(); void newFolder(p.kind, scope(), fp.path); }}>+</button>
-            <button class="row-btn" title="Rename folder" onClick={(e) => { e.stopPropagation(); void renameFolder(p.kind, scope(), fp.path, p.items()); }}>✎</button>
-            <button class="row-btn" title="Delete folder (its items move up a level)" onClick={(e) => { e.stopPropagation(); void deleteFolder(p.kind, scope(), fp.path, p.items()); }}>×</button>
+            <button class="row-btn" title="New folder inside" onClick={(e) => { e.stopPropagation(); void newFolder(p.kind, scope(), fp.path); }}><Icon name="add" /></button>
+            <button class="row-btn" title="Rename folder" onClick={(e) => { e.stopPropagation(); void renameFolder(p.kind, scope(), fp.path, p.items()); }}><Icon name="rename" /></button>
+            <button class="row-btn" title="Delete folder (its items move up a level)" onClick={(e) => { e.stopPropagation(); void deleteFolder(p.kind, scope(), fp.path, p.items()); }}><Icon name="trash" /></button>
           </span>
         </div>
         <Show when={isOpen(fp.path)}>

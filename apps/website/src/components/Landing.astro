@@ -6,17 +6,24 @@ import { Code, TabItem, Tabs } from "@astrojs/starlight/components";
 import LivePlayer from "./LivePlayer.astro";
 import Shot from "./Shot.astro";
 import { url } from "../lib/examples";
+// Feature icons: Lucide (ISC), inlined at build time so the page needs no icon font or extra request.
+import boneIcon from "lucide-static/icons/bone.svg?raw";
+import botIcon from "lucide-static/icons/bot.svg?raw";
+import globeIcon from "lucide-static/icons/globe.svg?raw";
+import packageIcon from "lucide-static/icons/package.svg?raw";
+import soundIcon from "lucide-static/icons/volume-2.svg?raw";
+import workflowIcon from "lucide-static/icons/workflow.svg?raw";
 
 const version = (JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "../../package.json"), "utf8")) as { version: string }).version;
 const GH = "https://github.com/UXCentury/open-bone";
 
 const features = [
-  { icon: "🦴", title: "Rig like Spine", text: "Bones, weighted meshes with free-form deformation, IK, transform, path and physics constraints, skins, clipping, two-colour tint and texture atlases.", href: "guides/first-rig/" },
-  { icon: "🕹️", title: "Interactive like Rive", text: "State machines with inputs, pointer listeners, live text, input bindings and sandboxed scripts.", href: "guides/state-machines/" },
-  { icon: "🔊", title: "Sound built in", text: "Sounds on the timeline, events and states, a mixer with buses and mute buttons, lip sync from a voice recording, and video exports with the sound mixed in.", href: "guides/audio-lip-sync/" },
-  { icon: "🌍", title: "Play it anywhere", text: "WebGL, Canvas, PixiJS, Phaser, Three.js and CanvasKit, plus native runtimes for C/C++, C#, Java, Swift, Flutter and Haxe, all held to one conformance suite.", href: "engines/web/" },
-  { icon: "🤖", title: "Let an agent do it", text: "Every edit is an MCP tool, and the editor shows an agent's work live as it happens.", href: "guides/mcp-agent/" },
-  { icon: "📦", title: "Export everything", text: "JSON, binary, atlases, PNG and JPEG frames, GIF, APNG, PSD, sprite sheets, AVI, MOV, MP4 and WebM with sound, and a self-contained web page.", href: "guides/exporting/" },
+  { icon: boneIcon, title: "Rig like Spine", text: "Bones, weighted meshes with free-form deformation, IK, transform, path and physics constraints, skins, clipping, two-colour tint and texture atlases.", href: "guides/first-rig/" },
+  { icon: workflowIcon, title: "Interactive like Rive", text: "State machines with inputs, pointer listeners, live text, input bindings and sandboxed scripts.", href: "guides/state-machines/" },
+  { icon: soundIcon, title: "Sound built in", text: "Sounds on the timeline, events and states, a mixer with buses and mute buttons, lip sync from a voice recording, and video exports with the sound mixed in.", href: "guides/audio-lip-sync/" },
+  { icon: globeIcon, title: "Play it anywhere", text: "WebGL, Canvas, PixiJS, Phaser, Three.js and CanvasKit, plus native runtimes for C/C++, C#, Java, Swift, Flutter and Haxe, all held to one conformance suite.", href: "engines/web/" },
+  { icon: botIcon, title: "Let an agent do it", text: "Every edit is an MCP tool, and the editor shows an agent's work live as it happens.", href: "guides/mcp-agent/" },
+  { icon: packageIcon, title: "Export everything", text: "JSON, binary, atlases, PNG and JPEG frames, GIF, APNG, PSD, sprite sheets, AVI, MOV, MP4 and WebM with sound, and a self-contained web page.", href: "guides/exporting/" },
 ];
 
 const engines = ["WebGL", "Canvas 2D", "PixiJS", "Phaser", "Three.js", "CanvasKit", "Unity", "Godot", "Unreal", "MonoGame", "libGDX", "Android", "SwiftUI", "Flutter", "Cocos2d-x", "SDL2", "SFML", "OpenGL", "Haxe"];
@@ -63,7 +70,7 @@ const mcpJson = `{ "mcpServers": { "openbone": { "command": "npx", "args": ["-y"
     {
       features.map((f) => (
         <a class="card" href={url(f.href)}>
-          <span class="card-icon" aria-hidden="true">{f.icon}</span>
+          <span class="card-icon" aria-hidden="true" set:html={f.icon} />
           <h3>{f.title}</h3>
           <p>{f.text}</p>
         </a>
@@ -96,7 +103,7 @@ const mcpJson = `{ "mcpServers": { "openbone": { "command": "npx", "args": ["-y"
     <div>
       <h2>Let an agent animate</h2>
       <p>
-        The MCP server exposes every editing operation as a tool, plus rendered frames and state-machine runs so the agent can check its own work. Click <strong>⚡ Connect MCP</strong> in the editor and watch the edits arrive live.
+        The MCP server exposes every editing operation as a tool, plus rendered frames and state-machine runs so the agent can check its own work. Click <strong>Connect MCP</strong> in the editor and watch the edits arrive live.
       </p>
       <Code code={mcpJson} lang="json" title="MCP client config" />
       <p class="quote">“Create a project at ~/anim/robot.obone: a robot with IK arms, an idle and a wave animation, and a state machine that waves when clicked.”</p>
@@ -325,7 +332,13 @@ const mcpJson = `{ "mcpServers": { "openbone": { "command": "npx", "args": ["-y"
     border-color: var(--sl-color-accent);
   }
   .card-icon {
-    font-size: 1.6rem;
+    display: inline-flex;
+    color: var(--sl-color-accent-high);
+  }
+  .card-icon :global(svg) {
+    width: 1.75rem;
+    height: 1.75rem;
+    stroke-width: 1.75;
   }
   .card h3 {
     margin-top: 0.6rem;

@@ -2,6 +2,7 @@ import { BINDING_PROPERTIES, type BindingTarget, type InputBinding, type OpenBon
 import { For, Show } from "solid-js";
 import { askForm } from "../dialogs.tsx";
 import { apply, doc, toast } from "../state.ts";
+import { Icon } from "../icons.tsx";
 
 /** Everything an input binding can drive: bones, slots and constraints. */
 function bindables(d: OpenBoneDocument): { target: BindingTarget; id: string; label: string }[] {
@@ -117,7 +118,7 @@ function BindingRow(p: { sm: StateMachineData; b: InputBinding; showObject: bool
         </select>
         <span class="grow" />
         <button class="row-del" title="Delete binding" onClick={() => apply("deleteBinding", { stateMachine: p.sm.id, binding: p.b.id })}>
-          ×
+          <Icon name="trash" />
         </button>
       </div>
       <div class="input-row binding-ranges">
@@ -150,7 +151,7 @@ export function BindingList(p: { sm?: StateMachineData; target?: BindingTarget; 
       <For each={rows()} fallback={<div class="muted pad">{p.object ? "No input drives this yet." : "Bindings drive bones, slots or constraints from number inputs."}</div>}>
         {(r) => <BindingRow sm={r.sm} b={r.b} showObject={!p.object} />}
       </For>
-      <button onClick={() => newBinding({ sm: p.sm, target: p.target, object: p.object })}>+ Binding</button>
+      <button onClick={() => newBinding({ sm: p.sm, target: p.target, object: p.object })}><Icon name="add" /> Binding</button>
     </>
   );
 }

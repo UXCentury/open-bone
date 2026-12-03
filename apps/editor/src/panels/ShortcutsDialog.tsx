@@ -2,6 +2,7 @@ import { For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-j
 import { askConfirm } from "../dialogs.tsx";
 import { type Conflict, type Platform, type ShortcutDef, comboFromEvent, formatCombo, isDesktop, platform, shortcuts, shortcutsRev } from "../shortcuts/index.ts";
 import { setShortcutsOpen } from "../shortcuts/actions.ts";
+import { Icon } from "../icons.tsx";
 
 const SCOPE_NOTE: Record<ShortcutDef["scope"], string> = { global: "", editor: "", play: "in Play mode" };
 
@@ -146,7 +147,7 @@ export function ShortcutsDialog() {
           </span>
           <span class="spacer" />
           <button class="icon-btn" title="Close (Esc)" onClick={close}>
-            ✕
+            <Icon name="close" />
           </button>
         </header>
         <div class="sc-search">
@@ -157,7 +158,7 @@ export function ShortcutsDialog() {
             <For each={conflicts()}>
               {(c) => (
                 <div>
-                  ⚠ <b>{fmt(c.key)}</b> is bound to both “{labelOf(c.a)}” and “{labelOf(c.b)}”. Only the first will run.
+                  <Icon name="warning" size={12} /> <b>{fmt(c.key)}</b> is bound to both “{labelOf(c.a)}” and “{labelOf(c.b)}”. Only the first will run.
                 </div>
               )}
             </For>
@@ -187,21 +188,21 @@ export function ShortcutsDialog() {
                               <span class="kbd-chip">
                                 <kbd>{fmt(k)}</kbd>
                                 <button class="chip-x" title={`Remove ${fmt(k)}`} aria-label={`Remove ${fmt(k)} from ${d.label}`} onClick={() => shortcuts.removeKey(d.id, k)}>
-                                  ×
+                                  <Icon name="close" />
                                 </button>
                               </span>
                             )}
                           </For>
                           <Show when={capturing() === d.id} fallback={
                             <button class="sc-add" title="Add a key" onClick={() => { setPending(null); setCapturing(d.id); }}>
-                              +
+                              <Icon name="add" />
                             </button>
                           }>
                             <span class="sc-capture" aria-live="polite">Press keys… (Esc cancels)</span>
                           </Show>
                           <Show when={(shortcutsRev(), shortcuts.isCustomized(d.id))}>
                             <button class="sc-reset" title="Reset to default" onClick={() => shortcuts.reset(d.id)}>
-                              ↺
+                              <Icon name="reset" />
                             </button>
                           </Show>
                         </Show>

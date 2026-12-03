@@ -32,6 +32,10 @@ import { resolveImageUrl } from "../images.ts";
 import { StatsSection } from "./Stats.tsx";
 import { PosesSection } from "./PosesSection.tsx";
 import { Foldered, allFolderPaths, draggableItem, newFolder, setAllFolders } from "./Folders.tsx";
+import { CONSTRAINT_ICON, Icon, type IconName } from "../icons.tsx";
+
+/** Attachment type → tree icon (regions show the image icon). */
+const ATTACHMENT_ICONS: Record<string, IconName> = { mesh: "mesh", linkedmesh: "mesh", boundingBox: "clip", clipping: "clipping", path: "path", point: "point", sequence: "sequence", particles: "particles", shape: "shape", text: "string" };
 
 // ---- skeleton tree: guide lines and collapsible nodes (bones and slots), like Spine's tree ----
 const [collapsedNodes, setCollapsedNodes] = createSignal<Set<string>>(new Set());
@@ -147,7 +151,7 @@ function Twisty(p: { id: string; has: boolean; subtree?: () => string[] }) {
         setNodes(e.altKey && p.subtree ? p.subtree() : [p.id], collapse);
       }}
     >
-      {p.has ? (isOpen(p.id) ? "▾" : "▸") : ""}
+      {p.has ? <Icon name={isOpen(p.id) ? "chevronDown" : "chevronRight"} size={12} /> : ""}
     </span>
   );
 }
@@ -155,10 +159,6 @@ function Twisty(p: { id: string; has: boolean; subtree?: () => string[] }) {
 /** Eye button: shown → dimmed → hidden in the viewport (editor only). Alt-click goes the other way. */
 function EyeBtn(p: { id: string; name: string }) {
   const v = () => visOf(p.id);
-  const path = () =>
-    v() === "hidden"
-      ? "M2 8c1.6-2.6 3.6-4 6-4s4.4 1.4 6 4c-1.6 2.6-3.6 4-6 4s-4.4-1.4-6-4zM3 13L13 3"
-      : "M2 8c1.6-2.6 3.6-4 6-4s4.4 1.4 6 4c-1.6 2.6-3.6 4-6 4s-4.4-1.4-6-4zM8 6.2a1.8 1.8 0 1 0 0.01 0z";
   return (
     <button
       class="eye-btn"
@@ -169,9 +169,7 @@ function EyeBtn(p: { id: string; name: string }) {
         cycleVis(p.id, e.altKey);
       }}
     >
-      <svg viewBox="0 0 16 16" width="14" height="14" style={{ opacity: v() === "dim" ? 0.5 : 1 }}>
-        <path d={path()} fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
+      <Icon name={v() === "hidden" ? "eyeOff" : "eye"} style={{ opacity: v() === "dim" ? 0.5 : 1 }} />
     </button>
   );
 }
@@ -195,10 +193,7 @@ function LockBtn(p: { id: string; name: string; inherited: () => boolean }) {
         toggleLock(p.id);
       }}
     >
-      <svg viewBox="0 0 16 16" width="13" height="13">
-        <rect x="3.5" y="7" width="9" height="6.5" rx="1.2" fill={on() ? "currentColor" : "none"} stroke="currentColor" stroke-width="1.4" />
-        <path d={on() || p.inherited() ? "M5.5 7V5a2.5 2.5 0 0 1 5 0v2" : "M5.5 7V5a2.5 2.5 0 0 1 5 0"} fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
-      </svg>
+      <Icon name={on() || p.inherited() ? "lock" : "unlock"} size={13} />
     </button>
   );
 }
@@ -232,7 +227,7 @@ function BoneNode(p: { bone: BoneData }) {
     <div class="tnode">
       <div class="tree-row" ref={(el) => scrollWhenSelected(el, boneSelected)} classList={{ selected: boneSelected(), "vis-off": visOf(p.bone.id) !== "shown", "agent-flash": agentFlash(p.bone.id) }} onClick={(e) => pick("bone", p.bone.id, e)}>
         <Twisty id={p.bone.id} has={has()} subtree={() => subtreeIds(p.bone.id)} />
-        <span class="icon bone-icon">🦴</span> <Name text={p.bone.name} />
+        <span class="icon bone-icon"><Icon name="bone" /></span> <Name text={p.bone.name} />
         <LockBtn id={p.bone.id} name={p.bone.name} inherited={() => boneLocked(p.bone.id)} />
         <EyeBtn id={p.bone.id} name={p.bone.name} />
       </div>
@@ -265,7 +260,7 @@ function SlotNode(p: { s: SlotData }) {
         onClick={(e) => pick("slot", s.id, e)}
       >
         <Twisty id={s.id} has={atts().length + sounds().length > 0} />
-        <span class="icon">▣</span> <Name text={s.name} />
+        <span class="icon"><Icon name="slot" /></span> <Name text={s.name} />
         <span class="muted"> {s.attachment ? `· ${s.attachment}` : "· hidden"}</span>
         <LockBtn id={s.id} name={s.name} inherited={() => slotLocked(s.id)} />
         <EyeBtn id={s.id} name={s.name} />
@@ -281,7 +276,7 @@ function SlotNode(p: { s: SlotData }) {
       title="Played by this slot's listeners: click to edit the sound"
       onClick={() => setSelection({ kind: "sound", id: snd.id })}
     >
-      <span class="icon">♪</span> {snd.name}
+      <span class="icon"><Icon name="sound" /></span> {snd.name}
       <span class="muted"> · sound</span>
     </div>
               </div>
@@ -301,7 +296,7 @@ function SlotNode(p: { s: SlotData }) {
       title={a.skin.id === doc().skeleton.skins[0].id ? "In the default skin" : `In skin “${a.skin.name}”${a.overrides ? " (overrides the default skin)" : ""}`}
       onClick={() => setSelection({ kind: "slot", id: s.id, attachment: a.name })}
     >
-      <span class="icon">{({ boundingBox: "⬚", clipping: "✂", sequence: "🎞", particles: "✺" } as Record<string, string>)[a.attachment.type] ?? "◇"}</span> <Name text={a.name} />
+      <span class="icon"><Icon name={ATTACHMENT_ICONS[a.attachment.type] ?? "image"} /></span> <Name text={a.name} />
       <Thumb image={(a.attachment as { image?: string; frames?: { image: string }[] }).image ?? (a.attachment as { frames?: (string | { image: string })[] }).frames?.map((f) => (typeof f === "string" ? f : f.image))[0]} />
       <Show when={a.skin.id !== doc().skeleton.skins[0].id}>
         <span class="skin-badge">{a.skin.name}</span>
@@ -390,8 +385,8 @@ function SkinsSection() {
       title="Skins"
       actions={
         <>
-          <button title="New folder for skins" onClick={() => void newFolder("skin")}>🗀</button>
-          <button title="New empty skin" onClick={() => newSkin()}>+</button>
+          <button title="New folder for skins" onClick={() => void newFolder("skin")}><Icon name="folderPlus" /></button>
+          <button title="New empty skin" onClick={() => newSkin()}><Icon name="add" /></button>
         </>
       }
     >
@@ -409,13 +404,13 @@ function SkinsSection() {
               onClick={() => setActiveSkinId(i() === 0 ? null : k.id)}
               onDblClick={() => i() > 0 && rename(k.id, name())}
             >
-              <span class="icon">{(i() === 0 ? !activeSkin() : activeSkinId() === k.id) ? "●" : "○"}</span> {name()}
+              <span class="icon"><Icon name={(i() === 0 ? !activeSkin() : activeSkinId() === k.id) ? "circleDot" : "circle"} /></span> {name()}
               <span class="muted" title="Attachments in this skin"> {count()}</span>
               <span class="row-actions">
-                <button class="row-btn" title="Duplicate" onClick={(e) => { e.stopPropagation(); newSkin(k); }}>⧉</button>
+                <button class="row-btn" title="Duplicate" onClick={(e) => { e.stopPropagation(); newSkin(k); }}><Icon name="copy" /></button>
                 <Show when={i() > 0}>
-                  <button class="row-btn" title="Rename" onClick={(e) => { e.stopPropagation(); rename(k.id, name()); }}>✎</button>
-                  <button class="row-btn" title="Delete" onClick={(e) => { e.stopPropagation(); void askConfirm({ title: `Delete skin “${name()}”?`, message: "Its attachments are removed too. You can undo this.", confirmLabel: "Delete", danger: true }).then((ok) => ok && apply("deleteSkin", { skin: k.id })); }}>×</button>
+                  <button class="row-btn" title="Rename" onClick={(e) => { e.stopPropagation(); rename(k.id, name()); }}><Icon name="rename" /></button>
+                  <button class="row-btn" title="Delete" onClick={(e) => { e.stopPropagation(); void askConfirm({ title: `Delete skin “${name()}”?`, message: "Its attachments are removed too. You can undo this.", confirmLabel: "Delete", danger: true }).then((ok) => ok && apply("deleteSkin", { skin: k.id })); }}><Icon name="trash" /></button>
                 </Show>
               </span>
             </div>
@@ -432,7 +427,6 @@ function SkinsSection() {
 }
 
 type ConstraintKind = "ik" | "transform" | "path" | "physics" | "slider";
-const CONSTRAINT_ICONS: Record<ConstraintKind, string> = { ik: "⤳", transform: "⇉", path: "〰", physics: "≋", slider: "⇆" };
 const constraintItems = () => {
   const sk = doc().skeleton;
   return [...sk.ik, ...sk.transform, ...sk.path, ...sk.physics, ...(sk.sliders ?? [])] as { id: string; name: string; folder?: string }[];
@@ -450,7 +444,7 @@ function ConstraintRow(p: { c: { id: string; name: string } }) {
   const slider = () => doc().skeleton.sliders?.find((x) => x.id === p.c.id);
   return (
     <div class="tree-row" classList={{ selected: selection()?.kind === kind() && selection()!.id === p.c.id }} onClick={() => setSelection({ kind: kind(), id: p.c.id })}>
-      <span class="icon">{CONSTRAINT_ICONS[kind()]}</span> {(doc(), p.c.name)}
+      <span class="icon"><Icon name={CONSTRAINT_ICON[kind()]} /></span> {(doc(), p.c.name)}
       <Show when={slider()}>
         <span class="muted"> · {doc().animations.find((a) => a.id === slider()!.animation)?.name ?? "?"}</span>
       </Show>
@@ -474,17 +468,17 @@ function EventsSection() {
       title="Events"
       actions={
         <>
-          <button title="New folder for events" onClick={() => void newFolder("event")}>🗀</button>
-          <button title="New event" onClick={newEvent}>+</button>
+          <button title="New folder for events" onClick={() => void newFolder("event")}><Icon name="folderPlus" /></button>
+          <button title="New event" onClick={newEvent}><Icon name="add" /></button>
         </>
       }
     >
       <Foldered kind="event" items={() => doc().events} fallback={<div class="muted pad">No events yet</div>}>
         {(e) => (
           <div class="tree-row" title={`int ${e.int} · float ${e.float}${e.string ? ` · “${e.string}”` : ""}${e.audio ? " · plays a sound" : ""}`}>
-            <span class="icon">⚡</span> {(doc(), e.name)}
+            <span class="icon"><Icon name="event" /></span> {(doc(), e.name)}
             <Show when={e.audio}>
-              <span class="muted"> ♪</span>
+              <span class="muted" title="Plays a sound"> <Icon name="sound" size={12} /></span>
             </Show>
           </div>
         )}
@@ -534,13 +528,13 @@ export function Hierarchy() {
         actions={
           <>
           <button classList={{ active: isIsolated() }} title={isIsolated() ? "Show all again (Shift+H)" : "Show only the selected parts and bones (Shift+H)"} onClick={toggleIsolateSelection}>
-            ◎
+            <Icon name="isolate" />
           </button>
           <button title="Expand every bone, slot and folder" onClick={() => { setCollapsedNodes(new Set<string>()); setAllFolders("slot", false); }}>
-            ⊞
+            <Icon name="expandAll" />
           </button>
           <button title="Collapse every bone, slot and folder" onClick={() => { setNodes(allParentIds(), true); setAllFolders("slot", true, doc().skeleton.bones.flatMap((b) => allFolderPaths(doc().skeleton.slots.filter((x) => x.bone === b.id), "slot", b.id))); }}>
-            ⊟
+            <Icon name="collapseAll" />
           </button>
           <button
             title="New slot folder under the selected bone (drag slots onto it)"
@@ -550,7 +544,7 @@ export function Hierarchy() {
               void newFolder("slot", b, undefined, `New slot folder in “${doc().skeleton.bones.find((x) => x.id === b)?.name ?? "bone"}”`);
             }}
           >
-            🗀
+            <Icon name="folderPlus" />
           </button>
           <button
             title="Add child bone to selection"
@@ -559,7 +553,7 @@ export function Hierarchy() {
               if (r) setSelection({ kind: "bone", id: r.id });
             }}
           >
-            +
+            <Icon name="add" />
           </button>
           </>
         }
@@ -589,7 +583,7 @@ export function Hierarchy() {
         </div>
       </Section>
       <Show when={doc().skeleton.ik.length + doc().skeleton.transform.length + doc().skeleton.path.length + doc().skeleton.physics.length + (doc().skeleton.sliders?.length ?? 0) > 0}>
-        <Section title="Constraints" actions={<button title="New folder for constraints" onClick={() => void newFolder("constraint")}>🗀</button>}>
+        <Section title="Constraints" actions={<button title="New folder for constraints" onClick={() => void newFolder("constraint")}><Icon name="folderPlus" /></button>}>
           <Foldered kind="constraint" items={constraintItems}>
             {(c) => <ConstraintRow c={c} />}
           </Foldered>
@@ -600,7 +594,7 @@ export function Hierarchy() {
         <For each={doc().images} fallback={<div class="muted pad">Drop PNGs on the viewport or use + Image</div>}>
           {(img) => (
             <div class="tree-row" classList={{ selected: selection()?.kind === "image" && selection()!.id === img.id }} onClick={() => setSelection({ kind: "image", id: img.id })}>
-              <span class="icon">🖼</span> {img.name} <span class="muted">{img.width}×{img.height}</span>
+              <span class="icon"><Icon name="image" /></span> {img.name} <span class="muted">{img.width}×{img.height}</span>
             </div>
           )}
         </For>
@@ -611,8 +605,8 @@ export function Hierarchy() {
         title="Animations"
         actions={
           <>
-            <button title="New folder for animations" onClick={() => void newFolder("animation")}>🗀</button>
-            <button title="New animation" onClick={newAnimation}>+</button>
+            <button title="New folder for animations" onClick={() => void newFolder("animation")}><Icon name="folderPlus" /></button>
+            <button title="New animation" onClick={newAnimation}><Icon name="add" /></button>
           </>
         }
       >
@@ -637,11 +631,11 @@ export function Hierarchy() {
                 if (name && name !== a.name) apply("updateAnimation", { animation: a.id, name });
               }}
             >
-              <span class="icon" style={a.color ? { color: a.color } : {}}>▶</span> <span classList={{ muted: a.export === false }}>{a.name}</span>
+              <span class="icon" style={a.color ? { color: a.color } : {}}><Icon name="animation" /></span> <span classList={{ muted: a.export === false }}>{a.name}</span>
               <Show when={a.export === false}>
                 <span class="skin-badge" title="Not exported unless picked in the export dialog">no export</span>
               </Show>
-              <button class="row-del" title="Delete" onClick={(e) => { e.stopPropagation(); void askConfirm({ title: `Delete animation "${a.name}"?`, message: "Its keys are removed and state machine states that play it are left empty. You can undo this.", confirmLabel: "Delete", danger: true }).then((ok) => ok && apply("deleteAnimation", { animation: a.id })); }}>×</button>
+              <button class="row-del" title="Delete" onClick={(e) => { e.stopPropagation(); void askConfirm({ title: `Delete animation "${a.name}"?`, message: "Its keys are removed and state machine states that play it are left empty. You can undo this.", confirmLabel: "Delete", danger: true }).then((ok) => ok && apply("deleteAnimation", { animation: a.id })); }}><Icon name="trash" /></button>
             </div>
           )}
         </Foldered>
@@ -652,8 +646,8 @@ export function Hierarchy() {
         title="State machines"
         actions={
           <>
-            <button title="New folder for state machines" onClick={() => void newFolder("stateMachine")}>🗀</button>
-            <button title="New state machine" onClick={newSM}>+</button>
+            <button title="New folder for state machines" onClick={() => void newFolder("stateMachine")}><Icon name="folderPlus" /></button>
+            <button title="New state machine" onClick={newSM}><Icon name="add" /></button>
           </>
         }
       >
@@ -667,8 +661,8 @@ export function Hierarchy() {
                 showPanel("statemachine");
               }}
             >
-              <span class="icon">◈</span> {s.name}
-              <button class="row-del" title="Delete" onClick={(e) => { e.stopPropagation(); void askConfirm({ title: `Delete state machine "${s.name}"?`, message: "Its inputs, states, transitions and listeners are removed. You can undo this.", confirmLabel: "Delete", danger: true }).then((ok) => ok && apply("deleteStateMachine", { stateMachine: s.id })); }}>×</button>
+              <span class="icon"><Icon name="stateMachine" /></span> {s.name}
+              <button class="row-del" title="Delete" onClick={(e) => { e.stopPropagation(); void askConfirm({ title: `Delete state machine "${s.name}"?`, message: "Its inputs, states, transitions and listeners are removed. You can undo this.", confirmLabel: "Delete", danger: true }).then((ok) => ok && apply("deleteStateMachine", { stateMachine: s.id })); }}><Icon name="trash" /></button>
             </div>
           )}
         </Foldered>

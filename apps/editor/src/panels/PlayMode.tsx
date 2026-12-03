@@ -26,15 +26,21 @@ import { tip } from "../shortcuts/index.ts";
 import { baseUrl, doc, store } from "../state.ts";
 import { audio, resolveAudioUrl } from "../audio.ts";
 import { resolveFontUrl } from "../fonts.ts";
+import { Icon, type IconName } from "../icons.tsx";
 
 type Value = boolean | number | string;
 /** A number for the inputs panel and the log: at most 4 decimals, never in exponent form (4.5e-13 shows as 0). */
 const shortNumber = (v: number) => String(Math.round(v * 1e4) / 1e4 || 0);
 
+/** Icon per log line kind; state changes read "→ [layer] from → to" and need none. */
+const LOG_ICON: Record<LogLine["kind"], IconName | undefined> = { state: undefined, event: "event", input: "mixer", log: "script", error: "error" };
+
 interface LogLine {
   id: number;
   kind: "state" | "event" | "input" | "log" | "error";
   text: string;
+  /** Drawn before the text (the kind's icon when left out). */
+  icon?: IconName;
   /** For input lines: which input, so a run of changes to it (a script easing it every frame) updates one line. */
   input?: string;
 }
@@ -66,15 +72,15 @@ export function PlayStage() {
   const toggleBus = (id: string | null, name: string) => {
     const m = player?.setBusMuted(id, "toggle");
     if (m === null || m === undefined) return;
-    push("input", `${m ? "🔇" : "🔊"} ${name} ${m ? "muted" : "unmuted"}`);
+    push("input", `${name} ${m ? "muted" : "unmuted"}`, undefined, m ? "muted" : "speaker");
     readBuses();
   };
   let logId = 0;
-  const push = (kind: LogLine["kind"], text: string, input?: string) =>
+  const push = (kind: LogLine["kind"], text: string, input?: string, icon?: IconName) =>
     setLog((l) => {
       // The newest line is a change to the same input: update it in place instead of adding a line per frame.
       if (input && l[0]?.input === input) return [{ ...l[0], text }, ...l.slice(1)];
-      return [{ id: ++logId, kind, text, ...(input ? { input } : {}) }, ...l].slice(0, 200);
+      return [{ id: ++logId, kind, text, ...(input ? { input } : {}), ...(icon ? { icon } : {}) }, ...l].slice(0, 200);
     });
 
   const sm = () => {
@@ -139,7 +145,7 @@ export function PlayStage() {
       resolveFontUrl: (src) => resolveFontUrl({ src }),
       // Started right after the Play click: still a user activation, so the shared context can start now.
       ...(audio.activate() ? { audioContext: audio.activate()! } : {}),
-      onEvent: (e) => push("event", `⚡ ${e.name}${e.string ? ` "${e.string}"` : ""}${e.int ? ` int ${e.int}` : ""}${e.float ? ` float ${e.float}` : ""}`),
+      onEvent: (e) => push("event", `${e.name}${e.string ? ` "${e.string}"` : ""}${e.int ? ` int ${e.int}` : ""}${e.float ? ` float ${e.float}` : ""}`),
       onStateChange: (e) => {
         push("state", `→ [${e.layer}] ${e.from ?? "∅"} → ${e.to}`);
         setStates((x) => ({ ...x, [e.layer]: e.to }));
@@ -161,18 +167,18 @@ export function PlayStage() {
               setFlash(def.id);
               setTimeout(() => flash() === def.id && setFlash(null), 250);
             }
-            push("input", `✎ ${c.name} = ${typeof c.value === "number" ? shortNumber(c.value) : JSON.stringify(c.value)}`, c.name);
+            push("input", `${c.name} = ${typeof c.value === "number" ? shortNumber(c.value) : JSON.stringify(c.value)}`, c.name);
             syncValues();
           });
-          inst.on("log", (args) => push("log", `📝 ${args.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" ")}`));
-          inst.on("error", (e) => push("error", `⛔ ${e.message}`));
+          inst.on("log", (args) => push("log", `${args.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" ")}`));
+          inst.on("error", (e) => push("error", e.message));
         }
         syncValues();
         if (playPaused()) p.pause();
       })
       .catch((e) => {
         setStatus("");
-        push("error", `⛔ ${(e as Error).message}`);
+        push("error", (e as Error).message);
       });
   };
 
@@ -196,7 +202,7 @@ export function PlayStage() {
     try {
       inst.setInput(i.id, v as boolean | number);
     } catch (e) {
-      push("error", `⛔ ${(e as Error).message}`);
+      push("error", (e as Error).message);
     }
     syncValues();
   };
@@ -204,7 +210,7 @@ export function PlayStage() {
     try {
       player?.stateMachine?.fire(i.id);
     } catch (e) {
-      push("error", `⛔ ${(e as Error).message}`);
+      push("error", (e as Error).message);
     }
   };
 
@@ -250,10 +256,10 @@ export function PlayStage() {
           <For each={SPEEDS}>{(s) => <option value={String(s)} selected={playSpeed() === s}>{s}×</option>}</For>
         </select>
         <button title={tip(playPaused() ? "Resume" : "Pause", "play.pause")} onClick={() => setPlayPaused(!playPaused())}>
-          {playPaused() ? "▶" : "⏸"}
+          <Icon name={playPaused() ? "play" : "pause"} fill />
         </button>
         <button title={tip("Restart from the beginning", "play.restart")} onClick={restartPlay}>
-          ↻ Restart
+          <Icon name="reset" /> Restart
         </button>
         <div class="segmented group">
           <button classList={{ active: playFit() === "contain" }} title={tip("Fit to view", "play.fit")} onClick={() => setPlayFit("contain")}>
@@ -271,22 +277,22 @@ export function PlayStage() {
           title={playClip() ? "Clipped to the artboard, as exported players show it: click to also see art past its edges" : "Showing art past the artboard's edges: click to clip to the artboard"}
           onClick={() => setPlayClip(!playClip())}
         >
-          ⬚ Clip
+          <Icon name="clip" /> Clip
         </button>
         <button classList={{ active: playFullWindow() }} title={tip(playFullWindow() ? "Exit full window" : "Play in full window", "play.fullWindow")} onClick={() => setPlayFullWindow(!playFullWindow())}>
-          ⛶
+          <Icon name={playFullWindow() ? "exitFullscreen" : "fullscreen"} />
         </button>
         <span class="spacer" />
         <span class="muted small play-status">{status()}</span>
         <button class="play-stop" title={tip("Stop and return to editing", "play.stop")} onClick={stopPlay}>
-          ■ Stop
+          <Icon name="stop" fill /> Stop
         </button>
       </div>
       <div class="play-canvas-host" ref={host}>
       <div class="play-panel" classList={{ collapsed: !panelOpen() }}>
         <button class="play-panel-head" aria-expanded={panelOpen()} onClick={() => setPanelOpen(!panelOpen())}>
           <span>{sm() ? `Inputs · ${sm()!.name}` : "Playback"}</span>
-          <span>{panelOpen() ? "▾" : "▸"}</span>
+          <Icon name={panelOpen() ? "chevronDown" : "chevronRight"} size={12} />
         </button>
         <Show when={panelOpen()}>
           <Show when={sm()} fallback={<div class="muted small play-empty">{anim() ? `Animation “${anim()!.name}” loops. Pick a state machine to get inputs.` : "Nothing animated."}</div>}>
@@ -318,7 +324,7 @@ export function PlayStage() {
                     title={`${b.muted ? "Unmute" : "Mute"} ${b.id === null ? "all sound" : `the “${b.name}” bus`} (like player.toggleBus(${JSON.stringify(b.id === null ? "master" : b.name)}) in a page)`}
                     onClick={() => toggleBus(b.id, b.name)}
                   >
-                    {b.muted ? "🔇" : "🔊"} {b.id === null ? "All" : b.name}
+                    <Icon name={b.muted ? "muted" : "speaker"} /> {b.id === null ? "All" : b.name}
                   </button>
                 )}
               </For>
@@ -332,7 +338,7 @@ export function PlayStage() {
           </div>
           <div class="play-log" aria-live="polite">
             <For each={log()} fallback={<div class="muted small">Events, state changes, input changes and script logs appear here.</div>}>
-              {(l) => <div class={`log-${l.kind}`}>{l.text}</div>}
+              {(l) => <div class={`log-${l.kind}`}><Show when={l.icon ?? LOG_ICON[l.kind]}>{(n) => <Icon name={n()} size={12} />}</Show> {l.text}</div>}
             </For>
           </div>
         </Show>

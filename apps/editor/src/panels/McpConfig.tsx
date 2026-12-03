@@ -2,6 +2,7 @@ import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { logActivity } from "../activity.ts";
 import { projectFilePath } from "../storage.ts";
 import { toast } from "../state.ts";
+import { Icon } from "../icons.tsx";
 
 const [open, setOpen] = createSignal(false);
 export const openMcpConfig = () => setOpen(true);
@@ -80,12 +81,12 @@ function McpConfigModal() {
         <header class="modal-head">
           <h2 id="mcp-config-title">Connect an AI agent</h2>
           <button class="icon-btn close" title="Close (Esc)" aria-label="Close" onClick={close}>
-            ✕
+            <Icon name="close" />
           </button>
         </header>
         <div class="mcp-config-body">
           <p class="muted small">
-            Add the OpenBone MCP server to your AI client with one of these, restart the client, then press <b>⚡ Connect MCP</b> here to
+            Add the OpenBone MCP server to your AI client with one of these, restart the client, then press <b><Icon name="mcp" size={12} /> Connect MCP</b> here to
             watch the agent's edits live. It needs Node.js 20 or newer.
           </p>
           <Show when={projectFilePath()}>

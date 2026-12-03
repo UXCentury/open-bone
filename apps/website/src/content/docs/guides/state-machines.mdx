@@ -33,13 +33,13 @@ click it.
 
 <Steps>
 
-1. Open the **State Machine** panel (bottom dock) and press **+** in the left panel's **State machines** list.
-2. Add **inputs** with the **+** at the top of the inputs list.
-3. Add states with **+ State**, pick each state's animation in the Inspector, and **Shift-drag** from one state to
+1. Open the **State Machine** panel (bottom dock) and press the **plus** button in the left panel's **State machines** list.
+2. Add **inputs** with the **plus** button at the top of the inputs list.
+3. Add states with **State**, pick each state's animation in the Inspector, and **Shift-drag** from one state to
    another to add a transition. Select the transition to set its conditions, fade time and exit time.
-4. Add **hit boxes** to the slots people should click (**+ Hit box** in the slot's Inspector, or the Pen tool for a
+4. Add **hit boxes** to the slots people should click (**Hit box** in the slot's Inspector, or the Pen tool for a
    custom outline), then add **listeners**: pick the event, the slot and the action.
-5. Press **▶ Run** in the panel (or **▶ Play** in the toolbar) to try it.
+5. Press **Run** in the panel (or **Play** in the toolbar) to try it.
 
 </Steps>
 
@@ -57,7 +57,7 @@ changes from the setup pose. To check one before building the machine, pick it i
 
 ## Try it in Play mode
 
-**▶ Play** runs the machine with pointer interaction, scripts and sound. The **Inputs** panel shows every input; fire
+**Play** runs the machine with pointer interaction, scripts and sound. The **Inputs** panel shows every input; fire
 triggers and edit values, and read the log of state changes, events and audio commands.
 
 <Shot name="sm-play" alt="Play mode on the Crash game: the rocket climbing past a space station, the multiplier text, and the Inputs panel with start, crash and cashout triggers, the multiplier and status, the active state 'flying' and the log" caption="Crash game in Play mode: the start trigger moved the machine to flying; the multiplier input drives the live text and, through bindings, the parallax." />
@@ -65,7 +65,7 @@ triggers and edit values, and read the log of state changes, events and audio co
 ## Live text and bindings
 
 Text attachments can be **templates** bound to inputs: `{multiplier:0.00}x` shows the number input with two decimals.
-**Bindings** (the **+ Binding** button on a bone, slot or constraint) map a number input onto a property, so a host app
+**Bindings** (the **Binding** button on a bone, slot or constraint) map a number input onto a property, so a host app
 can drive a gauge, a dial or a parallax camera directly.
 
 <LivePlayer example="crash" />

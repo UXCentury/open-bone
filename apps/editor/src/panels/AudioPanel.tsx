@@ -7,6 +7,7 @@ import { decodedNow, drawWaveform } from "../waveform.ts";
 import { apply, currentStateMachine, doc, selection, setSelection, time } from "../state.ts";
 import { NumberField, Section, SelectField, TextField } from "./fields.tsx";
 import { MiniPlayer } from "./MiniPlayer.tsx";
+import { Icon } from "../icons.tsx";
 
 const sounds = () => doc().audio?.sounds ?? [];
 const buses = () => doc().audio?.buses ?? [];
@@ -15,18 +16,6 @@ const soundName = (id: string) => sounds().find((s) => s.id === id)?.name ?? id;
 const busName = (id: string | null) => buses().find((b) => b.id === id)?.name ?? "master";
 const fmt = (n: number) => `${Math.round(n * 100) / 100}`;
 
-/** Small inline icons (some symbol glyphs are missing from common Linux fonts and show as boxes). */
-const svg = (d: string, title: string) => (
-  <svg class="icon-svg" viewBox="0 0 16 16" width="13" height="13" aria-label={title} role="img">
-    <path d={d} fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-  </svg>
-);
-/** Mixer: three faders. */
-const MixerIcon = () => svg("M3 2v12M8 2v12M13 2v12M1.5 10h3M6.5 5h3M11.5 8h3", "master");
-/** Bus: one fader. */
-const BusIcon = () => svg("M8 2v12M5.5 6h5", "bus");
-/** Audio file: a waveform. */
-const WaveIcon = () => svg("M1.5 8h1.5M4.5 5v6M7 3v10M9.5 6v4M12 4.5v7M14.5 8h0", "audio file");
 
 let fileInput: HTMLInputElement | undefined;
 /** Open the file picker for WAV/MP3/OGG. */
@@ -40,7 +29,7 @@ export function MuteButton() {
       title={audioMuted() ? "Editor audio is muted: click to unmute" : "Mute editor audio (preview and Run)"}
       onClick={() => setAudioMuted(!audioMuted())}
     >
-      {audioMuted() ? "🔇" : "🔊"}
+      <Icon name={audioMuted() ? "muted" : "speaker"} />
     </button>
   );
 }
@@ -129,11 +118,11 @@ function PreviewButtons(p: { id: string; params: () => PreviewParams; select: ()
           preview.toggle(p.id, p.params());
         }}
       >
-        {preview.isPlaying(p.id) ? "⏸" : "▶"}
+        <Icon name={preview.isPlaying(p.id) ? "pause" : "play"} fill />
       </button>
       <Show when={preview.active(p.id)}>
         <button class="row-btn" style={{ visibility: "visible" }} title="Stop" aria-label="Stop" onClick={(e) => { e.stopPropagation(); preview.stop(); }}>
-          ■
+          <Icon name="stop" fill />
         </button>
       </Show>
     </>
@@ -149,7 +138,7 @@ export function AudioSection() {
       actions={
         <>
           <button title="Import WAV / MP3 / OGG files" onClick={pickAudio}>
-            +
+            <Icon name="add" />
           </button>
           <input ref={fileInput} type="file" accept="audio/*,.wav,.mp3,.ogg" multiple hidden onChange={(e) => e.currentTarget.files && void importAudio(e.currentTarget.files).then(() => (e.currentTarget.value = ""))} />
         </>
@@ -163,14 +152,14 @@ export function AudioSection() {
             <div
               class="tree-row"
               classList={{ selected: sel()?.kind === "sound" && sel()!.id === s.id }}
-              title="Sound: click to edit; ▶ plays it in the Inspector"
+              title="Sound: click to edit; the play button plays it in the Inspector"
               onClick={() => setSelection({ kind: "sound", id: s.id })}
             >
-              <span class="icon">♪</span> {live().name}
+              <span class="icon"><Icon name="sound" /></span> {live().name}
               <span class="muted"> {busName(live().bus)}{live().loop ? " · loop" : ""}</span>
               <span class="row-actions">
                 <PreviewButtons id={`sound:${s.id}`} params={() => soundPreview(s.id)} select={() => setSelection({ kind: "sound", id: s.id })} />
-                <button class="row-btn" title="Delete sound" onClick={(e) => { e.stopPropagation(); deleteSoundAsk(s.id); }}>×</button>
+                <button class="row-btn" title="Delete sound" onClick={(e) => { e.stopPropagation(); deleteSoundAsk(s.id); }}><Icon name="trash" /></button>
               </span>
             </div>
           );
@@ -183,7 +172,7 @@ export function AudioSection() {
           onClick={() => setSelection({ kind: "bus", id: "master" })}
           title="Master volume and mute"
         >
-          <span class="icon"><MixerIcon /></span> master <span class="muted">{fmt(doc().audio!.master)}{doc().audio!.muted ? " · muted" : ""}</span>
+          <span class="icon"><Icon name="mixer" label="master" /></span> master <span class="muted">{fmt(doc().audio!.master)}{doc().audio!.muted ? " · muted" : ""}</span>
         </div>
         <For each={buses()}>
           {(b) => {
@@ -196,12 +185,12 @@ export function AudioSection() {
                 onClick={() => setSelection({ kind: "bus", id: b.id })}
                 title="Bus: volume and mute apply to every sound routed to it"
               >
-                <span class="icon"><BusIcon /></span> {live().name} <span class="muted">{fmt(live().volume)}</span>
+                <span class="icon"><Icon name="bus" label="bus" /></span> {live().name} <span class="muted">{fmt(live().volume)}</span>
                 <span class="row-actions" style={{ visibility: "visible" }}>
                   <button class="row-btn" title={live().muted ? "Unmute bus" : "Mute bus"} onClick={(e) => { e.stopPropagation(); apply("updateBus", { bus: b.id, muted: !live().muted }); }}>
-                    {live().muted ? "🔇" : "🔈"}
+                    <Icon name={live().muted ? "muted" : "speakerLow"} />
                   </button>
-                  <button class="row-btn row-hover" title="Delete bus" onClick={(e) => { e.stopPropagation(); deleteBusAsk(b.id); }}>×</button>
+                  <button class="row-btn row-hover" title="Delete bus" onClick={(e) => { e.stopPropagation(); deleteBusAsk(b.id); }}><Icon name="trash" /></button>
                 </span>
               </div>
             );
@@ -210,10 +199,10 @@ export function AudioSection() {
         <For each={assets()}>
           {(a) => (
             <div class="tree-row" classList={{ selected: sel()?.kind === "audio" && sel()!.id === a.id }} onClick={() => setSelection({ kind: "audio", id: a.id })} title="Audio file">
-              <span class="icon"><WaveIcon /></span> {(doc(), a).name} <span class="muted">{fmt(a.duration)}s</span>
+              <span class="icon"><Icon name="wave" label="audio file" /></span> {(doc(), a).name} <span class="muted">{fmt(a.duration)}s</span>
               <span class="row-actions">
                 <PreviewButtons id={`audio:${a.id}`} params={() => audioPreview(a.id)} select={() => setSelection({ kind: "audio", id: a.id })} />
-                <button class="row-btn" title="Delete audio file and the sounds that use it" onClick={(e) => { e.stopPropagation(); deleteAudioAsk(a.id); }}>×</button>
+                <button class="row-btn" title="Delete audio file and the sounds that use it" onClick={(e) => { e.stopPropagation(); deleteAudioAsk(a.id); }}><Icon name="trash" /></button>
               </span>
             </div>
           )}
@@ -269,9 +258,9 @@ export function SoundInspector(p: { id: string }) {
         <For each={events()} fallback={<div class="hint pad">Link an event so every time it fires (animation key, listener, script) this sound plays.</div>}>
           {(e) => (
             <div class="input-row">
-              <span class="grow">⚡ {e.name}</span>
+              <span class="grow"><Icon name="event" size={12} /> {e.name}</span>
               <button class="row-del" style={{ visibility: "visible" }} title="Unlink" onClick={() => apply("setEventSound", { event: e.id, sound: null })}>
-                ×
+                <Icon name="close" />
               </button>
             </div>
           )}
@@ -307,8 +296,8 @@ export function BusInspector(p: { id: string }) {
           <Section title="Master">
             <NumberField label="Volume" step={0.05} value={mix()!.master} onCommit={(v) => apply("setAudioMix", { master: Math.max(0, v) })} />
             <Check label="Muted" checked={mix()!.muted} onChange={(v) => apply("setAudioMix", { muted: v })} title="Saved in the document: players start silent" />
-            <div class="hint">Final gain = master × bus × sound × key volume. The 🔊 button in the toolbar mutes only the editor.</div>
-            <button onClick={addBus}>+ Bus</button>
+            <div class="hint">Final gain = master × bus × sound × key volume. The speaker button in the toolbar mutes only the editor.</div>
+            <button onClick={addBus}><Icon name="add" /> Bus</button>
           </Section>
         }
       >
@@ -318,7 +307,7 @@ export function BusInspector(p: { id: string }) {
           <Check label="Muted" checked={b()!.muted} onChange={(v) => apply("updateBus", { bus: p.id, muted: v })} />
           <div class="hint">Sounds: {sounds().filter((s) => s.bus === p.id).map((s) => s.name).join(", ") || "none"}</div>
           <div class="btn-row">
-            <button onClick={addBus}>+ Bus</button>
+            <button onClick={addBus}><Icon name="add" /> Bus</button>
             <button class="danger" onClick={() => deleteBusAsk(p.id)}>
               Delete
             </button>
@@ -349,7 +338,7 @@ export function AudioAssetInspector(p: { id: string }) {
               if (r) setSelection({ kind: "sound", id: r.id });
             }}
           >
-            + Sound
+            <Icon name="add" /> Sound
           </button>
           <button
             class="danger"
@@ -451,10 +440,10 @@ export function AudioTrack(p: { anim: AnimationData; pps: number; width: number;
   return (
     <div class="track-row audio-row" style={{ width: `${p.width}px` }} onKeyDown={(e) => (e.key === "Delete" || e.key === "Backspace") && selKey() && (e.stopPropagation(), del())}>
       <div class="row-label" title="Sounds started by this animation">
-        ♪ audio
+        <Icon name="sound" size={12} /> audio
         <Show when={selKey()}>
           <button class="row-del" style={{ visibility: "visible" }} title="Delete the selected sound key" onClick={del}>
-            ×
+            <Icon name="trash" />
           </button>
         </Show>
       </div>
@@ -488,8 +477,8 @@ export function AudioTrack(p: { anim: AnimationData; pps: number; width: number;
               >
                 <canvas class="wave" ref={canvas} />
                 <span class="audio-name">
-                  ♪ {s()?.name ?? "?"}
-                  {loop() ? " ⟳" : ""}
+                  <Icon name="sound" size={11} /> {s()?.name ?? "?"}
+                  {loop() ? <> <Icon name="loop" size={11} /></> : ""}
                 </span>
               </div>
             );
@@ -531,16 +520,16 @@ export function StateSounds(p: { state: StateData; layer: LayerData }) {
         {(x) => (
           <div class="input-row">
             <span class="grow" title={x.action === "play" && sounds().find((s) => s.id === x.sound)?.loop && x.on === "enter" ? "Loops while the state is active" : undefined}>
-              {x.on === "enter" ? "↘ enter" : "↗ exit"}: {x.action} ♪ {soundName(x.sound)}
-              {x.action === "play" && x.on === "enter" && sounds().find((s) => s.id === x.sound)?.loop ? " ⟳" : ""}
+              {x.on === "enter" ? "↘ enter" : "↗ exit"}: {x.action} <Icon name="sound" size={12} /> {soundName(x.sound)}
+              {x.action === "play" && x.on === "enter" && sounds().find((s) => s.id === x.sound)?.loop ? <> <Icon name="loop" size={12} /></> : ""}
             </span>
             <button class="row-del" style={{ visibility: "visible" }} title="Remove" onClick={() => apply("deleteStateSound", { ...args(), sound: x.sound, on: x.on })}>
-              ×
+              <Icon name="close" />
             </button>
           </div>
         )}
       </For>
-      <button onClick={() => void add()}>+ Sound</button>
+      <button onClick={() => void add()}><Icon name="add" /> Sound</button>
     </>
   );
 }

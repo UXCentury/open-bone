@@ -8,6 +8,7 @@ import { fillArtboard } from "../checker.ts";
 import { imageFor } from "../images.ts";
 import { animationId, doc } from "../state.ts";
 import { editorScriptHost, viewportApi } from "./Viewport.tsx";
+import { Icon } from "../icons.tsx";
 
 /** Fit the artboard into a w × h canvas: scale and offset (css px). */
 export function fitArtboard(d: OpenBoneDocument, w: number, h: number, pad = 8) {
@@ -177,7 +178,7 @@ export function PreviewPanel() {
             if (!on) sfx?.stopAll(0.05);
           }}
         >
-          {sound() ? "🔊" : "🔇"}
+          <Icon name={sound() ? "speaker" : "muted"} />
         </button>
         <button
           title={playing() ? "Pause" : "Play"}
@@ -188,10 +189,10 @@ export function PreviewPanel() {
             setPlaying(!playing());
           }}
         >
-          {playing() ? "⏸" : "▶"}
+          <Icon name={playing() ? "pause" : "play"} fill />
         </button>
         <button title="Restart" onClick={build}>
-          ⟲
+          <Icon name="reset" />
         </button>
         <select
           value={String(speed())}

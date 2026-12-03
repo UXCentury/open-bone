@@ -156,7 +156,7 @@ By opening a pull request you confirm that you have the right to contribute the 
 A good report has:
 
 - what you did, what you expected and what happened instead;
-- the OpenBone version (editor: **☰ Menu → About OpenBone**) and the engine, runtime or package and its version;
+- the OpenBone version (editor: **Menu → About OpenBone**) and the engine, runtime or package and its version;
 - your operating system, and browser for the web editor or player;
 - the smallest `.obone` file, code sample or steps that show the problem;
 - screenshots, logs or error messages.

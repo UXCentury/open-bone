@@ -46,16 +46,17 @@ import { tip } from "../shortcuts/index.ts";
 import { setOpenFileHandler, setShortcutsOpen } from "../shortcuts/actions.ts";
 import { MuteButton, pickAudio } from "./AudioPanel.tsx";
 import { importFiles } from "../sequence-import.ts";
+import { Icon, type IconName } from "../icons.tsx";
 
-const TOOLS: { id: Tool; label: string; title: string }[] = [
-  { id: "select", label: "⟲", title: "Select / rotate bones" },
-  { id: "translate", label: "✥", title: "Translate bones / move attachments" },
-  { id: "scale", label: "⤡", title: "Scale bones, shift = uniform" },
-  { id: "pose", label: "IK", title: "Pose: drag a bone and its parents bend to follow (inverse kinematics). Shift: only that bone" },
-  { id: "bone", label: "🦴", title: "Create bone: drag from parent" },
-  { id: "mesh", label: "◇", title: "Edit mesh vertices: select, drag, Ctrl/⌘-click to add, Delete to remove" },
-  { id: "weights", label: "◐", title: "Paint mesh weights for a bone" },
-  { id: "pen", label: "✒", title: "Pen: draw paths (click knots, drag for handles), edit path knots and bounding-box points" },
+const TOOLS: { id: Tool; icon: IconName; title: string }[] = [
+  { id: "select", icon: "select", title: "Select / rotate bones" },
+  { id: "translate", icon: "move", title: "Translate bones / move attachments" },
+  { id: "scale", icon: "scale", title: "Scale bones, shift = uniform" },
+  { id: "pose", icon: "ik", title: "Pose: drag a bone and its parents bend to follow (inverse kinematics). Shift: only that bone" },
+  { id: "bone", icon: "bone", title: "Create bone: drag from parent" },
+  { id: "mesh", icon: "mesh", title: "Edit mesh vertices: select, drag, Ctrl/⌘-click to add, Delete to remove" },
+  { id: "weights", icon: "weights", title: "Paint mesh weights for a bone" },
+  { id: "pen", icon: "pen", title: "Pen: draw paths (click knots, drag for handles), edit path knots and bounding-box points" },
 ];
 
 export function undo() {
@@ -84,7 +85,7 @@ export async function importImages(files: FileList | File[]) {
 }
 
 /** A compact toolbar button that opens a small panel of options below it (closes on an outside click or Escape). */
-function Dropdown(p: { label: () => string; title: string; warn?: () => boolean; disabled?: () => boolean; children: JSX.Element }) {
+function Dropdown(p: { label: () => JSX.Element; title: string; warn?: () => boolean; disabled?: () => boolean; children: JSX.Element }) {
   const [open, setOpen] = createSignal(false);
   let root!: HTMLDivElement;
   const away = (e: PointerEvent) => !root.contains(e.target as Node) && setOpen(false);
@@ -101,7 +102,7 @@ function Dropdown(p: { label: () => string; title: string; warn?: () => boolean;
   return (
     <div class="group tb-dropdown" ref={root}>
       <button disabled={p.disabled?.()} classList={{ active: open(), warn: !!p.warn?.() }} aria-expanded={open()} title={p.title} onClick={() => setOpen(!open())}>
-        {p.label()} ▾
+        {p.label()} <Icon name="chevronDown" size={12} />
       </button>
       <Show when={open()}>
         <div class="tb-pop" role="dialog" aria-label={p.title}>
@@ -160,13 +161,13 @@ export function Toolbar() {
             openMenu(r.left, r.bottom + 4, mainMenu(), menuBtn);
           }}
         >
-          ☰ Menu
+          <Icon name="menu" /> Menu
         </button>
         <input ref={fileInput} type="file" accept=".obone,.obonb,.json,application/json,application/octet-stream" hidden onChange={(e) => open(e.currentTarget.files)} />
       </div>
       <div class="group">
-        <button disabled={locked()} title={tip("Undo", "edit.undo")} onClick={undo}>↶</button>
-        <button disabled={locked()} title={tip("Redo", "edit.redo")} onClick={redo}>↷</button>
+        <button disabled={locked()} title={tip("Undo", "edit.undo")} onClick={undo}><Icon name="undo" /></button>
+        <button disabled={locked()} title={tip("Redo", "edit.redo")} onClick={redo}><Icon name="redo" /></button>
       </div>
       <div class="group">
         <button
@@ -176,7 +177,7 @@ export function Toolbar() {
           title={tip(playActive() ? "Stop and return to editing" : "Play: try the finished result with its inputs, scripts and pointer interaction", "play.toggle")}
           onClick={togglePlay}
         >
-          {playActive() ? "■ Stop" : "▶ Play"}
+          {playActive() ? <><Icon name="stop" fill /> Stop</> : <><Icon name="play" fill /> Play</>}
         </button>
       </div>
       <div class="group segmented">
@@ -187,7 +188,7 @@ export function Toolbar() {
         <For each={TOOLS}>
           {(t) => (
             <button disabled={locked()} title={tip(t.title, `tool.${t.id}`)} classList={{ active: tool() === t.id }} onClick={() => setTool(t.id)}>
-              {t.label}
+              <Icon name={t.icon} />
             </button>
           )}
         </For>
@@ -200,7 +201,8 @@ export function Toolbar() {
           title={tip(compensate() ? "Compensate is on: moving, rotating or scaling a bone leaves its child bones where they are. Click to turn off." : "Compensate: move, rotate or scale a bone without moving its child bones", "tool.compensate")}
           onClick={() => setCompensate(!compensate())}
         >
-          {veryNarrow() ? "⇲" : "⇲ Comp"}
+          <Icon name="anchor" />
+          {veryNarrow() ? "" : " Comp"}
         </button>
       </div>
       <div class="group seg-toggle" role="group" aria-label="What dragging a picture transforms">
@@ -241,8 +243,8 @@ export function Toolbar() {
         when={narrow()}
         fallback={
           <div class="group">
-        <button disabled={locked()} onClick={() => imageInput.click()} title="Import PNG/JPG as a new slot on the selected bone, or a Photoshop PSD (each layer becomes a slot, groups can become bones)">+ Image</button>
-        <button disabled={locked()} onClick={() => sequenceInput.click()} title="Import a frame sequence: numbered images (fire_0001.png …), a sprite sheet (grid or TexturePacker/Aseprite JSON + image), or a ZIP of frames">+ Sequence</button>
+        <button disabled={locked()} onClick={() => imageInput.click()} title="Import PNG/JPG as a new slot on the selected bone, or a Photoshop PSD (each layer becomes a slot, groups can become bones)"><Icon name="add" /> Image</button>
+        <button disabled={locked()} onClick={() => sequenceInput.click()} title="Import a frame sequence: numbered images (fire_0001.png …), a sprite sheet (grid or TexturePacker/Aseprite JSON + image), or a ZIP of frames"><Icon name="add" /> Sequence</button>
         <button
           disabled={locked()}
           title="Add a vector shape slot on the selected bone"
@@ -255,16 +257,16 @@ export function Toolbar() {
             })
           }
         >
-          + Shape
+          <Icon name="add" /> Shape
         </button>
-        <button onClick={pickAudio} title="Import WAV / MP3 / OGG sounds (or drop them on the viewport)">+ Audio</button>
+        <button onClick={pickAudio} title="Import WAV / MP3 / OGG sounds (or drop them on the viewport)"><Icon name="add" /> Audio</button>
           </div>
         }
       >
-        <Dropdown label={() => "+ Add"} title="Add an image, a frame sequence, a shape or a sound" disabled={locked}>
+        <Dropdown label={() => <><Icon name="add" /> Add</>} title="Add an image, a frame sequence, a shape or a sound" disabled={locked}>
           <div class="tb-pop-buttons">
-        <button disabled={locked()} onClick={() => imageInput.click()} title="Import PNG/JPG as a new slot on the selected bone, or a Photoshop PSD (each layer becomes a slot, groups can become bones)">+ Image</button>
-        <button disabled={locked()} onClick={() => sequenceInput.click()} title="Import a frame sequence: numbered images (fire_0001.png …), a sprite sheet (grid or TexturePacker/Aseprite JSON + image), or a ZIP of frames">+ Sequence</button>
+        <button disabled={locked()} onClick={() => imageInput.click()} title="Import PNG/JPG as a new slot on the selected bone, or a Photoshop PSD (each layer becomes a slot, groups can become bones)"><Icon name="add" /> Image</button>
+        <button disabled={locked()} onClick={() => sequenceInput.click()} title="Import a frame sequence: numbered images (fire_0001.png …), a sprite sheet (grid or TexturePacker/Aseprite JSON + image), or a ZIP of frames"><Icon name="add" /> Sequence</button>
         <button
           disabled={locked()}
           title="Add a vector shape slot on the selected bone"
@@ -277,9 +279,9 @@ export function Toolbar() {
             })
           }
         >
-          + Shape
+          <Icon name="add" /> Shape
         </button>
-        <button onClick={pickAudio} title="Import WAV / MP3 / OGG sounds (or drop them on the viewport)">+ Audio</button>
+        <button onClick={pickAudio} title="Import WAV / MP3 / OGG sounds (or drop them on the viewport)"><Icon name="add" /> Audio</button>
           </div>
         </Dropdown>
       </Show>
@@ -304,7 +306,7 @@ export function Toolbar() {
       <Show when={!veryNarrow()}>
         <div class="group">
           <button class="help-btn" title={tip("Keyboard shortcuts", "help.shortcuts")} aria-label="Keyboard shortcuts" onClick={() => setShortcutsOpen(true)}>
-            ⌨
+            <Icon name="keyboard" />
           </button>
         </div>
       </Show>
@@ -313,11 +315,11 @@ export function Toolbar() {
           when={bridgeStatus() === "connected"}
           fallback={
             <button title="Connect to a running OpenBone MCP server (live agent editing)" onClick={() => connectBridge()}>
-              {bridgeStatus() === "connecting" ? "Connecting…" : narrow() ? "⚡ MCP" : "⚡ Connect MCP"}
+              <Icon name="mcp" /> {bridgeStatus() === "connecting" ? "Connecting…" : narrow() ? "MCP" : "Connect MCP"}
             </button>
           }
         >
-          <button class="live" onClick={disconnectBridge} title="Live-synced with the MCP server. Click to disconnect.">● Live MCP</button>
+          <button class="live" onClick={disconnectBridge} title="Live-synced with the MCP server. Click to disconnect."><Icon name="circle" size={8} fill /> Live MCP</button>
           <Show when={agentAction()}>
             {(a) => (
               <span class="agent-pill" role="status" aria-live="polite" title={`The agent's latest edit (${a().count} this burst)`}>
@@ -331,7 +333,7 @@ export function Toolbar() {
         <Show when={updateAvailable()}>
           {(u) => (
             <button class="update-btn" title={`OpenBone ${u().version} is available (you have ${currentVersion()}). Click to download it.`} onClick={() => void installUpdate()}>
-              ⬆ {narrow() ? u().version : `Update to ${u().version}`}
+              <Icon name="update" /> {narrow() ? u().version : `Update to ${u().version}`}
             </button>
           )}
         </Show>

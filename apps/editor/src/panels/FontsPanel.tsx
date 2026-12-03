@@ -4,6 +4,7 @@ import { askConfirm } from "../dialogs.tsx";
 import { importFonts } from "../fonts.ts";
 import { apply, doc, selection, setSelection } from "../state.ts";
 import { Section, SelectField, TextField } from "./fields.tsx";
+import { Icon } from "../icons.tsx";
 
 const fonts = () => doc().fonts ?? [];
 
@@ -49,7 +50,7 @@ export function FontsSection() {
       actions={
         <>
           <button title="Add TTF / OTF font files (WOFF2 for the web only)" onClick={() => void pickFonts()}>
-            +
+            <Icon name="add" />
           </button>
           <input ref={fileInput} type="file" accept=".ttf,.otf,.woff,.woff2,font/*" multiple hidden />
         </>
@@ -60,7 +61,7 @@ export function FontsSection() {
           const live = () => (doc(), fonts().find((x) => x.id === f.id) ?? f);
           return (
             <div class="tree-row" classList={{ selected: sel()?.kind === "font" && sel()!.id === f.id }} onClick={() => setSelection({ kind: "font", id: f.id })} title="Font file">
-              <span class="icon">𝐀</span>
+              <span class="icon"><Icon name="font" /></span>
               <span style={{ "font-family": `"${live().family}"`, "font-weight": String(live().weight ?? 400), "font-style": live().style ?? "normal" }}>{live().family}</span>
               <span class="muted"> {weightLabel(live().weight)}{live().style === "italic" ? " italic" : ""}</span>
             </div>

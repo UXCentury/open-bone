@@ -17,6 +17,7 @@ import { saveTextFile } from "../storage.ts";
 import { animationId, setAnimationId, setMode, store, toast, transaction } from "../state.ts";
 import { openVideo, trackVideo } from "./tracker.ts";
 import { type Recorder, openWebcam } from "./webcam.ts";
+import { Icon } from "../icons.tsx";
 
 export const [videoAnimOpen, setVideoAnimOpen] = createSignal(false);
 
@@ -312,7 +313,7 @@ export function VideoToAnimationDialog() {
           <h2 id="video-anim-title">Animate from video</h2>
           <span class="muted small">Tracks a body in a video and keys the skeleton to it. Runs on this computer; nothing is uploaded.</span>
           <button class="icon-btn close" title="Close (Esc)" aria-label="Close" onClick={close}>
-            ✕
+            <Icon name="close" />
           </button>
         </header>
         <div class="video-anim-body">
@@ -356,12 +357,12 @@ export function VideoToAnimationDialog() {
                   when={recording()}
                   fallback={
                     <button class="primary" onClick={record} disabled={!!countdown()}>
-                      ● Record
+                      <Icon name="record" size={10} fill /> Record
                     </button>
                   }
                 >
                   <button class="danger" onClick={() => recorder()?.stop()}>
-                    ■ Stop
+                    <Icon name="stop" fill /> Stop
                   </button>
                 </Show>
               </Show>

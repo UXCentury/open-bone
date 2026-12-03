@@ -26,10 +26,10 @@ video never leaves your machine.
 
 <Steps>
 
-1. Open your rig and choose **From video…** in the Timeline toolbar (or ☰ Menu → **Animate from video…**).
+1. Open your rig and choose **From video…** in the Timeline toolbar (or Menu → **Animate from video…**).
 
-2. **Choose video…** to pick an MP4, WebM or MOV file, or **Use webcam** → **● Record** (a 3-second countdown, up to
-   30 seconds, **■ Stop** to end early). Set **From** and **to** to use part of the clip.
+2. **Choose video…** to pick an MP4, WebM or MOV file, or **Use webcam** → **Record** (a 3-second countdown, up to
+   30 seconds, **Stop** to end early). Set **From** and **to** to use part of the clip.
 
 3. Press **Track body**. The tracked skeleton is drawn over the video: play or scrub the video to check it.
 
@@ -61,7 +61,7 @@ on another rig, without tracking the video again.
 
 ## Tidy up
 
-Press **Clean up…** on the message that appears when the keys are in (or **Keys ▾ → Clean up motion…** in the timeline
+Press **Clean up…** on the message that appears when the keys are in (or **Keys → Clean up motion…** in the timeline
 bar). In one undo step it can:
 
 - **Smooth jitter**: light, medium or strong.
@@ -70,11 +70,11 @@ bar). In one undo step it can:
 - **Crop to the best loop**: find where the pose repeats best (one walk or run cycle) and keep just that, with the first
   pose keyed again at the end.
 
-Then push the key poses further, ease the timing in the graph editor, and add secondary motion with **Keys ▾ → Offset
+Then push the key poses further, ease the timing in the graph editor, and add secondary motion with **Keys → Offset
 chain** or physics. Agents can do the same with `smooth_keys`, `lock_feet` and `find_loop`.
 
 ## With an AI agent
 
-With the editor open and connected (**⚡ Connect MCP**), an agent can call `animate_from_video {path}`: the editor
+With the editor open and connected (**Connect MCP**), an agent can call `animate_from_video {path}`: the editor
 tracks the clip and the server keys the rig, returning the mapping it used. `saveTrack` keeps the tracking, and
 `animate_from_pose_track` maps a saved track without the editor. See [MCP](/reference/mcp/).

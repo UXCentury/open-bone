@@ -1,6 +1,7 @@
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
 import { shortcuts, kbd, isTypingTarget } from "./shortcuts/index.ts";
+import { Icon } from "./icons.tsx";
 
 /**
  * Editor menus: the toolbar's Menu button and the right-click context menu share this popup (items, separators,
@@ -97,9 +98,9 @@ function MenuList(p: { items: MenuItem[]; x: number; y: number; sub?: boolean })
                 else if (it.shortcut) runShortcut(it.shortcut);
               }}
             >
-              <span class="menu-check">{it.checked ? "✓" : ""}</span>
+              <span class="menu-check">{it.checked ? <Icon name="check" size={12} /> : ""}</span>
               <span class="menu-label">{it.label}</span>
-              <span class="menu-kbd">{it.submenu ? "▸" : it.shortcut ? kbd(it.shortcut) : ""}</span>
+              <span class="menu-kbd">{it.submenu ? <Icon name="chevronRight" size={12} /> : it.shortcut ? kbd(it.shortcut) : ""}</span>
               <Show when={it.submenu && openSub() === i()}>
                 <MenuList items={trimSeparators(it.submenu!)} x={subAt().x} y={subAt().y} sub />
               </Show>

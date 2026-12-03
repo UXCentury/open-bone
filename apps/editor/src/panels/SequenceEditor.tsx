@@ -5,6 +5,7 @@ import { imageSize, readFileAsDataUrl, resolveImageUrl } from "../images.ts";
 import { sequencePreview, sequenceShown, setSequencePreview } from "../sequence-import.ts";
 import { apply, doc, mode, store, time, transaction } from "../state.ts";
 import { ColorField, NumberField, SelectField } from "./fields.tsx";
+import { Icon } from "../icons.tsx";
 
 const MODES = [
   { value: "loop", label: "Loop" },
@@ -114,18 +115,18 @@ export function SequenceEditor(p: { slotId: string; att: SequenceAttachment; own
           </div>
           <div class="muted">{sequenceDuration(count(), a().fps, a().mode).toFixed(2)}s per cycle</div>
           <div class="btn-row">
-            <button title="Previous frame" onClick={() => pin(shown() - 1)}>◀</button>
+            <button title="Previous frame" onClick={() => pin(shown() - 1)}><Icon name="stepBack" /></button>
             <button title={pinned() === null ? "Hold the viewport on this frame" : "Play again"} onClick={() => (pinned() === null ? pin(shown()) : setSequencePreview(null))}>
-              {pinned() === null ? "❚❚" : "▶"}
+              <Icon name={pinned() === null ? "pause" : "play"} fill />
             </button>
-            <button title="Next frame" onClick={() => pin(shown() + 1)}>▶|</button>
+            <button title="Next frame" onClick={() => pin(shown() + 1)}><Icon name="stepForward" /></button>
           </div>
         </div>
       </div>
       <input class="seq-scrub" type="range" min={0} max={Math.max(0, count() - 1)} step={1} value={shown()} onInput={(e) => pin(Number(e.currentTarget.value))} title="Scrub frames (holds the viewport on the frame)" />
       <Show when={mode() === "animate"}>
         <button title="Key this frame at the current time (stepped). Keys replace the time-based frame while the animation plays." onClick={keyFrame}>
-          ◆ Key frame {shown() + 1} at {time().toFixed(2)}s
+          <Icon name="key" size={12} /> Key frame {shown() + 1} at {time().toFixed(2)}s
         </button>
       </Show>
       <NumberField label="FPS" step={1} value={a().fps} onCommit={(v) => v > 0 && set({ fps: v })} />
@@ -151,9 +152,9 @@ export function SequenceEditor(p: { slotId: string; att: SequenceAttachment; own
                 <FrameThumb frame={f} size={36} />
                 <span class="seq-num">{i() + 1}</span>
                 <span class="row-actions">
-                  <button class="row-btn" title="Move earlier" onClick={(e) => { e.stopPropagation(); move(i(), -1); }}>↑</button>
-                  <button class="row-btn" title="Move later" onClick={(e) => { e.stopPropagation(); move(i(), 1); }}>↓</button>
-                  <button class="row-btn" title="Remove frame" disabled={count() <= 1} onClick={(e) => { e.stopPropagation(); remove(i()); }}>×</button>
+                  <button class="row-btn" title="Move earlier" onClick={(e) => { e.stopPropagation(); move(i(), -1); }}><Icon name="up" /></button>
+                  <button class="row-btn" title="Move later" onClick={(e) => { e.stopPropagation(); move(i(), 1); }}><Icon name="down" /></button>
+                  <button class="row-btn" title="Remove frame" disabled={count() <= 1} onClick={(e) => { e.stopPropagation(); remove(i()); }}><Icon name="close" /></button>
                 </span>
               </div>
             )}

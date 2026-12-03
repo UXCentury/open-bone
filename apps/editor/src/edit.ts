@@ -35,7 +35,7 @@ export function commitBone(boneId: string, props: Record<string, number>) {
     return;
   }
   if (!autoKey()) {
-    toast("Auto-key is off: use the ◆ buttons in the inspector to key values", "info");
+    toast("Auto-key is off: use the key buttons in the inspector to key values", "info");
     return;
   }
   const anim = ensureAnimation();

@@ -71,6 +71,9 @@ importers:
       idb-keyval:
         specifier: ^6.2.2
         version: 6.3.0
+      lucide-solid:
+        specifier: 1.86.0
+        version: 1.86.0(solid-js@1.9.18)
       mp4-muxer:
         specifier: 5.2.2
         version: 5.2.2
@@ -105,6 +108,9 @@ importers:
       astro:
         specifier: ^7.4.10
         version: 7.4.10(@astrojs/markdown-remark@7.3.7)(@types/node@24.19.2)(esbuild@0.28.2)(idb-keyval@6.3.0)(tsx@4.23.15)(yaml@2.9.1)
+      lucide-static:
+        specifier: 1.86.0
+        version: 1.86.0
       mermaid:
         specifier: ^11.17.2
         version: 11.17.2
@@ -2983,6 +2989,14 @@ packages:
 
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
+
+  lucide-solid@1.86.0:
+    resolution: {integrity: sha512-8yK7isjIT6iIEMe37mEX/Z3uYW7Qu9a2tCZNKT7nofQgPGBa+VhcY+s8wnomkIljXCuoeuJ1TqzrS8b1fhnPpg==}
+    peerDependencies:
+      solid-js: ^1.4.7
+
+  lucide-static@1.86.0:
+    resolution: {integrity: sha512-JYsgWSH7cMVc55/EsKp3RmWBU1zPjnAqWDGnBsNbxD2KlZYb1AwbIuYQSxe3Aqy0R8bYSJlZSXkezKWySE6nVQ==}
 
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
@@ -6828,6 +6842,12 @@ snapshots:
   lru-cache@5.1.1:
     dependencies:
       yallist: 3.1.1
+
+  lucide-solid@1.86.0(solid-js@1.9.18):
+    dependencies:
+      solid-js: 1.9.18
+
+  lucide-static@1.86.0: {}
 
   magic-string@0.30.21:
     dependencies:

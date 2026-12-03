@@ -1,5 +1,6 @@
 import { type JSX, Show, createSignal } from "solid-js";
 import { evalNumberExpr } from "../expr.ts";
+import { Icon } from "../icons.tsx";
 
 /**
  * Numeric input with drag-to-scrub label. Commits on change / Enter / drag end. Accepts maths (`v*2`, `+=10`,
@@ -70,7 +71,7 @@ export function NumberField(p: {
       />
       <Show when={p.onKey}>
         <button class="key-btn" classList={{ keyed: p.keyed }} title="Set key at current time" onClick={p.onKey}>
-          ◆
+          <Icon name="key" size={12} />
         </button>
       </Show>
     </label>
@@ -111,7 +112,7 @@ export function ColorField(p: { label: string; value: string; onCommit: (v: stri
       <span class="unit">%</span>
       <Show when={p.onKey}>
         <button class="key-btn" classList={{ keyed: p.keyed }} title="Set key at current time" onClick={p.onKey}>
-          ◆
+          <Icon name="key" size={12} />
         </button>
       </Show>
     </label>
@@ -138,7 +139,7 @@ export function SelectField<T extends string>(p: {
       </select>
       <Show when={p.onKey}>
         <button class="key-btn" classList={{ keyed: p.keyed }} title="Set key at current time (stepped)" onClick={(e) => (e.preventDefault(), p.onKey!())}>
-          ◆
+          <Icon name="key" size={12} />
         </button>
       </Show>
     </label>
@@ -177,7 +178,7 @@ export function Section(p: { title: string; id?: string; children: JSX.Element; 
       <h3>
         <button class="section-toggle" aria-expanded={open()} aria-controls={bodyId} title={open() ? "Collapse" : "Expand"} onClick={() => toggleCollapsed(key())}>
           <span class="chevron" aria-hidden="true">
-            ▾
+            <Icon name="chevronDown" size={12} />
           </span>
           <span>{p.title}</span>
         </button>

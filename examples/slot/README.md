@@ -6,7 +6,7 @@ An original underwater slot, built by an agent through the OpenBone MCP server. 
 generated with ElevenLabs ([licence](../assets/eleven/LICENSE.md)). It plays in **demo credits only**: there is no
 real money and nothing to buy. When the credits run out, the next spin tops them back up to 1,000.
 
-Open it from the editor's **☰ Menu → Examples…** (*Pearl of the Deep*) and press **▶ Play**. You can also open
+Open it from the editor's **Menu → Examples…** (*Pearl of the Deep*) and press **Play**. You can also open
 `pearl-of-the-deep.obone` with the MCP server or the CLI.
 
 ## How it plays

@@ -12,7 +12,7 @@ import LivePlayer from "../../../components/LivePlayer.astro";
 A rig is a **skeleton** (bones in a tree), **slots** on those bones (one drawable thing each, in draw order) and
 **attachments** in the slots: images, meshes, shapes, text, clipping masks, hit boxes, particles. This guide builds
 one with the editor's tools. The *Walker* example is the finished version, so open it alongside
-(**☰ Menu → Examples… → Walker**) to compare.
+(**Menu → Examples… → Walker**) to compare.
 
 ## 1. Import the art
 
@@ -20,8 +20,8 @@ Cut your character into parts (head, torso, upper arm, forearm, hand, thigh, shi
 
 <Steps>
 
-1. Choose **☰ Menu → New project** and set the artboard size and background in the Inspector.
-2. Choose **+ Add → Image** and pick your PNGs, or drop them on the viewport. Each image becomes a slot with a region
+1. Choose **Menu → New project** and set the artboard size and background in the Inspector.
+2. Choose **Add → Image** and pick your PNGs, or drop them on the viewport. Each image becomes a slot with a region
    attachment, placed on the selected bone.
 3. A layered **Photoshop file** works too: every layer becomes an image, slot and region in place, and groups can become
    bones.
@@ -31,7 +31,7 @@ Cut your character into parts (head, torso, upper arm, forearm, hand, thigh, shi
 <Shot name="rig-add-menu" alt="The + Add menu open with Image, Sequence, Shape and Audio" caption="+ Add: images and PSDs, frame sequences (numbered images, sprite sheets, TexturePacker or Aseprite JSON, ZIPs), vector shapes and sounds." />
 
 <Aside type="tip">
-  Keep your art files next to the project. With **☰ Menu → Watch art for changes** the editor reloads an image every
+  Keep your art files next to the project. With **Menu → Watch art for changes** the editor reloads an image every
   time you save it in your paint app.
 </Aside>
 
@@ -50,12 +50,12 @@ Cut your character into parts (head, torso, upper arm, forearm, hand, thigh, shi
 <Shot name="rig-bones" alt="Walker zoomed in with the Create bone tool active and the front-forearm bone selected; the Inspector shows its name, parent, rotation, position, scale, shear, length and inherit mode" caption="The Create bone tool with front-forearm selected. The Inspector edits the bone's setup pose: position, rotation, scale, shear, length and inherit mode." />
 
 Bones have a length, rotation, translation, scale and shear, and an **inherit** mode (normal, only translation, no
-rotation, no scale) that can even be keyed per frame. **⇲ Comp** (Compensate, <kbd>J</kbd>) moves a bone without
+rotation, no scale) that can even be keyed per frame. **Comp** (Compensate, <kbd>J</kbd>) moves a bone without
 moving its children, which is handy when you fix a joint position after the fact.
 
 ## 3. Put the art on the bones
 
-Select a slot (the image) and set its **Bone** in the Inspector, or select the bone first and use **+ Add** so new
+Select a slot (the image) and set its **Bone** in the Inspector, or select the bone first and use **Add** so new
 images land on it. In **Part** mode the move, rotate and scale gizmos act on the picture itself, so you can line it up
 with its bone without moving the bone.
 
@@ -93,7 +93,7 @@ Weights say how much each bone moves each vertex.
 3. Pick a bone in the list (each has its own colour) and paint with **Add** or **Remove**; **Radius** and **Strength**
    set the brush. **Direct** mode types exact values for the selected vertices.
 4. **Smooth** evens out transitions, **Prune** removes tiny weights, **Swap** moves weights from one bone to another,
-   and the 🔒 locks keep a bone's weights while you paint the others.
+   and the lock buttons keep a bone's weights while you paint the others.
 
 </Steps>
 

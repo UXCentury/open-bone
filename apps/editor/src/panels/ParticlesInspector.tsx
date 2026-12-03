@@ -5,6 +5,7 @@ import { apply, currentAnimation, doc, mode, time } from "../state.ts";
 import { ColorField, NumberField, Section, SelectField } from "./fields.tsx";
 import { askForm } from "../dialogs.tsx";
 import { deletePreset, presetSettings, savePreset, userPresetNames } from "../particle-presets.ts";
+import { Icon } from "../icons.tsx";
 
 /** Slots that have a particles attachment in any skin (targets for emitter actions and state toggles). */
 export function emitterSlots() {
@@ -35,7 +36,7 @@ function Check(p: { label: string; checked: boolean; onChange: (v: boolean) => v
       <input type="checkbox" checked={p.checked} onChange={(e) => p.onChange(e.currentTarget.checked)} />
       <Show when={p.onKey}>
         <button class="key-btn" classList={{ keyed: p.keyed }} title="Set key at current time" onClick={p.onKey}>
-          ◆
+          <Icon name="key" size={12} />
         </button>
       </Show>
     </label>
@@ -72,7 +73,7 @@ function GradientEditor(p: { stops: ColorStop[]; onCommit: (v: ColorStop[]) => v
             <NumberField label="At" step={0.01} value={s.t} onCommit={(v) => set(i(), { t: Math.max(0, Math.min(1, v)) })} />
             <ColorField label="" value={s.color} onCommit={(v) => set(i(), { color: v })} />
             <button class="row-del" title="Remove stop" disabled={p.stops.length <= 1} onClick={() => p.onCommit(sorted().filter((_, j) => j !== i()))}>
-              ×
+              <Icon name="close" />
             </button>
           </div>
         )}
@@ -87,7 +88,7 @@ function GradientEditor(p: { stops: ColorStop[]; onCommit: (v: ColorStop[]) => v
           p.onCommit([...s, { t: round3(at), color: s[0]?.color ?? "#ffffff" }]);
         }}
       >
-        + Colour stop
+        <Icon name="add" /> Colour stop
       </button>
     </>
   );
@@ -130,7 +131,7 @@ export function ParticlesEditor(p: { slotId: string; att: ParticlesAttachment; o
             if (r?.name) savePreset(String(r.name).trim(), a());
           }}
         >
-          ★ Save as preset…
+          <Icon name="star" /> Save as preset…
         </button>
         <Show when={userPresetNames().length}>
           <button
@@ -176,12 +177,12 @@ export function ParticlesEditor(p: { slotId: string; att: ParticlesAttachment; o
               <NumberField label="At" step={0.05} value={b.time} onCommit={(v) => set({ bursts: a().bursts.map((x, j) => (j === i() ? { ...x, time: Math.max(0, v) } : x)) })} />
               <NumberField label="Count" value={b.count} onCommit={(v) => set({ bursts: a().bursts.map((x, j) => (j === i() ? { ...x, count: Math.max(1, Math.round(v)) } : x)) })} />
               <button class="row-del" title="Remove burst" onClick={() => set({ bursts: a().bursts.filter((_, j) => j !== i()) })}>
-                ×
+                <Icon name="close" />
               </button>
             </div>
           )}
         </For>
-        <button onClick={() => set({ bursts: [...a().bursts, { time: 0, count: 20 }] })}>+ Burst</button>
+        <button onClick={() => set({ bursts: [...a().bursts, { time: 0, count: 20 }] })}><Icon name="add" /> Burst</button>
       </Section>
       <Section title="Shape" id="particles.shape">
         <SelectField label="Shape" value={a().shape} options={opts(["point", "circle", "box", "cone"])} onCommit={(v) => set({ shape: v })} />
@@ -233,7 +234,7 @@ export function ParticlesEditor(p: { slotId: string; att: ParticlesAttachment; o
         <div class="range-field">
           <NumberField label="Seed" value={a().seed} onCommit={(v) => set({ seed: Math.round(v) })} />
           <button title="Pick another random seed" onClick={() => set({ seed: Math.floor(Math.random() * 1e6) })}>
-            🎲
+            <Icon name="random" />
           </button>
         </div>
         <div class="hint">Same seed and time → same particles in the viewport, exports and players.</div>

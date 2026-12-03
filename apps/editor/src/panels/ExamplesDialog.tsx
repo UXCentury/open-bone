@@ -8,6 +8,7 @@ import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { setExamplesOpen } from "../editor-menus.ts";
 import { openExample } from "../state.ts";
 import { renderInstance } from "./Preview.tsx";
+import { Icon } from "../icons.tsx";
 
 const EXAMPLES: { id: string; title: string; text: string; tags: string[] }[] = [
   { id: "windswept", title: "Windswept", text: "A girl on a windy cliff speaks two Japanese lines with lip sync while her hair, the tree, the grass, fog and gulls move in the wind; buttons make her talk, send gulls or a gust, and mute the music or sound effects.", tags: ["Lip sync", "Mesh", "Particles", "Audio"] },
@@ -125,7 +126,7 @@ export function ExamplesDialog() {
           <h2 id="examples-title">Examples</h2>
           <span class="muted small">Open a sample project. Your current project is replaced, so save it first.</span>
           <button class="icon-btn close" title="Close (Esc)" aria-label="Close" onClick={close}>
-            ✕
+            <Icon name="close" />
           </button>
         </header>
         <div class="examples-grid">
@@ -151,7 +152,7 @@ export function ExamplesDialog() {
                     title="Download it as one .obone file with every image and sound inside (opens anywhere, offline)"
                     onClick={() => void download(ex.id, ex.title)}
                   >
-                    {busy() === ex.id ? `Downloading… ${progress()}` : "⬇ Download"}
+                    {busy() === ex.id ? `Downloading… ${progress()}` : <><Icon name="download" /> Download</>}
                   </button>
                 </div>
               </div>

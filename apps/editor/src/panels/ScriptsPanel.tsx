@@ -1,6 +1,7 @@
 import { For, Show, createEffect, createSignal } from "solid-js";
 import { apply, currentStateMachine, doc } from "../state.ts";
 import { askConfirm, askText, uniqueName } from "../dialogs.tsx";
+import { Icon } from "../icons.tsx";
 
 const TEMPLATE = `// Runs inside a sandbox (QuickJS). Global API: ob
 // ob.input(name) · ob.setInput(name, v) · ob.fire(name) · ob.emit(event, {int, float, string})
@@ -48,6 +49,7 @@ export function ScriptsPanel() {
         <div class="col-title">
           Scripts
           <button
+            title="New script"
             onClick={async () => {
               const name = await askText({
                 title: "New script",
@@ -60,15 +62,15 @@ export function ScriptsPanel() {
               if (r) setSelId(r.id);
             }}
           >
-            +
+            <Icon name="add" />
           </button>
         </div>
         <For each={doc().scripts} fallback={<div class="muted pad">Scripts add logic: follow the pointer, counters, procedural motion…</div>}>
           {(s) => (
             <div class="tree-row" classList={{ selected: script()?.id === s.id }} onClick={() => setSelId(s.id)}>
-              <span class="icon">ƒ</span> {s.name}
-              <button class="row-del" onClick={(e) => { e.stopPropagation(); void askConfirm({ title: `Delete script "${s.name}"?`, message: "States and listeners that run it stop running it. You can undo this.", confirmLabel: "Delete", danger: true }).then((ok) => ok && apply("deleteScript", { script: s.id })); }}>
-                ×
+              <span class="icon"><Icon name="script" /></span> {s.name}
+              <button class="row-del" title="Delete" onClick={(e) => { e.stopPropagation(); void askConfirm({ title: `Delete script "${s.name}"?`, message: "States and listeners that run it stop running it. You can undo this.", confirmLabel: "Delete", danger: true }).then((ok) => ok && apply("deleteScript", { script: s.id })); }}>
+                <Icon name="trash" />
               </button>
             </div>
           )}

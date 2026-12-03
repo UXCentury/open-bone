@@ -2,6 +2,7 @@ import { For, Show } from "solid-js";
 import { askConfirm, askText, uniqueName } from "../dialogs.tsx";
 import { animationId, apply, doc, mode, selectedBoneIds, time, toast } from "../state.ts";
 import { Section } from "./fields.tsx";
+import { Icon } from "../icons.tsx";
 
 /**
  * The pose library (left panel): save the selected bones' pose (or every bone's), then click a pose to put it back:
@@ -35,7 +36,7 @@ export function PosesSection() {
   };
 
   return (
-    <Section title="Poses" actions={<button title="Save the selected bones' pose (or every bone's) to the pose library" onClick={() => void save()}>+</button>}>
+    <Section title="Poses" actions={<button title="Save the selected bones' pose (or every bone's) to the pose library" onClick={() => void save()}><Icon name="add" /></button>}>
       <For each={poses()} fallback={<div class="muted pad">Pose the rig and press + to keep the pose</div>}>
         {(p) => (
           <div
@@ -48,7 +49,7 @@ export function PosesSection() {
               if (name && name !== p.name) apply("updatePose", { pose: p.id, name });
             }}
           >
-            <span class="icon">✋</span> {p.name}
+            <span class="icon"><Icon name="pose" /></span> {p.name}
             <Show when={Object.keys(p.bones).length !== doc().skeleton.bones.length}>
               <span class="muted" title="Bones in this pose"> {Object.keys(p.bones).length}</span>
             </Show>
@@ -60,7 +61,7 @@ export function PosesSection() {
                 void askConfirm({ title: `Delete pose “${p.name}”?`, message: "Keys made with it stay. You can undo this.", confirmLabel: "Delete", danger: true }).then((ok) => ok && apply("deletePose", { pose: p.id }));
               }}
             >
-              ×
+              <Icon name="trash" />
             </button>
           </div>
         )}

@@ -2,6 +2,7 @@ import { type ImportReport, type OpenBoneDocument, guessRetargetMapping, importC
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from "solid-js";
 import { isDesktop } from "../storage.ts";
 import { apply, doc, toast } from "../state.ts";
+import { Icon } from "../icons.tsx";
 
 /**
  * ☰ Menu → Import from project… (like Spine's "Import data"): open another .obone/.obonb, pick animations and skins
@@ -198,14 +199,14 @@ export function ImportDialog() {
             <div class="import-body">
               <h3>Imported</h3>
               <ul class="import-report">
-                <For each={report()!.animations}>{(a) => <li>▶ {a.from}{a.name !== a.from ? ` → ${a.name}` : ""}{a.replaced ? " (replaced)" : ""}</li>}</For>
-                <For each={report()!.skins}>{(k) => <li>● {k.from}{k.name !== k.from ? ` → ${k.name}` : ""} · {k.attachments} attachments</li>}</For>
+                <For each={report()!.animations}>{(a) => <li><Icon name="animation" size={12} /> {a.from}{a.name !== a.from ? ` → ${a.name}` : ""}{a.replaced ? " (replaced)" : ""}</li>}</For>
+                <For each={report()!.skins}>{(k) => <li><Icon name="circleDot" size={12} /> {k.from}{k.name !== k.from ? ` → ${k.name}` : ""} · {k.attachments} attachments</li>}</For>
                 <Show when={report()!.bones}>
-                  <li>🦴 {report()!.bones} bones, {report()!.slots} slots, {report()!.constraints} constraints</li>
+                  <li><Icon name="bone" size={12} /> {report()!.bones} bones, {report()!.slots} slots, {report()!.constraints} constraints</li>
                 </Show>
                 <Show when={report()!.images.length + report()!.sounds.length + report()!.events.length}>
                   <li class="muted">
-                    Also added: {[...report()!.images.map((x) => `🖼 ${x}`), ...report()!.sounds.map((x) => `♪ ${x}`), ...report()!.events.map((x) => `⚡ ${x}`)].join(", ")}
+                    Also added: {[...report()!.images.map((x) => `image ${x}`), ...report()!.sounds.map((x) => `sound ${x}`), ...report()!.events.map((x) => `event ${x}`)].join(", ")}
                   </li>
                 </Show>
               </ul>

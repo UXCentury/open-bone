@@ -111,6 +111,7 @@ import {
   motionPaths,
   setMotionPaths,
 } from "../state.ts";
+import { Icon, type IconName } from "../icons.tsx";
 
 export const [smInstance, setSmInstance] = createSignal<StateMachineInstance | null>(null);
 /** For the Outline panel: the main view (artboard px → screen: x + ax·zoom) and a way to centre it on a point. */
@@ -166,7 +167,7 @@ export const viewportApi: {
   /** The skeleton the viewport has posed this frame (the 3D view draws it in depth). */
   skeleton: (() => Skeleton | null) | null;
 } = { info: null, centerOn: null, skeleton: null };
-export const [eventLog, setEventLog] = createSignal<string[]>([]);
+export const [eventLog, setEventLog] = createSignal<{ icon?: IconName; text: string }[]>([]);
 let quickjs: ScriptHost | null = null;
 createQuickJsHost({ timeoutMs: 30 })
   .then((h) => (quickjs = h))
@@ -383,15 +384,15 @@ export function Viewport() {
     smInstance()?.dispose();
     if (!data || !sk) return setSmInstance(null);
     const inst = new StateMachineInstance(sk, data, { scriptHost: editorScriptHost() });
-    const logLine = (s: string) => setEventLog((l) => [s, ...l].slice(0, 60));
-    inst.on("event", (e) => logLine(`⚡ ${e.name}${e.string ? ` "${e.string}"` : ""}`));
+    const logLine = (text: string, icon?: IconName) => setEventLog((l) => [{ text, icon }, ...l].slice(0, 60));
+    inst.on("event", (e) => logLine(`${e.name}${e.string ? ` "${e.string}"` : ""}`, "event"));
     inst.on("stateChange", (e) => logLine(`→ [${e.layer}] ${e.from ?? "∅"} → ${e.to}`));
-    inst.on("log", (a) => logLine(`📝 ${a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" ")}`));
-    inst.on("error", (e) => logLine(`⛔ ${e.message}`));
+    inst.on("log", (a) => logLine(a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" "), "script"));
+    inst.on("error", (e) => logLine(e.message, "error"));
     inst.on("audio", (c) => {
       playCommand(c);
-      if (c.type === "play") logLine(`🔊 ${store.doc.audio?.sounds.find((s) => s.id === c.sound)?.name ?? c.sound}${c.loop ? " ⟳" : ""} (${c.source})`);
-      else if (c.type === "stop") logLine(`🔇 stop ${c.id}${c.fade ? ` (fade ${c.fade}s)` : ""}`);
+      if (c.type === "play") logLine(`${store.doc.audio?.sounds.find((s) => s.id === c.sound)?.name ?? c.sound}${c.loop ? " (loop)" : ""} (${c.source})`, "speaker");
+      else if (c.type === "stop") logLine(`stop ${c.id}${c.fade ? ` (fade ${c.fade}s)` : ""}`, "muted");
     });
     setSmInstance(inst);
   }
@@ -2521,16 +2522,16 @@ export function Viewport() {
       <div class="view-bar" style={{ display: view3d() ? "none" : undefined }} onPointerDown={(e) => e.stopPropagation()}>
         <div class="seg">
           <button classList={{ active: viewAids().grid }} aria-pressed={viewAids().grid} title={tip("Grid", "view.grid")} onClick={() => toggleViewAid("grid")}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 5.5h14M1 10.5h14M5.5 1v14M10.5 1v14" /></svg>
+            <Icon name="grid" />
           </button>
           <button classList={{ active: viewAids().rulers }} aria-pressed={viewAids().rulers} title={`${tip("Rulers and guides", "view.rulers")}. Drag from a ruler to add a guide; drag it back to remove.`} onClick={() => toggleViewAid("rulers")}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 11.5l10-10 3 3-10 10z M4 9l1.5 1.5M6 7l2 2M8 5l1.5 1.5M10 3l2 2" /></svg>
+            <Icon name="ruler" />
           </button>
           <button classList={{ active: viewAids().snap }} aria-pressed={viewAids().snap} title="Snapping (hold Ctrl/⌘ while dragging to bypass)" onClick={() => toggleViewAid("snap")}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v6a4 4 0 0 0 8 0V2M4 5h3M9 5h3" /></svg>
+            <Icon name="magnet" />
           </button>
           <button classList={{ active: aidsOpen() }} aria-expanded={aidsOpen()} title="Grid and snapping options" onClick={() => setAidsOpen(!aidsOpen())}>
-            ▾
+            <Icon name="chevronDown" size={12} />
           </button>
         </div>
         <button
@@ -2601,7 +2602,7 @@ export function Viewport() {
           </label>
         </Show>
         <button onClick={fit} title={tip("Fit artboard", "view.fit")}>
-          ⤢
+          <Icon name="fit" />
         </button>
       </div>
       <Show when={view3d()}>
@@ -2609,7 +2610,7 @@ export function Viewport() {
       </Show>
       <div class="viewport-hint" style={{ display: view3d() ? "none" : undefined }}>
         {running()
-          ? "▶ Running state machine — interact with the artboard"
+          ? <><Icon name="play" size={10} fill /> Running state machine — interact with the artboard</>
           : `${mode() === "animate" ? `ANIMATE${currentAnimation() ? ` · ${currentAnimation()!.name} @ ${time().toFixed(2)}s` : " · no animation"}` : `SETUP${grabTarget() === "part" ? " · PARTS" : ""}`}${activeSkin() ? ` · SKIN ${activeSkin()!.name}` : ""} · ${toolHint()} · ${kbd("help.palette")}: all commands`}
       </div>
     </div>
@@ -2705,7 +2706,7 @@ function WeightTools() {
         </label>
       </div>
       <div class="muted small" title="Locked bones keep their weights while you paint, smooth, prune or auto-weight; the other bones renormalise around them">
-        Bones on this mesh · colour: click to paint it · 🔒 locks{meshSel().length ? ` · % of the ${meshSel().length} selected` : ""}
+        Bones on this mesh · colour: click to paint it · <Icon name="lock" size={11} /> locks{meshSel().length ? ` · % of the ${meshSel().length} selected` : ""}
       </div>
       <div class="lock-list">
         <For each={meshBones()}>
@@ -2723,7 +2724,7 @@ function WeightTools() {
                 title={`${isLocked(b) ? "Unlock" : "Lock"} ${boneName(b)}${weightBone() === b ? " (the bone being painted)" : ""}`}
                 onClick={() => toggleLockedBone(b)}
               >
-                {isLocked(b) ? "🔒" : "🔓"} {boneName(b)}
+                <Icon name={isLocked(b) ? "lock" : "unlock"} size={12} /> {boneName(b)}
                 <Show when={selShare().has(b)}>
                   <span class="weight-pct">{Math.round((selShare().get(b) ?? 0) * 100)}%</span>
                 </Show>
@@ -2748,7 +2749,7 @@ function WeightTools() {
               <label class="field weight-row" title={`Set ${boneName(r.bone)} on the selected vertices; the other unlocked bones share the rest`}>
                 <span>
                   <button class="lock-btn" classList={{ on: isLocked(r.bone) }} title={isLocked(r.bone) ? "Locked: keeps its weight. Click to unlock" : "Lock: keep this bone's weight while changing the others"} onClick={(e) => { e.preventDefault(); toggleLockedBone(r.bone); }}>
-                    {isLocked(r.bone) ? "🔒" : "🔓"}
+                    <Icon name={isLocked(r.bone) ? "lock" : "unlock"} size={12} />
                   </button>
                   {boneName(r.bone)}
                 </span>
@@ -2851,7 +2852,7 @@ function MeshPanel() {
               {t().att.weights ? " · weighted" : ""}
             </div>
             <Show when={t().att.linked}>
-              <div class="hint warn">🔗 Linked to “{t().att.linked!.mesh}”: its vertices and weights come from there, so select and edit that mesh (or unlink this one in the Inspector).</div>
+              <div class="hint warn"><Icon name="link" size={12} /> Linked to “{t().att.linked!.mesh}”: its vertices and weights come from there, so select and edit that mesh (or unlink this one in the Inspector).</div>
             </Show>
             <Show when={tool() === "mesh"}>
               <Show

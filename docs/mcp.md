@@ -66,7 +66,7 @@ and a state machine that waves when clicked."*
 
 ## Live editing
 
-Click **⚡ Connect MCP** in the editor to watch an agent work. The server sends its document, and from then on both
+Click **Connect MCP** in the editor to watch an agent work. The server sends its document, and from then on both
 sides exchange ops:
 
 ```mermaid

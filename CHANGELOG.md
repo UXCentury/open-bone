@@ -2,6 +2,14 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
+## Unreleased
+
+### Editor
+- **New icons.** The toolbar, panels, timeline, menus and dialogs use one icon set ([Lucide](https://lucide.dev), ISC) in place of emoji and text symbols: the same size and stroke everywhere, drawn in the theme's text colour, and bundled with the editor so the desktop app stays offline. Tooltips and labels are unchanged.
+
+### Website
+- The landing page's feature cards and the live players' trigger buttons use the same icons, and the guides name buttons by their labels.
+
 ## 0.4.16 (2026-12-02)
 
 ### Editor

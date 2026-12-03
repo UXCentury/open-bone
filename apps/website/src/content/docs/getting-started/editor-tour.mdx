@@ -11,19 +11,19 @@ import Shot from "../../../components/Shot.astro";
 
 | Area | What it holds |
 |---|---|
-| **Toolbar** (top) | Menu, undo/redo, **▶ Play**, the **Setup / Animate** switch, the tools, **Bone / Part**, the pick filter, **+ Add**, mute, **View**, shortcuts and **⚡ Connect MCP** |
+| **Toolbar** (top) | Menu, undo/redo, **Play**, the **Setup / Animate** switch, the tools, **Bone / Part**, the pick filter, **Add**, mute, **View**, shortcuts and **Connect MCP** |
 | **Skeleton** (left) | The tree of bones, slots and attachments, with search, eyes (visibility) and locks; below it skins, images, audio, animations, events and state machines |
 | **Viewport** (centre) | The artboard. Wheel zooms, <kbd>Alt</kbd>/right-drag pans, <kbd>F</kbd> fits. Grid, pixel grid, rulers and guides, snapping, image smoothing, background, onion skin and motion paths are in its corner |
 | **Inspector** (right) | Properties of whatever is selected: the document, a bone, slot, attachment, constraint, sound or bus. **Preview** shows the result as shipped, **Outline** lists everything |
 | **Timeline** (bottom) | The dopesheet or graph of the current animation, the **State Machine** editor and the **Scripts** panel. **From video…** keys an animation from a video of a person |
 
-Every panel can be dragged to another side or grouped with others, and **☰ Menu → Layout** saves your own layouts.
+Every panel can be dragged to another side or grouped with others, and **Menu → Layout** saves your own layouts.
 
 ## Setup and Animate
 
 - **Setup mode** builds the rig: bones, slots, attachments, constraints and their rest values (the *setup pose*).
-- **Animate mode** (<kbd>`</kbd> toggles) records keys. With **● Rec** on, any change you make at the playhead becomes a
-  key in the current animation; the Inspector's ◆ buttons key one property.
+- **Animate mode** (<kbd>`</kbd> toggles) records keys. With **Rec** on, any change you make at the playhead becomes a
+  key in the current animation; the Inspector's diamond key buttons key one property.
 
 ## Tools
 
@@ -60,6 +60,6 @@ dockable workspace.
 
 ## Play mode
 
-**▶ Play** (<kbd>P</kbd>) runs the file as it will ship, with its state machine, scripts, sound and pointer
+**Play** (<kbd>P</kbd>) runs the file as it will ship, with its state machine, scripts, sound and pointer
 interaction. The **Inputs** panel sets inputs and fires triggers, and the log shows every state change. See
 [State machines](/guides/state-machines/).

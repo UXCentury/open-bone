@@ -23,6 +23,7 @@
     "@tauri-apps/plugin-opener": "^2.7.2",
     "ag-psd": "^34.1.0",
     "idb-keyval": "^6.2.2",
+    "lucide-solid": "1.86.0",
     "mp4-muxer": "5.2.2",
     "solid-js": "^1.9.9",
     "three": "^0.187.0",

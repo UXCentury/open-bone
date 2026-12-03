@@ -1,6 +1,7 @@
 import { type AnimationData, type Curve, type Key, type Timeline as TL } from "@openbone/core";
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { apply, doc, setPlaying, setTime, time, transaction } from "../state.ts";
+import { Icon } from "../icons.tsx";
 
 /**
  * Graph view of the Timeline: the real values of every numeric timeline over time, as curves. Keys can be dragged
@@ -519,9 +520,9 @@ export function GraphView(props: {
           <line class="graph-playhead" x1={X(time())} x2={X(time())} y1={0} y2={size().h} />
         </svg>
         <div class="graph-tools" onPointerDown={(e) => e.stopPropagation()}>
-          <button title="Zoom out" onClick={() => zoom(1 / 1.25, 1 / 1.25, size().w / 2, size().h / 2)}>−</button>
-          <button title="Zoom in" onClick={() => zoom(1.25, 1.25, size().w / 2, size().h / 2)}>+</button>
-          <button title="Fit curves (F, or double-click empty space)" onClick={fit}>⛶</button>
+          <button title="Zoom out" onClick={() => zoom(1 / 1.25, 1 / 1.25, size().w / 2, size().h / 2)}><Icon name="minus" /></button>
+          <button title="Zoom in" onClick={() => zoom(1.25, 1.25, size().w / 2, size().h / 2)}><Icon name="add" /></button>
+          <button title="Fit curves (F, or double-click empty space)" onClick={fit}><Icon name="fit" /></button>
         </div>
       </div>
     </div>

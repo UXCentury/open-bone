@@ -3,6 +3,7 @@ import { Show, createEffect, untrack } from "solid-js";
 import { audioMuted } from "../audio.ts";
 import { type PreviewParams, preview } from "../preview-player.ts";
 import { PEAK_RATE, decodedNow } from "../waveform.ts";
+import { Icon } from "../icons.tsx";
 
 /**
  * A small audio player for the Inspector: the waveform (played part highlighted, click or drag to seek), play/pause,
@@ -88,16 +89,16 @@ export function MiniPlayer(p: { id: string; asset: AudioAsset | undefined; volum
       />
       <div class="mini-controls">
         <button class="mini-btn" disabled={!decoded()} title={playing() ? "Pause" : "Play"} aria-label={playing() ? "Pause" : "Play"} onClick={() => (playing() ? pause() : play())}>
-          {playing() ? "⏸" : "▶"}
+          <Icon name={playing() ? "pause" : "play"} fill />
         </button>
         <button class="mini-btn" disabled={!playing() && pos() === 0} title="Stop" aria-label="Stop" onClick={stop}>
-          ■
+          <Icon name="stop" fill />
         </button>
         <span class="mini-time">
           {clock(pos())} / {clock(duration())}
         </span>
         <Show when={p.loop}>
-          <span class="mini-tag" title="This sound loops">⟳ loop</span>
+          <span class="mini-tag" title="This sound loops"><Icon name="loop" size={11} /> loop</span>
         </Show>
         <Show when={audioMuted()}>
           <span class="mini-tag warn" title="Editor audio is muted (speaker button in the toolbar)">muted</span>
