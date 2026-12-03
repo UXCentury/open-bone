@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.18
+
+- No changes to the Unity package; released with OpenBone 0.4.18 (an editor fix for sprite sequence thumbnails), so every package keeps the same version.
+
 ## 0.4.17
 
 - No changes to the Unity package; released with OpenBone 0.4.17 (new icons in the editor and on the website), so every package keeps the same version.
