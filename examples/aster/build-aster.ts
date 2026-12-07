@@ -44,6 +44,8 @@ function img(name: string, file: string, k = K / STORE): Part {
   return (parts[name] = { image: name, w, h, k });
 }
 for (const n of ["head", "ponytail", "torso", "sash", "skirt", "pauldron", "upperarm", "shin", "forearm", "fist", "palm", "thigh", "boot"]) img(n, `aster-${n}.png`);
+// Her left (far) arm is seen from its inner side: the palm side of the fist and the inside of the gauntlet.
+for (const n of ["fist-left", "forearm-left", "palm-right"]) img(n, `aster-${n}.png`);
 img("bg", "aster-bg.jpg", 1);
 for (const n of ["glow", "star", "ring", "slash", "streak", "burst", "flash", "orb"]) img(`fx-${n}`, `aster-fx-${n}.png`, 1);
 /** Frame-by-frame effects: hand-drawn in OpenSpriteLab (openspritelab/aster-fx.osl), and the finisher explosion cut from a
@@ -149,6 +151,9 @@ const shinAnkle: Pt = [0.5, 0.92];
 const bootAnkle: Pt = [0.31, 0.15];
 const bootSole = 0.965;
 const ARM = 0.88; // arms drawn a little smaller than the sheet
+// The gauntlet's cuff starts a little up the upper arm so the elbow never shows a seam when the arm bends; the wrist
+// (hand bone) moves back with it so the hand always sits on the end of the gauntlet.
+const ELBOW = -6;
 
 // Bone lengths in skeleton units.
 const len = (p: Part, a: Pt, b: Pt, scale = 1) => Math.hypot((b[0] - a[0]) * p.w, (b[1] - a[1]) * p.h * (p.sy ?? 1)) * p.k * scale;
@@ -188,7 +193,7 @@ for (const [side, sh] of [["far", shoulderFar], ["near", shoulderNear]] as const
   const at = inChest(sh);
   A("addBone", { name: `${side}-upper`, parent: "chest", x: at[0], y: at[1], rotation: 180, length: r2(upperLen) });
   A("addBone", { name: `${side}-fore`, parent: `${side}-upper`, x: r2(upperLen), length: r2(foreLen) });
-  A("addBone", { name: `${side}-hand`, parent: `${side}-fore`, x: r2(foreLen), length: 22 });
+  A("addBone", { name: `${side}-hand`, parent: `${side}-fore`, x: r2(foreLen + ELBOW), length: 22 });
 }
 // Legs with IK targets for the feet.
 const hipNear: Pt = [-24, -4];
@@ -238,9 +243,16 @@ A("addSequence", { slot: "aura-right", name: "fx-aura", frames: auraFrames, fps:
 region("ponytail", "tail1", P.ponytail, tailTie, [0, 0], 90);
 const DARK = "#b9bccb";
 region("far-upper", "far-upper", P.upperarm, upperTop, [0, 0], 90, { scale: ARM, color: DARK });
-region("far-fore", "far-fore", P.forearm, foreTop, [0, 0], 90, { scale: ARM, color: DARK });
-region("far-hand", "far-hand", P.fist, fistWrist, [0, 0], 90, { scale: ARM, color: DARK, name: "fist" });
+region("far-fore", "far-fore", P["forearm-left"], foreTop, [ELBOW, 0], 90, { scale: ARM, color: DARK });
+// The generated inner-side fist is drawn as a right hand (thumb on the wrong side for her left), so it is used mirrored.
+// Checked with thumb = palm normal x finger direction for a left hand: palm towards us, the thumb is on our left in
+// the raised guard, on top when the fist is thrown forward and on our right when the arm hangs; the mirrored picture
+// gives all three.
+region("far-hand", "far-hand", P["fist-left"], [0.5, 0.07], [0, 0], 90, { scale: ARM, color: DARK, name: "fist", mirror: true });
+// Left open hand: the open hand on the parts sheet shows its thumb towards the viewer with the palm forward, which is
+// her LEFT hand pushing to the right: "palm" (wrist bent back) for the strike, "open" (straight wrist) while charging.
 region("far-hand", "far-hand", P.palm, palmWrist, [0, 0], 0, { scale: ARM, color: DARK, name: "palm", skipSlot: true, activate: false });
+region("far-hand", "far-hand", P.palm, palmWrist, [0, 0], -90, { scale: ARM, color: DARK, name: "open", skipSlot: true, activate: false });
 A("updateSlot", { slot: "far-hand", attachment: "fist" });
 for (const [side, color] of [["far", DARK], ["near", undefined]] as const) {
   region(`${side}-thigh`, `${side}-thigh`, P.thigh, thighTop, [0, 0], 90, { color });
@@ -254,9 +266,11 @@ region("torso", "spine", P.torso, torsoHip, [0, 0], -90);
 region("sash", "sash1", P.sash, [0.58, 0.07], [0, 0], 90);
 region("head", "head", P.head, headNeck, [-14, 0], -90);
 region("near-upper", "near-upper", P.upperarm, upperTop, [0, 0], 90, { scale: ARM });
-region("near-fore", "near-fore", P.forearm, foreTop, [0, 0], 90, { scale: ARM });
+region("near-fore", "near-fore", P.forearm, foreTop, [ELBOW, 0], 90, { scale: ARM });
 region("near-hand", "near-hand", P.fist, fistWrist, [0, 0], 90, { scale: ARM, name: "fist" });
-region("near-hand", "near-hand", P.palm, palmWrist, [0, 0], 0, { scale: ARM, name: "palm", skipSlot: true, activate: false });
+// Right open hand: seen from its little-finger edge (back of the hand towards us, thumb hidden on the far side).
+region("near-hand", "near-hand", P["palm-right"], palmWrist, [0, 0], 0, { scale: ARM, name: "palm", skipSlot: true, activate: false });
+region("near-hand", "near-hand", P["palm-right"], palmWrist, [0, 0], -90, { scale: ARM, name: "open", skipSlot: true, activate: false });
 A("updateSlot", { slot: "near-hand", attachment: "fist" });
 region("pauldron", "near-upper", P.pauldron, [0.48, 0.2], [-6, 2], 90, { scale: 0.9 });
 

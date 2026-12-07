@@ -59,7 +59,7 @@ interface Arms {
   far: [number, number, number];
   near: [number, number, number];
 }
-const GUARD: Arms = { far: [-42, 58, 40], near: [-106, 40, 30] };
+const GUARD: Arms = { far: [-64, 74, 74], near: [-106, 40, 30] };
 function pose(over: Pose = {}, arms: Partial<Arms> = {}): Pose {
   const p: Pose = { ...STANCE, ...over };
   const chestW = p["hip.rotation"] + p["spine.rotation"] + p["chest.rotation"];
@@ -245,8 +245,8 @@ function idle() {
   const T = 2;
   // A light fighting bounce (two per loop) with breathing in the chest.
   const up = pose();
-  const down = pose({ "hip.y": hipY - 22, "chest.rotation": -3, "head.rotation": 9 }, { far: [-45, 54, 36], near: [-109, 36, 26] });
-  const breathe = pose({ "hip.y": hipY - 15, "chest.rotation": -0.5, "head.rotation": 7 }, { far: [-40, 60, 42], near: [-103, 44, 34] });
+  const down = pose({ "hip.y": hipY - 22, "chest.rotation": -3, "head.rotation": 9 }, { far: [-67, 70, 70], near: [-109, 36, 26] });
+  const breathe = pose({ "hip.y": hipY - 15, "chest.rotation": -0.5, "head.rotation": 7 }, { far: [-61, 78, 78], near: [-103, 44, 34] });
   keyPoses(a, [
     [0, up, EASE],
     [0.5, down, EASE],
@@ -265,12 +265,12 @@ function combo() {
   const a = "combo";
   A("createAnimation", { name: a });
   const ready = pose();
-  const jabWind = pose({ "hip.x": -4, "spine.rotation": 86, "head.rotation": 6 }, { far: [-60, 40, 30] });
+  const jabWind = pose({ "hip.x": -4, "spine.rotation": 86, "head.rotation": 6 }, { far: [-72, 52, 46] });
   const jab = pose({ "hip.x": 14, "far-foot.x": 84, "spine.rotation": 78, "chest.rotation": -4, "head.rotation": 12 }, { far: [4, 2, 0], near: [-106, 40, 30] });
-  const crossWind = pose({ "hip.x": 6, "far-foot.x": 84, "spine.rotation": 86, "hip.rotation": 3 }, { far: [-50, 50, 40], near: [-120, 40, 30] });
+  const crossWind = pose({ "hip.x": 6, "far-foot.x": 84, "spine.rotation": 86, "hip.rotation": 3 }, { far: [-62, 64, 62], near: [-120, 40, 30] });
   const cross = pose(
     { "hip.x": 30, "hip.y": hipY - 22, "far-foot.x": 92, "near-foot.x": -40, "near-foot.rotation": -10, "spine.rotation": 72, "chest.rotation": -6, "head.rotation": 16 },
-    { far: [-60, 62, 50], near: [2, 0, -2] },
+    { far: [-70, 72, 70], near: [2, 0, -2] },
   );
   const chamber = pose(
     { "hip.x": 10, "hip.y": hipY - 4, "far-foot.x": 70, "far-foot.y": 150, "far-foot.rotation": -30, "near-foot.x": -46, "spine.rotation": 98, "chest.rotation": 2, "head.rotation": -4 },
@@ -284,7 +284,7 @@ function combo() {
     { "hip.x": 6, "hip.y": hipY - 6, "far-foot.x": 96, "far-foot.y": 130, "far-foot.rotation": -20, "near-foot.x": -50, "spine.rotation": 96, "head.rotation": 0 },
     { far: [-36, 62, 50], near: [-110, 30, 20] },
   );
-  const land = pose({ "hip.y": hipY - 26, "far-foot.x": 70, "spine.rotation": 82 }, { far: [-48, 52, 36], near: [-108, 38, 28] });
+  const land = pose({ "hip.y": hipY - 26, "far-foot.x": 70, "spine.rotation": 82 }, { far: [-70, 68, 68], near: [-108, 38, 28] });
   keyPoses(a, [
     [0, ready, WIND],
     [0.07, jabWind, SNAP],
@@ -399,7 +399,9 @@ function special() {
     [3.3, pose({ "body.x": 0 })],
   ]);
   // Hands open for the push.
-  for (const h of ["far-hand", "near-hand"]) attach(a, h, [[0, "fist"], [0.3, "palm"], [2.7, "fist"]]);
+  // Open hands cupped round the light (straight wrists) while charging, then the palm strike (wrists bent back) on the push.
+  attach(a, "near-hand", [[0, "fist"], [0.3, "open"], [1.12, "palm"], [2.7, "fist"]]);
+  attach(a, "far-hand", [[0, "fist"], [0.3, "open"], [1.12, "palm"], [2.7, "fist"]]);
   // Charge light between the palms.
   const chargeAt = boneAt(a, "fx-near-hand", 0.8);
   const bodyX = 0; // body is still at 0 while charging
