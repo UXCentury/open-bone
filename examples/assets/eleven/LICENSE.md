@@ -34,7 +34,7 @@ of this repository, so you can reuse them in your own OpenBone projects.
 | `pearl/pearl-{bg.jpg,logo,plaque,button-spin,button-plus,button-minus,coin,bubble,sparkle}.png` | `slot/pearl-of-the-deep.obone` | Sunken-temple background, title logo and UI pieces |
 | `pearl/pearl-music.mp3` | `slot/pearl-of-the-deep.obone` | Looping marimba and kalimba background music |
 | `pearl/pearl-{spin,stop,win,bigwin,riptide}.wav` | `slot/pearl-of-the-deep.obone` | Seamless reel-spin loop, reel stop, win chime, big-win fanfare, Riptide water surge |
-| `aster/aster-{head,ponytail,torso,skirt,sash,pauldron,upperarm,forearm,fist,palm,thigh,shin,boot}.png` | `aster/aster.obone` | Aster's body parts (three-quarter view), cut from one parts sheet drawn with the turnaround below as its reference (the sash's belt strip was trimmed and the top of the thigh faded so they sit under the torso's belt and the skirt) |
+| `aster/aster-{head,ponytail,torso,skirt,sash,pauldron,upperarm,forearm,fist,palm,thigh,shin,boot}.png` | `aster/aster.obone` | Aster's body parts (three-quarter view), cut from one parts sheet drawn with the turnaround below as its reference (the top ends at its belt, the sash's belt strip was trimmed and the top of the thigh faded, so the belt sits right on the skirt's waistband) |
 | `aster/aster-view-{front,threequarter,side,back}.png` | `aster/aster.obone` | Aster's turnaround drawings, from one turnaround sheet (upscaled with Topaz Image Upscale and cut out with BiRefNet in ElevenLabs Flows) |
 | `aster/aster-bg.jpg` | `aster/aster.obone` | Mountaintop shrine courtyard at dusk |
 | `aster/aster-{swing,hit,charge,blast,turn}.wav` | `aster/aster.obone` | Punch whoosh, hit impact, energy charge, Nova Strike blast, spin shimmer |

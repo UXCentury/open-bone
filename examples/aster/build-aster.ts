@@ -247,7 +247,9 @@ for (const [side, color] of [["far", DARK], ["near", undefined]] as const) {
   region(`${side}-boot`, `${side}-foot`, P.boot, bootAnkle, [0, 0], 0, { color });
   region(`${side}-shin`, `${side}-shin`, P.shin, shinKnee, [0, 0], 90, { color });
 }
-region("skirt", "skirt", P.skirt, [0.5, 0.06], [0, 4], 0, { scale: SKIRT });
+// The top ends at its belt (the hip pivot); the skirt's navy waistband tucks under the belt and its pleats start just
+// below it (pleat line 0.36 of the skirt art, 10 units under the belt).
+region("skirt", "skirt", P.skirt, [0.5, 0.36], [0, -14], 0, { scale: SKIRT });
 region("torso", "spine", P.torso, torsoHip, [0, 0], -90);
 region("sash", "sash1", P.sash, [0.58, 0.07], [0, 0], 90);
 region("head", "head", P.head, headNeck, [-14, 0], -90);
