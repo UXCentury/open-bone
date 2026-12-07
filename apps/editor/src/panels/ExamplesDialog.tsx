@@ -11,6 +11,7 @@ import { renderInstance } from "./Preview.tsx";
 import { Icon } from "../icons.tsx";
 
 const EXAMPLES: { id: string; title: string; text: string; tags: string[] }[] = [
+  { id: "aster/aster", title: "Aster: Nova Strike", text: "An anime fighter with a jab, cross and high-kick combo, a charged Nova Strike finisher and a turnaround that swaps between her front, side and back drawings. Her ponytail, skirt and sash swing with physics. Hand-drawn OpenSpriteLab effects, a video explosion, voice lines and a battle theme. Use the buttons or click her.", tags: ["Physics", "Sequences", "Particles", "Audio"] },
   { id: "windswept", title: "Windswept", text: "A girl on a windy cliff speaks two Japanese lines with lip sync while her hair, the tree, the grass, fog and gulls move in the wind; buttons make her talk, send gulls or a gust, and mute the music or sound effects.", tags: ["Lip sync", "Mesh", "Particles", "Audio"] },
   { id: "slot/pearl-of-the-deep", title: "Pearl of the Deep", text: "A 3x3 slot with a multiplier reel, played in demo credits: reels spin and stop left to right, Tide Pearl wilds and the Riptide nudge collect multipliers, and Ondra the sea serpent cheers on big wins. All game logic is one script.", tags: ["Script", "Sequences", "Particles", "Audio"] },
   { id: "knight", title: "Knight", text: "Side-view knight with sword and shield: walk on a scrolling castle road (click it), attack (click him), salute (click the helmet).", tags: ["IK legs", "Parallax", "Audio"] },

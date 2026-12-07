@@ -1,0 +1,3802 @@
+{
+  "format": 1,
+  "name": "aster-fx",
+  "sprites": [
+    {
+      "id": "sprite_1",
+      "name": "impact",
+      "width": 384,
+      "height": 384,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_2",
+          "name": "ring",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_5",
+              "name": "ring",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "ring",
+                "radius": 70.0,
+                "thickness": 14.0,
+                "sweep": 360.0,
+                "start": 0.0
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 1.5,
+                "seed": 0,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#5fd8ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        },
+        {
+          "id": "layer_3",
+          "name": "burst",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_6",
+              "name": "burst",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "burst",
+                "radius": 60.0,
+                "inner_radius": 22.0,
+                "spikes": 13,
+                "seed": 4
+              },
+              "style": {
+                "fill": {
+                  "radial": {
+                    "center": [
+                      0.0,
+                      0.0
+                    ],
+                    "radius": 120.0,
+                    "stops": [
+                      [
+                        0.0,
+                        "#ffffff"
+                      ],
+                      [
+                        0.45,
+                        "#d8f8ff"
+                      ],
+                      [
+                        1.0,
+                        "#3aa8ff"
+                      ]
+                    ]
+                  }
+                },
+                "stroke": null,
+                "wobble": 1.2,
+                "seed": 0,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            },
+            {
+              "type": "core",
+              "color": "#ffffff",
+              "width": 6.0,
+              "strength": 1.0
+            }
+          ]
+        },
+        {
+          "id": "layer_4",
+          "name": "shards",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_7",
+              "name": "sparks",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "sparks",
+                "count": 26,
+                "rx": 70.0,
+                "ry": 70.0,
+                "size": 14.0,
+                "seed": 7,
+                "kind": "shard"
+              },
+              "style": {
+                "fill": "#e0faff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 0,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#bff6ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_57",
+      "name": "impact_08",
+      "width": 384,
+      "height": 384,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_58",
+          "name": "ring",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.14999998,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_59",
+              "name": "ring",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "ring",
+                "radius": 170.0,
+                "thickness": 3.0,
+                "sweep": 360.0,
+                "start": 0.0
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 1.5,
+                "seed": 55434,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#5fd8ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        },
+        {
+          "id": "layer_60",
+          "name": "burst",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_61",
+              "name": "burst",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "burst",
+                "radius": 200.0,
+                "inner_radius": 48.0,
+                "spikes": 13,
+                "seed": 4
+              },
+              "style": {
+                "fill": {
+                  "radial": {
+                    "center": [
+                      0.0,
+                      0.0
+                    ],
+                    "radius": 120.0,
+                    "stops": [
+                      [
+                        0.0,
+                        "#ffffff"
+                      ],
+                      [
+                        0.45,
+                        "#d8f8ff"
+                      ],
+                      [
+                        1.0,
+                        "#3aa8ff"
+                      ]
+                    ]
+                  }
+                },
+                "stroke": null,
+                "wobble": 1.2,
+                "seed": 55434,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            },
+            {
+              "type": "core",
+              "color": "#ffffff",
+              "width": 6.0,
+              "strength": 1.0
+            }
+          ]
+        },
+        {
+          "id": "layer_62",
+          "name": "shards",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.19999999,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_63",
+              "name": "sparks",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "sparks",
+                "count": 26,
+                "rx": 185.0,
+                "ry": 185.0,
+                "size": 14.0,
+                "seed": 7,
+                "kind": "shard"
+              },
+              "style": {
+                "fill": "#e0faff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 55434,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#bff6ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "anim:impact"
+      ],
+      "post": []
+    },
+    {
+      "id": "sprite_50",
+      "name": "impact_07",
+      "width": 384,
+      "height": 384,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_51",
+          "name": "ring",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.1673469,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_52",
+              "name": "ring",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "ring",
+                "radius": 167.7551,
+                "thickness": 3.3877544,
+                "sweep": 360.0,
+                "start": 0.0
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 1.5,
+                "seed": 47515,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#5fd8ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        },
+        {
+          "id": "layer_53",
+          "name": "burst",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.020408154,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_54",
+              "name": "burst",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "burst",
+                "radius": 196.93878,
+                "inner_radius": 47.30612,
+                "spikes": 13,
+                "seed": 4
+              },
+              "style": {
+                "fill": {
+                  "radial": {
+                    "center": [
+                      0.0,
+                      0.0
+                    ],
+                    "radius": 120.0,
+                    "stops": [
+                      [
+                        0.0,
+                        "#ffffff"
+                      ],
+                      [
+                        0.45,
+                        "#d8f8ff"
+                      ],
+                      [
+                        1.0,
+                        "#3aa8ff"
+                      ]
+                    ]
+                  }
+                },
+                "stroke": null,
+                "wobble": 1.2,
+                "seed": 47515,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            },
+            {
+              "type": "core",
+              "color": "#ffffff",
+              "width": 6.0,
+              "strength": 1.0
+            }
+          ]
+        },
+        {
+          "id": "layer_55",
+          "name": "shards",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.21632653,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_56",
+              "name": "sparks",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "sparks",
+                "count": 26,
+                "rx": 182.2449,
+                "ry": 182.2449,
+                "size": 14.0,
+                "seed": 7,
+                "kind": "shard"
+              },
+              "style": {
+                "fill": "#e0faff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 47515,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#bff6ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "anim:impact"
+      ],
+      "post": []
+    },
+    {
+      "id": "sprite_43",
+      "name": "impact_06",
+      "width": 384,
+      "height": 384,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_44",
+          "name": "ring",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.21938771,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_45",
+              "name": "ring",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "ring",
+                "radius": 161.02042,
+                "thickness": 4.5510197,
+                "sweep": 360.0,
+                "start": 0.0
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 1.5,
+                "seed": 39596,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#5fd8ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        },
+        {
+          "id": "layer_46",
+          "name": "burst",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.081632614,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_47",
+              "name": "burst",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "burst",
+                "radius": 187.75511,
+                "inner_radius": 45.22449,
+                "spikes": 13,
+                "seed": 4
+              },
+              "style": {
+                "fill": {
+                  "radial": {
+                    "center": [
+                      0.0,
+                      0.0
+                    ],
+                    "radius": 120.0,
+                    "stops": [
+                      [
+                        0.0,
+                        "#ffffff"
+                      ],
+                      [
+                        0.45,
+                        "#d8f8ff"
+                      ],
+                      [
+                        1.0,
+                        "#3aa8ff"
+                      ]
+                    ]
+                  }
+                },
+                "stroke": null,
+                "wobble": 1.2,
+                "seed": 39596,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            },
+            {
+              "type": "core",
+              "color": "#ffffff",
+              "width": 6.0,
+              "strength": 1.0
+            }
+          ]
+        },
+        {
+          "id": "layer_48",
+          "name": "shards",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.26530606,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_49",
+              "name": "sparks",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "sparks",
+                "count": 26,
+                "rx": 173.9796,
+                "ry": 173.9796,
+                "size": 14.0,
+                "seed": 7,
+                "kind": "shard"
+              },
+              "style": {
+                "fill": "#e0faff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 39596,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#bff6ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "anim:impact"
+      ],
+      "post": []
+    },
+    {
+      "id": "sprite_36",
+      "name": "impact_05",
+      "width": 384,
+      "height": 384,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_37",
+          "name": "ring",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.30612242,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_38",
+              "name": "ring",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "ring",
+                "radius": 149.79593,
+                "thickness": 6.4897957,
+                "sweep": 360.0,
+                "start": 0.0
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 1.5,
+                "seed": 31677,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#5fd8ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        },
+        {
+          "id": "layer_39",
+          "name": "burst",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.18367344,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_40",
+              "name": "burst",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "burst",
+                "radius": 172.44897,
+                "inner_radius": 41.755104,
+                "spikes": 13,
+                "seed": 4
+              },
+              "style": {
+                "fill": {
+                  "radial": {
+                    "center": [
+                      0.0,
+                      0.0
+                    ],
+                    "radius": 120.0,
+                    "stops": [
+                      [
+                        0.0,
+                        "#ffffff"
+                      ],
+                      [
+                        0.45,
+                        "#d8f8ff"
+                      ],
+                      [
+                        1.0,
+                        "#3aa8ff"
+                      ]
+                    ]
+                  }
+                },
+                "stroke": null,
+                "wobble": 1.2,
+                "seed": 31677,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            },
+            {
+              "type": "core",
+              "color": "#ffffff",
+              "width": 6.0,
+              "strength": 1.0
+            }
+          ]
+        },
+        {
+          "id": "layer_41",
+          "name": "shards",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.34693873,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_42",
+              "name": "sparks",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "sparks",
+                "count": 26,
+                "rx": 160.20409,
+                "ry": 160.20409,
+                "size": 14.0,
+                "seed": 7,
+                "kind": "shard"
+              },
+              "style": {
+                "fill": "#e0faff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 31677,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#bff6ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "anim:impact"
+      ],
+      "post": []
+    },
+    {
+      "id": "sprite_29",
+      "name": "impact_04",
+      "width": 384,
+      "height": 384,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_30",
+          "name": "ring",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.42755097,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_31",
+              "name": "ring",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "ring",
+                "radius": 134.08163,
+                "thickness": 9.204081,
+                "sweep": 360.0,
+                "start": 0.0
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 1.5,
+                "seed": 23758,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#5fd8ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        },
+        {
+          "id": "layer_32",
+          "name": "burst",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.32653058,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_33",
+              "name": "burst",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "burst",
+                "radius": 151.02042,
+                "inner_radius": 36.89796,
+                "spikes": 13,
+                "seed": 4
+              },
+              "style": {
+                "fill": {
+                  "radial": {
+                    "center": [
+                      0.0,
+                      0.0
+                    ],
+                    "radius": 120.0,
+                    "stops": [
+                      [
+                        0.0,
+                        "#ffffff"
+                      ],
+                      [
+                        0.45,
+                        "#d8f8ff"
+                      ],
+                      [
+                        1.0,
+                        "#3aa8ff"
+                      ]
+                    ]
+                  }
+                },
+                "stroke": null,
+                "wobble": 1.2,
+                "seed": 23758,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            },
+            {
+              "type": "core",
+              "color": "#ffffff",
+              "width": 6.0,
+              "strength": 1.0
+            }
+          ]
+        },
+        {
+          "id": "layer_34",
+          "name": "shards",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.46122444,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_35",
+              "name": "sparks",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "sparks",
+                "count": 26,
+                "rx": 140.91837,
+                "ry": 140.91837,
+                "size": 14.0,
+                "seed": 7,
+                "kind": "shard"
+              },
+              "style": {
+                "fill": "#e0faff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 23758,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#bff6ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "anim:impact"
+      ],
+      "post": []
+    },
+    {
+      "id": "sprite_22",
+      "name": "impact_03",
+      "width": 384,
+      "height": 384,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_23",
+          "name": "ring",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.5836735,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_24",
+              "name": "ring",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "ring",
+                "radius": 113.87755,
+                "thickness": 12.693877,
+                "sweep": 360.0,
+                "start": 0.0
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 1.5,
+                "seed": 15839,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#5fd8ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        },
+        {
+          "id": "layer_25",
+          "name": "burst",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.5102041,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_26",
+              "name": "burst",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "burst",
+                "radius": 123.46939,
+                "inner_radius": 30.65306,
+                "spikes": 13,
+                "seed": 4
+              },
+              "style": {
+                "fill": {
+                  "radial": {
+                    "center": [
+                      0.0,
+                      0.0
+                    ],
+                    "radius": 120.0,
+                    "stops": [
+                      [
+                        0.0,
+                        "#ffffff"
+                      ],
+                      [
+                        0.45,
+                        "#d8f8ff"
+                      ],
+                      [
+                        1.0,
+                        "#3aa8ff"
+                      ]
+                    ]
+                  }
+                },
+                "stroke": null,
+                "wobble": 1.2,
+                "seed": 15839,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            },
+            {
+              "type": "core",
+              "color": "#ffffff",
+              "width": 6.0,
+              "strength": 1.0
+            }
+          ]
+        },
+        {
+          "id": "layer_27",
+          "name": "shards",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.60816324,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_28",
+              "name": "sparks",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "sparks",
+                "count": 26,
+                "rx": 116.12245,
+                "ry": 116.12245,
+                "size": 14.0,
+                "seed": 7,
+                "kind": "shard"
+              },
+              "style": {
+                "fill": "#e0faff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 15839,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#bff6ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "anim:impact"
+      ],
+      "post": []
+    },
+    {
+      "id": "sprite_15",
+      "name": "impact_02",
+      "width": 384,
+      "height": 384,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_16",
+          "name": "ring",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.77448976,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_17",
+              "name": "ring",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "ring",
+                "radius": 89.18367,
+                "thickness": 16.959183,
+                "sweep": 360.0,
+                "start": 0.0
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 1.5,
+                "seed": 7920,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#5fd8ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        },
+        {
+          "id": "layer_18",
+          "name": "burst",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.7346939,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_19",
+              "name": "burst",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "burst",
+                "radius": 89.79591,
+                "inner_radius": 23.020409,
+                "spikes": 13,
+                "seed": 4
+              },
+              "style": {
+                "fill": {
+                  "radial": {
+                    "center": [
+                      0.0,
+                      0.0
+                    ],
+                    "radius": 120.0,
+                    "stops": [
+                      [
+                        0.0,
+                        "#ffffff"
+                      ],
+                      [
+                        0.45,
+                        "#d8f8ff"
+                      ],
+                      [
+                        1.0,
+                        "#3aa8ff"
+                      ]
+                    ]
+                  }
+                },
+                "stroke": null,
+                "wobble": 1.2,
+                "seed": 7920,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            },
+            {
+              "type": "core",
+              "color": "#ffffff",
+              "width": 6.0,
+              "strength": 1.0
+            }
+          ]
+        },
+        {
+          "id": "layer_20",
+          "name": "shards",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.78775513,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_21",
+              "name": "sparks",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "sparks",
+                "count": 26,
+                "rx": 85.81633,
+                "ry": 85.81633,
+                "size": 14.0,
+                "seed": 7,
+                "kind": "shard"
+              },
+              "style": {
+                "fill": "#e0faff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 7920,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#bff6ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "anim:impact"
+      ],
+      "post": []
+    },
+    {
+      "id": "sprite_8",
+      "name": "impact_01",
+      "width": 384,
+      "height": 384,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_9",
+          "name": "ring",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_10",
+              "name": "ring",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "ring",
+                "radius": 60.0,
+                "thickness": 22.0,
+                "sweep": 360.0,
+                "start": 0.0
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 1.5,
+                "seed": 1,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#5fd8ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        },
+        {
+          "id": "layer_11",
+          "name": "burst",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_12",
+              "name": "burst",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "burst",
+                "radius": 50.0,
+                "inner_radius": 14.0,
+                "spikes": 13,
+                "seed": 4
+              },
+              "style": {
+                "fill": {
+                  "radial": {
+                    "center": [
+                      0.0,
+                      0.0
+                    ],
+                    "radius": 120.0,
+                    "stops": [
+                      [
+                        0.0,
+                        "#ffffff"
+                      ],
+                      [
+                        0.45,
+                        "#d8f8ff"
+                      ],
+                      [
+                        1.0,
+                        "#3aa8ff"
+                      ]
+                    ]
+                  }
+                },
+                "stroke": null,
+                "wobble": 1.2,
+                "seed": 1,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            },
+            {
+              "type": "core",
+              "color": "#ffffff",
+              "width": 6.0,
+              "strength": 1.0
+            }
+          ]
+        },
+        {
+          "id": "layer_13",
+          "name": "shards",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_14",
+              "name": "sparks",
+              "visible": true,
+              "transform": {
+                "x": 192.0,
+                "y": 192.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "sparks",
+                "count": 26,
+                "rx": 50.0,
+                "ry": 50.0,
+                "size": 14.0,
+                "seed": 7,
+                "kind": "shard"
+              },
+              "style": {
+                "fill": "#e0faff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 1,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#bff6ff",
+              "radius": 8.0,
+              "strength": 1.3
+            },
+            {
+              "type": "glow",
+              "color": "#3a7bff",
+              "radius": 26.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "anim:impact"
+      ],
+      "post": []
+    },
+    {
+      "id": "sprite_64",
+      "name": "bolt_01",
+      "width": 320,
+      "height": 320,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_65",
+          "name": "bolts",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_66",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 126.5,
+                "y": 102.0,
+                "rotation": -30.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 110.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 10
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 0,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            },
+            {
+              "id": "item_67",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 236.7,
+                "y": 166.7,
+                "rotation": 95.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 130.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 11
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 0,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            },
+            {
+              "id": "item_68",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 110.1,
+                "y": 231.3,
+                "rotation": 215.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 150.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 12
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 0,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#7fe8ff",
+              "radius": 6.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a5bff",
+              "radius": 22.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_69",
+      "name": "bolt_02",
+      "width": 320,
+      "height": 320,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_70",
+          "name": "bolts",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_71",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 174.7,
+                "y": 84.4,
+                "rotation": 11.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 130.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 17
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 1,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            },
+            {
+              "id": "item_72",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 220.4,
+                "y": 222.6,
+                "rotation": 136.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 150.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 18
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 1,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            },
+            {
+              "id": "item_73",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 95.0,
+                "y": 176.2,
+                "rotation": 256.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 110.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 19
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 1,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#7fe8ff",
+              "radius": 6.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a5bff",
+              "radius": 22.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_74",
+      "name": "bolt_03",
+      "width": 320,
+      "height": 320,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_75",
+          "name": "bolts",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_76",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 228.6,
+                "y": 106.4,
+                "rotation": 52.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 150.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 24
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 2,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            },
+            {
+              "id": "item_77",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 163.5,
+                "y": 226.9,
+                "rotation": 177.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 110.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 25
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 2,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            },
+            {
+              "id": "item_78",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 91.4,
+                "y": 125.0,
+                "rotation": 297.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 130.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 26
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 2,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#7fe8ff",
+              "radius": 6.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a5bff",
+              "radius": 22.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_79",
+      "name": "bolt_04",
+      "width": 320,
+      "height": 320,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_80",
+          "name": "bolts",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_81",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 226.9,
+                "y": 163.5,
+                "rotation": 93.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 110.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 31
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 3,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            },
+            {
+              "id": "item_82",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 112.6,
+                "y": 220.7,
+                "rotation": 218.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 130.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 32
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 3,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            },
+            {
+              "id": "item_83",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 127.4,
+                "y": 79.3,
+                "rotation": 338.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 150.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 33
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 3,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#7fe8ff",
+              "radius": 6.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a5bff",
+              "radius": 22.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_84",
+      "name": "bolt_05",
+      "width": 320,
+      "height": 320,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_85",
+          "name": "bolts",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_86",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 215.4,
+                "y": 213.5,
+                "rotation": 134.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 130.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 38
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 4,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            },
+            {
+              "id": "item_87",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 74.6,
+                "y": 176.6,
+                "rotation": 259.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 150.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 39
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 4,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            },
+            {
+              "id": "item_88",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 181.8,
+                "y": 96.7,
+                "rotation": 379.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 110.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 40
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 4,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#7fe8ff",
+              "radius": 6.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a5bff",
+              "radius": 22.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_89",
+      "name": "bolt_06",
+      "width": 320,
+      "height": 320,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_90",
+          "name": "bolts",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_91",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 167.6,
+                "y": 246.7,
+                "rotation": 175.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 150.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 45
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 5,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            },
+            {
+              "id": "item_92",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 102.0,
+                "y": 126.5,
+                "rotation": 300.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 110.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 46
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 5,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            },
+            {
+              "id": "item_93",
+              "name": "lightning",
+              "visible": true,
+              "transform": {
+                "x": 226.7,
+                "y": 121.5,
+                "rotation": 420.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "lightning",
+                "length": 130.0,
+                "width": 6.0,
+                "branches": 2,
+                "seed": 47
+              },
+              "style": {
+                "fill": "#e8fbff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 5,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#7fe8ff",
+              "radius": 6.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a5bff",
+              "radius": 22.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_94",
+      "name": "flame_01",
+      "width": 256,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_95",
+          "name": "flame",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_96",
+              "name": "flame",
+              "visible": true,
+              "transform": {
+                "x": 128.0,
+                "y": 448.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "flame",
+                "w": 170.0,
+                "h": 360.0,
+                "tongues": 6,
+                "seed": 3
+              },
+              "style": {
+                "fill": "#ffd27a",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 0,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "gradient_map",
+              "stops": [
+                [
+                  0.0,
+                  "#0b1a6a"
+                ],
+                [
+                  0.45,
+                  "#2f7bff"
+                ],
+                [
+                  0.75,
+                  "#8fe8ff"
+                ],
+                [
+                  1.0,
+                  "#ffffff"
+                ]
+              ],
+              "opacity": 1.0
+            },
+            {
+              "type": "glow",
+              "color": "#6fd8ff",
+              "radius": 8.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a4bff",
+              "radius": 30.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_97",
+      "name": "flame_02",
+      "width": 256,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_98",
+          "name": "flame",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_99",
+              "name": "flame",
+              "visible": true,
+              "transform": {
+                "x": 128.0,
+                "y": 448.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "flame",
+                "w": 170.0,
+                "h": 370.0,
+                "tongues": 6,
+                "seed": 4
+              },
+              "style": {
+                "fill": "#ffd27a",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 1,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "gradient_map",
+              "stops": [
+                [
+                  0.0,
+                  "#0b1a6a"
+                ],
+                [
+                  0.45,
+                  "#2f7bff"
+                ],
+                [
+                  0.75,
+                  "#8fe8ff"
+                ],
+                [
+                  1.0,
+                  "#ffffff"
+                ]
+              ],
+              "opacity": 1.0
+            },
+            {
+              "type": "glow",
+              "color": "#6fd8ff",
+              "radius": 8.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a4bff",
+              "radius": 30.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_100",
+      "name": "flame_03",
+      "width": 256,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_101",
+          "name": "flame",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_102",
+              "name": "flame",
+              "visible": true,
+              "transform": {
+                "x": 128.0,
+                "y": 448.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "flame",
+                "w": 170.0,
+                "h": 380.0,
+                "tongues": 6,
+                "seed": 5
+              },
+              "style": {
+                "fill": "#ffd27a",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 2,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "gradient_map",
+              "stops": [
+                [
+                  0.0,
+                  "#0b1a6a"
+                ],
+                [
+                  0.45,
+                  "#2f7bff"
+                ],
+                [
+                  0.75,
+                  "#8fe8ff"
+                ],
+                [
+                  1.0,
+                  "#ffffff"
+                ]
+              ],
+              "opacity": 1.0
+            },
+            {
+              "type": "glow",
+              "color": "#6fd8ff",
+              "radius": 8.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a4bff",
+              "radius": 30.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_103",
+      "name": "flame_04",
+      "width": 256,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_104",
+          "name": "flame",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_105",
+              "name": "flame",
+              "visible": true,
+              "transform": {
+                "x": 128.0,
+                "y": 448.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "flame",
+                "w": 170.0,
+                "h": 390.0,
+                "tongues": 6,
+                "seed": 6
+              },
+              "style": {
+                "fill": "#ffd27a",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 3,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "gradient_map",
+              "stops": [
+                [
+                  0.0,
+                  "#0b1a6a"
+                ],
+                [
+                  0.45,
+                  "#2f7bff"
+                ],
+                [
+                  0.75,
+                  "#8fe8ff"
+                ],
+                [
+                  1.0,
+                  "#ffffff"
+                ]
+              ],
+              "opacity": 1.0
+            },
+            {
+              "type": "glow",
+              "color": "#6fd8ff",
+              "radius": 8.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a4bff",
+              "radius": 30.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_106",
+      "name": "flame_05",
+      "width": 256,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_107",
+          "name": "flame",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_108",
+              "name": "flame",
+              "visible": true,
+              "transform": {
+                "x": 128.0,
+                "y": 448.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "flame",
+                "w": 170.0,
+                "h": 360.0,
+                "tongues": 6,
+                "seed": 7
+              },
+              "style": {
+                "fill": "#ffd27a",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 4,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "gradient_map",
+              "stops": [
+                [
+                  0.0,
+                  "#0b1a6a"
+                ],
+                [
+                  0.45,
+                  "#2f7bff"
+                ],
+                [
+                  0.75,
+                  "#8fe8ff"
+                ],
+                [
+                  1.0,
+                  "#ffffff"
+                ]
+              ],
+              "opacity": 1.0
+            },
+            {
+              "type": "glow",
+              "color": "#6fd8ff",
+              "radius": 8.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a4bff",
+              "radius": 30.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_109",
+      "name": "flame_06",
+      "width": 256,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_110",
+          "name": "flame",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_111",
+              "name": "flame",
+              "visible": true,
+              "transform": {
+                "x": 128.0,
+                "y": 448.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "flame",
+                "w": 170.0,
+                "h": 370.0,
+                "tongues": 6,
+                "seed": 8
+              },
+              "style": {
+                "fill": "#ffd27a",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 5,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "gradient_map",
+              "stops": [
+                [
+                  0.0,
+                  "#0b1a6a"
+                ],
+                [
+                  0.45,
+                  "#2f7bff"
+                ],
+                [
+                  0.75,
+                  "#8fe8ff"
+                ],
+                [
+                  1.0,
+                  "#ffffff"
+                ]
+              ],
+              "opacity": 1.0
+            },
+            {
+              "type": "glow",
+              "color": "#6fd8ff",
+              "radius": 8.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a4bff",
+              "radius": 30.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_112",
+      "name": "flame_07",
+      "width": 256,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_113",
+          "name": "flame",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_114",
+              "name": "flame",
+              "visible": true,
+              "transform": {
+                "x": 128.0,
+                "y": 448.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "flame",
+                "w": 170.0,
+                "h": 380.0,
+                "tongues": 6,
+                "seed": 9
+              },
+              "style": {
+                "fill": "#ffd27a",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 6,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "gradient_map",
+              "stops": [
+                [
+                  0.0,
+                  "#0b1a6a"
+                ],
+                [
+                  0.45,
+                  "#2f7bff"
+                ],
+                [
+                  0.75,
+                  "#8fe8ff"
+                ],
+                [
+                  1.0,
+                  "#ffffff"
+                ]
+              ],
+              "opacity": 1.0
+            },
+            {
+              "type": "glow",
+              "color": "#6fd8ff",
+              "radius": 8.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a4bff",
+              "radius": 30.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_115",
+      "name": "flame_08",
+      "width": 256,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_116",
+          "name": "flame",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_117",
+              "name": "flame",
+              "visible": true,
+              "transform": {
+                "x": 128.0,
+                "y": 448.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "flame",
+                "w": 170.0,
+                "h": 390.0,
+                "tongues": 6,
+                "seed": 10
+              },
+              "style": {
+                "fill": "#ffd27a",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 7,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "gradient_map",
+              "stops": [
+                [
+                  0.0,
+                  "#0b1a6a"
+                ],
+                [
+                  0.45,
+                  "#2f7bff"
+                ],
+                [
+                  0.75,
+                  "#8fe8ff"
+                ],
+                [
+                  1.0,
+                  "#ffffff"
+                ]
+              ],
+              "opacity": 1.0
+            },
+            {
+              "type": "glow",
+              "color": "#6fd8ff",
+              "radius": 8.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a4bff",
+              "radius": 30.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_118",
+      "name": "slash",
+      "width": 512,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_119",
+          "name": "slash",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_120",
+              "name": "slash",
+              "visible": true,
+              "transform": {
+                "x": 256.0,
+                "y": 256.0,
+                "rotation": -35.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "slash",
+                "length": 420.0,
+                "width": 70.0,
+                "count": 1,
+                "spacing": null,
+                "curve": 0.55
+              },
+              "style": {
+                "fill": "#eafcff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 0,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 6.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 24.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [],
+      "post": []
+    },
+    {
+      "id": "sprite_136",
+      "name": "slash_06",
+      "width": 512,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_137",
+          "name": "slash",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.19999999,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_138",
+              "name": "slash",
+              "visible": true,
+              "transform": {
+                "x": 256.0,
+                "y": 256.0,
+                "rotation": -35.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "slash",
+                "length": 470.0,
+                "width": 14.0,
+                "count": 1,
+                "spacing": null,
+                "curve": 0.55
+              },
+              "style": {
+                "fill": "#eafcff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 39596,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 6.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 24.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "anim:slash"
+      ],
+      "post": []
+    },
+    {
+      "id": "sprite_133",
+      "name": "slash_05",
+      "width": 512,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_134",
+          "name": "slash",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.232,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_135",
+              "name": "slash",
+              "visible": true,
+              "transform": {
+                "x": 256.0,
+                "y": 256.0,
+                "rotation": -35.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "slash",
+                "length": 456.8,
+                "width": 16.640003,
+                "count": 1,
+                "spacing": null,
+                "curve": 0.55
+              },
+              "style": {
+                "fill": "#eafcff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 31677,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 6.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 24.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "anim:slash"
+      ],
+      "post": []
+    },
+    {
+      "id": "sprite_130",
+      "name": "slash_04",
+      "width": 512,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_131",
+          "name": "slash",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.32799995,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_132",
+              "name": "slash",
+              "visible": true,
+              "transform": {
+                "x": 256.0,
+                "y": 256.0,
+                "rotation": -35.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "slash",
+                "length": 417.2,
+                "width": 24.559998,
+                "count": 1,
+                "spacing": null,
+                "curve": 0.55
+              },
+              "style": {
+                "fill": "#eafcff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 23758,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 6.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 24.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "anim:slash"
+      ],
+      "post": []
+    },
+    {
+      "id": "sprite_127",
+      "name": "slash_03",
+      "width": 512,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_128",
+          "name": "slash",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.48799998,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_129",
+              "name": "slash",
+              "visible": true,
+              "transform": {
+                "x": 256.0,
+                "y": 256.0,
+                "rotation": -35.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "slash",
+                "length": 351.2,
+                "width": 37.760002,
+                "count": 1,
+                "spacing": null,
+                "curve": 0.55
+              },
+              "style": {
+                "fill": "#eafcff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 15839,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 6.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 24.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "anim:slash"
+      ],
+      "post": []
+    },
+    {
+      "id": "sprite_124",
+      "name": "slash_02",
+      "width": 512,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_125",
+          "name": "slash",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.712,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_126",
+              "name": "slash",
+              "visible": true,
+              "transform": {
+                "x": 256.0,
+                "y": 256.0,
+                "rotation": -35.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "slash",
+                "length": 258.8,
+                "width": 56.240005,
+                "count": 1,
+                "spacing": null,
+                "curve": 0.55
+              },
+              "style": {
+                "fill": "#eafcff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 7920,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 6.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 24.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "anim:slash"
+      ],
+      "post": []
+    },
+    {
+      "id": "sprite_121",
+      "name": "slash_01",
+      "width": 512,
+      "height": 512,
+      "background": null,
+      "pivot": null,
+      "layers": [
+        {
+          "id": "layer_122",
+          "name": "slash",
+          "visible": true,
+          "locked": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "clip": false,
+          "items": [
+            {
+              "id": "item_123",
+              "name": "slash",
+              "visible": true,
+              "transform": {
+                "x": 256.0,
+                "y": 256.0,
+                "rotation": -35.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              },
+              "shape": {
+                "type": "slash",
+                "length": 140.0,
+                "width": 80.0,
+                "count": 1,
+                "spacing": null,
+                "curve": 0.55
+              },
+              "style": {
+                "fill": "#eafcff",
+                "stroke": null,
+                "wobble": 0.0,
+                "seed": 1,
+                "opacity": 1.0,
+                "details": true,
+                "texture": "",
+                "erase": false
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "glow",
+              "color": "#9ff0ff",
+              "radius": 6.0,
+              "strength": 1.4
+            },
+            {
+              "type": "glow",
+              "color": "#2a6bff",
+              "radius": 24.0,
+              "strength": 0.9
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "anim:slash"
+      ],
+      "post": []
+    }
+  ],
+  "palette": [
+    "#1b1b22",
+    "#f4efe6",
+    "#e8dcc0",
+    "#8a96a3",
+    "#ff2d3a",
+    "#f08a5d",
+    "#ffd23f",
+    "#2fb59a",
+    "#2a6bff",
+    "#c77dff",
+    "#3a3f52",
+    "#6b3a2a"
+  ],
+  "next_id": 139
+}

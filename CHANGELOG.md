@@ -2,6 +2,11 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
+## Unreleased
+
+### Examples
+- **Aster**, an anime fighter showcase (Menu → Examples…): a turnaround, idle with hair and skirt physics, a three-hit combo and the Nova Strike special, with particle auras, hand-drawn effect sequences, a video-cut finisher explosion, voice lines, sound effects and a looping battle theme with a MUSIC toggle.
+
 ## 0.4.18 (2026-12-03)
 
 ### Editor

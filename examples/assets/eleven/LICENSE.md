@@ -34,3 +34,13 @@ of this repository, so you can reuse them in your own OpenBone projects.
 | `pearl/pearl-{bg.jpg,logo,plaque,button-spin,button-plus,button-minus,coin,bubble,sparkle}.png` | `slot/pearl-of-the-deep.obone` | Sunken-temple background, title logo and UI pieces |
 | `pearl/pearl-music.mp3` | `slot/pearl-of-the-deep.obone` | Looping marimba and kalimba background music |
 | `pearl/pearl-{spin,stop,win,bigwin,riptide}.wav` | `slot/pearl-of-the-deep.obone` | Seamless reel-spin loop, reel stop, win chime, big-win fanfare, Riptide water surge |
+| `aster/aster-{head,ponytail,torso,skirt,sash,pauldron,upperarm,forearm,fist,palm,thigh,shin,boot}.png` | `aster/aster.obone` | Aster's body parts (three-quarter view), cut from one parts sheet drawn with the turnaround below as its reference (the sash's belt strip was trimmed and the top of the thigh faded so they sit under the torso's belt and the skirt) |
+| `aster/aster-view-{front,threequarter,side,back}.png` | `aster/aster.obone` | Aster's turnaround drawings, from one turnaround sheet (upscaled with Topaz Image Upscale and cut out with BiRefNet in ElevenLabs Flows) |
+| `aster/aster-bg.jpg` | `aster/aster.obone` | Mountaintop shrine courtyard at dusk |
+| `aster/aster-{swing,hit,charge,blast,turn}.wav` | `aster/aster.obone` | Punch whoosh, hit impact, energy charge, Nova Strike blast, spin shimmer |
+| `aster/aster-{kick,crackle}.wav` | `aster/aster.obone` | Heavy kick impact and the electric crackle while she charges |
+| `aster/aster-voice-{ha,hah,hyah,nova,tooslow,ready}.wav` | `aster/aster.obone` | "Ha!", "Hah!", "Hyah!", "Nova… Strike!", "Too slow!" and "Ready when you are." (voice: Mint), cut from longer takes |
+| `aster/aster-music.mp3` | `aster/aster.obone` | Looping taiko-and-guitar battle theme (made seamless with a crossfade) |
+| `aster/aster-boom_0001…0041.jpg` | `aster/aster.obone` | The Nova Strike explosion, cut from a generated video (Seedance 2.5 Flash in ElevenLabs Flows) on black, for an additive slot |
+| `aster/aster-osl-{impact,bolt,flame,slash}_NN.png` | `aster/aster.obone` | Hand-drawn impact, lightning, blue flame and blade-arc frames, drawn with [OpenSpriteLab](https://github.com/UXCentury/open-sprite-lab) from `aster/openspritelab/aster-fx.osl` (not generated with ElevenLabs) |
+| `aster/aster-fx-*.png` | `aster/aster.obone` | Glow, star, ring, slash, streak, burst, flash and orb sprites, drawn procedurally by `aster/make-fx.py` (not generated with ElevenLabs) |
