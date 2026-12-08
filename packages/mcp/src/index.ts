@@ -6,3 +6,4 @@ export { GUIDE } from "./guide.ts";
 export { packAtlas } from "./render.ts";
 export { EXPORT_FORMATS, type ExportFormat, type ExportRequest, type ExportResult, type AtlasExportOptions, exportFile, exportBaseName } from "./export.ts";
 export { type AtlasSettings, type AtlasScaleVariant, atlasBuildOptions, parseScaleVariants } from "@openbone/render-canvas";
+export { type ForeignSkeletonOptions, cutAtlasFromDisk, importSkeletonFile, partMasks } from "./skeleton-import.ts";

@@ -190,6 +190,41 @@ console.log(warnings, stats); // e.g. a state that played "salute" no longer has
 Options (all optional): `animations`, `stateMachines`, `scripts` and `skins` (id lists; the default skin is always
 kept), `pruneUnused` (default `true`), `nonessential` (default `true`) and `cleanUpAnimations` (default `false`).
 
+### Skeletons from other tools
+
+Skeleton JSON in the 3.8–4.2 layout (with its `.atlas` or loose images) and DragonBones 5.x files (`_ske.json`,
+`_tex.json`, `_tex.png`) turn into OpenBone documents. In Node, `importSkeletonFile` from
+[`@openbone/mcp`](https://github.com/UXCentury/open-bone/blob/main/packages/mcp/README.md) finds the atlas or images
+next to the JSON, cuts the atlas regions back into images and embeds them; the CLI does the same with
+`openbone import hero.json`.
+
+```ts
+import { writeFileSync } from "node:fs";
+import { serialize } from "@openbone/core";
+import { importSkeletonFile } from "@openbone/mcp";
+
+const { doc, warnings, missingImages } = await importSkeletonFile("art/hero.json"); // or hero_ske.json
+writeFileSync("hero.obone", serialize(doc));
+console.log(warnings); // anything that could only be approximated
+```
+
+### AutoRig
+
+`autoRig` builds a skeleton for a character made of separate image parts (one slot per part, for example a layered
+PSD): parts are recognised by slot name (head, torso, pelvis, upper arm, forearm, hand, thigh, shin, foot, left/right)
+and by where they overlap, each gets a bone at its joint, slots move onto their bones without moving on screen, and
+legs get IK. Pass alpha masks so joints follow the drawn shapes rather than image rectangles (`partMasks` in
+`@openbone/mcp` reads them in Node). `planAutoRig` returns the plan without changing anything.
+
+```ts
+import { readFileSync, writeFileSync } from "node:fs";
+import { DocumentStore, autoRig, parseDocument, serialize } from "@openbone/core";
+
+const store = new DocumentStore(parseDocument(readFileSync("parts.obone")));
+const { bones, ik, warnings } = autoRig(store, { ik: true, details: "share" }); // one undo step
+writeFileSync("rigged.obone", serialize(store.doc));
+```
+
 ## `@openbone/core/lite`
 
 ```ts

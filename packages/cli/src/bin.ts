@@ -1,9 +1,10 @@
 #!/usr/bin/env -S npx tsx
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { ATLAS_FILTERS, ATLAS_PIXEL_FORMATS, ATLAS_WRAPS, DocumentStore, deserialize, registry, serialize, summarize, validate } from "@openbone/core";
+import { existsSync } from "node:fs";
+import { ATLAS_FILTERS, ATLAS_PIXEL_FORMATS, ATLAS_WRAPS, DocumentStore, autoRig, deserialize, planAutoRig, registry, serialize, summarize, validate } from "@openbone/core";
 import { type AtlasSettings, parseScaleVariants } from "@openbone/mcp";
-import { EXPORT_FORMATS, type ExportFormat, ProjectSession, exportBaseName, exportFile, pose, renderGif, renderPng } from "@openbone/mcp";
+import { EXPORT_FORMATS, type ExportFormat, ProjectSession, exportBaseName, exportFile, importSkeletonFile, partMasks, pose, renderGif, renderPng } from "@openbone/mcp";
 import { expandGlob } from "./glob.ts";
 import { createQuickJsHost } from "@openbone/scripting";
 
@@ -38,6 +39,14 @@ Usage:
                --wrap-x clamp --wrap-y clamp (clamp | repeat | mirroredRepeat)
                --pixel-format RGBA8888 (RGBA8888 | RGB888 | RGBA4444 | RGB565 | Alpha)
                --page-format png|jpeg  --jpeg-quality 90  --resample bilinear|bicubic|nearest  --debug
+  openbone import   <skeleton.json> [--out hero.obone] [--atlas file.atlas] [--images dir] [--armature name] [--force]
+      skeleton JSON in the 3.8–4.2 layout with its .atlas (or a folder of images), or a DragonBones 5.x _ske.json
+      with its _tex.json and _tex.png; images are embedded. Default --out: <name>.obone next to the JSON.
+      Never replaces an existing file unless --force.
+  openbone autorig  <file.obone> [--out rigged.obone] [--slots head,torso,...] [--no-ik] [--details share|bones]
+                    [--root bone] [--dry-run]
+      build bones for a character made of separate image parts (slot names like head, upper arm, thigh; parts placed
+      where they overlap); legs get IK. Saves in place unless --out. --dry-run prints the plan and saves nothing.
   openbone apply    <file.obone> <op> '<json args>'     (edit a file with any op, e.g. addBone)
   openbone ops                                          (list every edit op with its description)
   openbone mcp [--project file.obone] [--http 7718]     (start the MCP server)
@@ -66,6 +75,7 @@ async function session(): Promise<ProjectSession> {
 /** Flags that take no value (everything else starting with -- takes the next argument). */
 const SWITCHES = new Set([
   "bones", "bounding-boxes", "transparent", "sequence", "single-file", "binary", "pack", "embed", "no-audio", "no-pot", "rotate", "strip-whitespace", "polygons", "premultiplied", "no-minify", "no-clip",
+  "force", "no-ik", "dry-run",
   "square", "multiple-of-4", "no-alias", "keep-blank", "no-edge-padding", "no-duplicate-padding", "bleed", "no-bleed", "debug",
 ]);
 
@@ -200,6 +210,44 @@ async function exportCommand() {
   }
 }
 
+async function importCommand() {
+  if (!file) throw new Error("Usage: openbone import <skeleton.json> [--out hero.obone]");
+  const out = path.resolve(opt("out") ?? path.join(path.dirname(file), `${path.basename(file).replace(/(_ske)?\.json$/i, "")}.obone`));
+  if (existsSync(out) && !argv.includes("--force")) throw new Error(`${shortPath(out)} already exists: pass --force to replace it, or --out another path`);
+  const r = await importSkeletonFile(file, { atlas: opt("atlas"), images: opt("images"), armature: opt("armature") });
+  const d = r.doc;
+  await mkdir(path.dirname(out), { recursive: true });
+  await writeFile(out, `${serialize(d)}\n`);
+  console.log(
+    `wrote ${shortPath(out)}: ${d.skeleton.bones.length} bones, ${d.skeleton.slots.length} slots, ${d.skeleton.skins.length} skin(s), ${d.animations.length} animation(s), ${d.images.length} image(s)`,
+  );
+  if (r.atlas) console.log(`atlas: ${shortPath(r.atlas)}`);
+  else if (r.imageDir) console.log(`images: ${shortPath(r.imageDir)}`);
+  if (r.missingImages.length) console.log(`missing images (${r.missingImages.length}): ${r.missingImages.join(", ")}`);
+  for (const w of r.warnings) console.log(`note: ${w}`);
+  const errors = validate(d).filter((i) => i.level === "error");
+  for (const i of errors) console.log(`ERROR ${i.path}: ${i.message}`);
+  if (errors.length || r.missingImages.length) process.exitCode = 1;
+}
+
+async function autorigCommand() {
+  const s = await session();
+  const details = choice("details", ["share", "bones"] as const);
+  const masks = await partMasks(s);
+  const opts = { slots: opt("slots")?.split(",").map((x) => x.trim()).filter(Boolean), ik: !argv.includes("--no-ik"), details, root: opt("root"), masks };
+  if (argv.includes("--dry-run")) {
+    const plan = planAutoRig(s.doc, opts);
+    for (const b of plan.bones) console.log(`bone ${b.name}${b.parent ? ` (under ${s.doc.skeleton.bones.find((x) => x.id === b.parent)?.name ?? b.parent})` : ""}`);
+    for (const k of plan.ik) console.log(`ik ${k.name}`);
+    for (const w of plan.warnings) console.log(`warning: ${w}`);
+    return;
+  }
+  const r = autoRig(s.store, opts);
+  const out = await s.save(opt("out"));
+  console.log(`wrote ${shortPath(out)}: ${r.bones} bone(s), ${r.slots} part(s)${r.ik ? `, ${r.ik} leg IK` : ""}`);
+  for (const w of r.warnings) console.log(`warning: ${w}`);
+}
+
 /** The usage lines for one command (the line naming it plus its indented continuation lines). */
 function commandHelp(name: string): string | undefined {
   const lines = HELP.split("\n");
@@ -219,6 +267,12 @@ async function main() {
   switch (cmd) {
     case "export":
       await exportCommand();
+      break;
+    case "import":
+      await importCommand();
+      break;
+    case "autorig":
+      await autorigCommand();
       break;
     case "validate": {
       const s = await session();

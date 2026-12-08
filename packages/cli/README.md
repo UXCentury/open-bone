@@ -42,6 +42,8 @@ Run `openbone --help` for the full usage text, or `openbone <command> --help` fo
 | `gif <file>` | Render an animation, or a state machine run, to an animated GIF. |
 | `simulate <file>` | Run a state machine headlessly and print a log of state changes, inputs, events and audio commands. |
 | `export <files or globs>...` | Export one or more files in any [export format](#export-formats). |
+| `import <skeleton.json>` | Turn a skeleton made in another 2D animation tool into an `.obone` file (see [import](#import)). |
+| `autorig <file>` | Build bones for a character made of separate image parts (see [autorig](#autorig)). |
 | `apply <file> <op> '<json>'` | Apply one edit op to a file and save it in place. Prints the op's result. |
 | `ops` | List every edit op with its group and description. |
 | `mcp` | Start the MCP server (see [`@openbone/mcp`](https://www.npmjs.com/package/@openbone/mcp)). |
@@ -111,6 +113,34 @@ Quote globs so the shell does not expand them. Each output is named after its so
 (default: the current folder). ZIPs carry the format in their name (`hero-atlas.zip`, `hero-web.zip`,
 `hero-png.zip`, `hero-spritesheet-godot.zip`), so several formats can share one folder. If some files fail, the others are still written, and the
 command exits with 1.
+
+### import
+
+```bash
+openbone import art/hero.json                         # writes art/hero.obone (atlas: art/hero.atlas)
+openbone import art/hero.json --images art/parts --out build/hero.obone
+openbone import mech/mecha_ske.json --armature mecha  # DragonBones: mecha_ske.json + mecha_tex.json + mecha_tex.png
+```
+
+Reads skeleton JSON in the 3.8–4.2 layout with its `.atlas` and page images (or a folder of loose images), or a
+DragonBones 5.x `_ske.json` with its `_tex.json` and `_tex.png`. Atlas regions are cut back into separate images and
+embedded. It prints what came over and a note for anything that could only be approximated, and exits with 1 when
+images are missing or the result has errors. An existing file is never replaced unless you pass `--force`.
+
+### autorig
+
+```bash
+openbone autorig parts.obone --dry-run                # print the bones it would make
+openbone autorig parts.obone --out rigged.obone
+openbone autorig parts.obone --no-ik --details bones --slots head,torso,pelvis
+```
+
+For a character made of separate image parts, one slot per part (for example a layered PSD): parts are recognised by
+slot name (head, neck, torso, pelvis, upper arm, forearm, hand, thigh, shin, foot, with left/right or L/R; hair, tail,
+skirt and cape hang off their usual part) and by where their pixels overlap. Each part gets a bone at its joint,
+slots move onto their bones without moving on screen, small details such as eyes share their part's bone
+(`--details bones` gives every part its own), and legs get IK with a foot target (`--no-ik` leaves it out). `--root`
+names the bone to build under. Saves in place unless `--out`.
 
 ### apply, ops
 

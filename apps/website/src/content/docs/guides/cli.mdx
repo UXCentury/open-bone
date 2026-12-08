@@ -130,6 +130,20 @@ Formats: `obone`, `json`, `obonb`, `atlas`, `png`, `jpeg`, `apng`, `gif`, `psd`,
   sounds and the other formats need nothing else.
 </Aside>
 
+## Import and rig
+
+```bash
+openbone import art/hero.json                      # skeleton JSON + hero.atlas → art/hero.obone
+openbone import mech/mecha_ske.json                # DragonBones: _ske.json + _tex.json + _tex.png
+openbone autorig parts.obone --dry-run             # the bones AutoRig would build for these image parts
+openbone autorig parts.obone --out rigged.obone
+```
+
+`import` reads skeleton JSON in the 3.8–4.2 layout with its atlas or images, or DragonBones 5.x files, and prints a note
+for anything it could only approximate; it never replaces an existing file unless you pass `--force`. `autorig` builds
+bones for a character made of separate image parts (one slot per part, named head, torso, upper arm, thigh…), with
+leg IK.
+
 ## Edit from scripts
 
 ```bash

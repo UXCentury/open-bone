@@ -11,6 +11,10 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 ### MCP
 - `import_skeleton` opens such a skeleton as the project (it finds the atlas or images next to the JSON). `auto_rig` runs AutoRig on the open project's image parts (`dryRun` returns the plan only).
 
+### CLI
+- `openbone import <skeleton.json>` writes such a skeleton (atlas or images found next to the JSON) as an `.obone` file, and never replaces an existing one unless `--force`. `openbone autorig <file>` runs AutoRig on a file's image parts (`--dry-run`, `--no-ik`, `--details`, `--slots`, `--root`, `--out`).
+- `@openbone/mcp` exports `importSkeletonFile`, `cutAtlasFromDisk` and `partMasks`, for importing and auto-rigging from Node code.
+
 ### Examples
 - **Aster**, an anime fighter showcase (Menu → Examples…): a turnaround, idle with hair and skirt physics, a three-hit combo and the Nova Strike special, with particle auras, hand-drawn effect sequences, a video-cut finisher explosion, voice lines, sound effects and a looping battle theme with a MUSIC toggle.
 
