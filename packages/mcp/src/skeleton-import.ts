@@ -60,6 +60,8 @@ export interface ForeignSkeletonOptions {
   /** Folder of loose images (default: the data's images path, else `images/` next to the JSON, else the JSON's folder). */
   images?: string;
   name?: string;
+  /** DragonBones: which armature to import (default: the one named like the file, else the biggest). */
+  armature?: string;
 }
 
 export async function importSkeletonFile(file: string, o: ForeignSkeletonOptions = {}): Promise<ImportResult & { atlas: string | null; imageDir: string | null }> {
@@ -82,7 +84,7 @@ export async function importSkeletonFile(file: string, o: ForeignSkeletonOptions
       for (const [k, v] of cut.images) images.set(k, v);
       if (cut.missingPages.length) notes.push(`Atlas page not found next to ${path.basename(tex)}: ${cut.missingPages.join(", ")}`);
     } else notes.push(`No texture atlas found (${path.basename(tex)}); pass atlas.`);
-    const r = importDragonBones(json, images, { name: o.name ?? stemName });
+    const r = importDragonBones(json, images, { name: o.name ?? stemName, armature: o.armature });
     return { ...r, warnings: [...notes, ...r.warnings], atlas: existsSync(tex) ? tex : null, imageDir: null };
   }
 

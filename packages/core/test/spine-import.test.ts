@@ -285,3 +285,32 @@ describe("draw order offsets", () => {
     expect(drawOrderFromOffsets(4, [{ slot: 1, offset: 1 }, { slot: 3, offset: -3 }])).toEqual([3, 0, 1, 2]);
   });
 });
+
+describe("path constraints", () => {
+  it("keeps the listed order of sibling bones and stays valid when bones are listed child first", () => {
+    const j = {
+      skeleton: { spine: "4.2.0" },
+      bones: [
+        { name: "root" },
+        { name: "c", parent: "root" },
+        { name: "b", parent: "root" },
+        { name: "a", parent: "root" },
+        { name: "chain1", parent: "root" },
+        { name: "chain2", parent: "chain1" },
+      ],
+      slots: [{ name: "track", bone: "root", attachment: "p" }],
+      skins: [{ name: "default", attachments: { track: { p: { type: "path", vertexCount: 6, lengths: [100], vertices: [0, 0, 0, 0, 50, 0, 50, 0, 100, 0, 100, 0] } } } }],
+      path: [
+        { name: "treads", bones: ["a", "b", "c"], target: "track" },
+        { name: "rope", bones: ["chain2", "chain1"], target: "track" },
+      ],
+    };
+    const { doc, warnings } = importSpine(j);
+    const name = (id: string) => doc.skeleton.bones.find((b) => b.id === id)!.name;
+    expect(doc.skeleton.path[0].bones.map(name)).toEqual(["a", "b", "c"]);
+    expect(doc.skeleton.path[1].bones.map(name)).toEqual(["chain1", "chain2"]);
+    expect(warnings.some((w) => w.includes('"rope"'))).toBe(true);
+    expect(warnings.some((w) => w.includes('"treads"'))).toBe(false);
+    expect(validate(doc).filter((i) => i.level === "error")).toEqual([]);
+  });
+});

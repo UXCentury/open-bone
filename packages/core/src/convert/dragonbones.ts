@@ -55,15 +55,18 @@ function parseText(text: string): Json {
 
 /**
  * Parse a DragonBones texture atlas JSON (`{imagePath, SubTexture: [...]}`) into crops. A `rotated` sub-texture is
- * stored turned 90° clockwise (the TexturePacker convention DragonBones' runtimes follow: its width/height are the
- * unturned size, and it covers height × width on the page).
+ * stored turned 90° clockwise (DragonBones' runtimes map a rotated region's uv (u, v) to (1 - v, u) on the page), and
+ * its width/height are the rectangle on the page, so the image itself is height × width.
  */
 export function parseDragonBonesAtlas(json: string | object): { page: string; crops: AtlasCrop[] } {
   const raw = parse(json);
   const page = String(raw.imagePath ?? (raw.name ? `${raw.name}.png` : ""));
   const crops: AtlasCrop[] = arr(raw.SubTexture).map((t) => {
-    const width = num(t.width, 0);
-    const height = num(t.height, 0);
+    // width/height are the rectangle as it sits on the page; a rotated region's own size is height × width
+    // (DragonBones' Slot swaps them back when drawing).
+    const rotated = !!t.rotated;
+    const width = rotated ? num(t.height, 0) : num(t.width, 0);
+    const height = rotated ? num(t.width, 0) : num(t.height, 0);
     const trimmed = t.frameWidth !== undefined || t.frameHeight !== undefined;
     return {
       name: imageKey(String(t.name ?? "")),
@@ -72,7 +75,7 @@ export function parseDragonBonesAtlas(json: string | object): { page: string; cr
       y: num(t.y, 0),
       width,
       height,
-      rotate: t.rotated ? 90 : 0,
+      rotate: rotated ? 90 : 0,
       offsetX: trimmed ? -num(t.frameX, 0) : 0,
       offsetY: trimmed ? -num(t.frameY, 0) : 0,
       originalWidth: trimmed ? num(t.frameWidth, width) : width,
@@ -259,7 +262,13 @@ export function importDragonBones(
   if (legacy) throw new Error(`DragonBones ${Number.isFinite(version) ? version : "4.x"} data: DragonBones 4.x and older are not supported; re-export as 5.5 JSON`);
 
   const armatures: Json[] = root.armature;
-  const arm = opts.armature !== undefined ? armatures.find((a) => a.name === opts.armature) : (armatures.find((a) => (a.type ?? "Armature") === "Armature") ?? armatures[0]);
+  // Default: the armature named like the project (or the file), else the biggest plain armature.
+  const plain = armatures.filter((a) => (a.type ?? "Armature") === "Armature");
+  const biggest = (plain.length ? plain : armatures).reduce<Json | undefined>((best, a) => (!best || arr(a.bone).length > arr(best.bone).length ? a : best), undefined);
+  const arm =
+    opts.armature !== undefined
+      ? armatures.find((a) => a.name === opts.armature)
+      : (armatures.find((a) => a.name && (a.name === root.name || a.name === opts.name)) ?? biggest);
   if (!arm) throw new Error(opts.armature !== undefined ? `Armature "${opts.armature}" not found. Available: ${armatures.map((a) => a.name).join(", ")}` : "DragonBones data has no armature");
   if (armatures.length > 1) warn(`Imported armature "${arm.name}"; the file has ${armatures.length} armatures (pick another with the armature option).`);
   if (arm.type && arm.type !== "Armature") warn(`Armature type "${arm.type}" is imported as a plain armature.`);
@@ -533,11 +542,6 @@ export function importDragonBones(
         const [sx, sy] = apply(toSlot, wx, -wy);
         vertices.push(round(sx), round(sy));
       }
-      const bindDiffers = [...binds.entries()].some(([bi, m]) => {
-        const s = boneByIndex[bi] && flip(world.get(boneByIndex[bi].id)!);
-        return s && Math.max(Math.abs(s.a - m.a), Math.abs(s.b - m.b), Math.abs(s.c - m.c), Math.abs(s.d - m.d), Math.abs(s.x - m.x), Math.abs(s.y - m.y)) > 1e-3;
-      });
-      if (bindDiffers) warn(`${where}: mesh bind pose (bonePose) differs from the bones' setup pose; weights are bound like DragonBones does, so the mesh looks the same as in DragonBones.`);
     } else {
       const m = d.transform ? dbMatrix(dbTransform(d.transform)) : identity();
       info.display = m;
@@ -733,7 +737,7 @@ export function importDragonBones(
       const attName = meshKeyOf.get(k)!;
       if (mesh.influences && !deformWarned) {
         deformWarned = true;
-        warn(`${where}: deform keys on weighted meshes are converted to one offset per vertex (DragonBones stores one per bone influence); vertices whose bones bind at different angles or scales move approximately.`);
+        warn("Deform keys on weighted meshes are converted to one offset per vertex (DragonBones stores one per bone influence); vertices whose bones bind at different angles or scales move approximately.");
       }
       const pos = layout(arr(rf.frame), fps, loop, approx, end);
       push({ target: "deform", id: info.slot.id, attachment: attName, property: "offsets", keys: keysOf(pos, (p) => deformOffsets(mesh, p.f)) });
@@ -784,7 +788,7 @@ export function importDragonBones(
         const ev = eventFor(f.sound);
         ev.string = f.sound;
         anim.events.push({ time, event: ev.id, string: f.sound });
-        warn(`${where}: sound "${f.sound}" imported as an event of that name (add the audio in OpenBone).`);
+        warn("Animation sounds are imported as events named after the sound; add the audio in OpenBone and set it on those events.");
       }
       if (f.action || f.actions) warn(`${where}: frame actions are ignored.`);
     }

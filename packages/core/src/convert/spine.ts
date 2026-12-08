@@ -565,8 +565,15 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     doc.skeleton.transform.push(t);
     ctx.transformByName.set(t.name, t);
   }
+  // OpenBone places path bones in skeleton order (parent first); the source places them in the order it lists them.
+  // Reorder sibling bones to follow those lists, so placements match; a chain listed tip first can't be kept.
+  orderPathBones(doc, ((j.path ?? []) as J[]).map((c) => ((c.bones ?? []) as string[]).map((n) => ctx.boneByName.get(n)?.id).filter((x): x is Id => !!x)));
+  const boneIndex = new Map(doc.skeleton.bones.map((b, i) => [b.id, i]));
   for (const c of (j.path ?? []) as J[]) {
-    const bones = ((c.bones ?? []) as string[]).map((n) => ctx.boneByName.get(n)?.id).filter((x): x is Id => !!x);
+    const listed = ((c.bones ?? []) as string[]).map((n) => ctx.boneByName.get(n)?.id).filter((x): x is Id => !!x);
+    const bones = listed.slice().sort((x, y) => boneIndex.get(x)! - boneIndex.get(y)!);
+    if (bones.some((b, i) => b !== listed[i]))
+      ctx.warnings.add(`Path constraint "${c.name}" lists child bones before their parents; OpenBone places them parent first, so check that the chain sits along the path as it should.`);
     const target = ctx.slotByName.get(c.target);
     if (!bones.length || !target) {
       ctx.warnings.add(`Path constraint "${c.name}" has missing bones or slot; skipped.`);
@@ -710,6 +717,31 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
 
   normalizeDocument(doc);
   return { doc, warnings: [...ctx.warnings], missingImages: [...ctx.missing] };
+}
+
+/**
+ * Reorder the skeleton's bones (still parent before child) so that each path constraint's bones come in the order
+ * the source lists them, as far as the hierarchy allows.
+ */
+function orderPathBones(doc: OpenBoneDocument, lists: Id[][]) {
+  const bones = doc.skeleton.bones;
+  const key = new Map(bones.map((b, i) => [b.id, i]));
+  for (const list of lists) {
+    const slots = list.map((id) => key.get(id)!).sort((x, y) => x - y);
+    list.forEach((id, i) => key.set(id, slots[i]));
+  }
+  const byId = new Map(bones.map((b) => [b.id, b]));
+  const placed = new Set<Id>();
+  const out: BoneData[] = [];
+  // Repeatedly take the lowest-key bone whose parent is already placed.
+  const pending = bones.slice().sort((x, y) => key.get(x.id)! - key.get(y.id)!);
+  while (pending.length) {
+    const i = pending.findIndex((b) => !b.parent || placed.has(b.parent) || !byId.has(b.parent));
+    const [b] = pending.splice(i < 0 ? 0 : i, 1);
+    placed.add(b.id);
+    out.push(b);
+  }
+  doc.skeleton.bones = out;
 }
 
 function physicsDamping(d: number | undefined): number {

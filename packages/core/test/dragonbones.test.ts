@@ -177,13 +177,14 @@ describe("DragonBones import", () => {
       SubTexture: [
         { name: "arm", x: 2, y: 4, width: 40, height: 10 },
         { name: "body/torso", x: 50, y: 0, width: 30, height: 60, frameX: -5, frameY: -7, frameWidth: 42, frameHeight: 70 },
-        { name: "leg.png", x: 90, y: 10, width: 20, height: 50, rotated: true, frameX: -1, frameY: -2, frameWidth: 24, frameHeight: 55 },
+        // Rotated: 20 × 50 on the page, so the leg itself is 50 wide and 20 tall.
+        { name: "leg.png", x: 90, y: 10, width: 20, height: 50, rotated: true, frameX: -1, frameY: -2, frameWidth: 55, frameHeight: 24 },
       ],
     });
     expect(page).toBe("hero_tex.png");
     expect(crops[0]).toEqual({ name: "arm", page, x: 2, y: 4, width: 40, height: 10, rotate: 0, offsetX: 0, offsetY: 0, originalWidth: 40, originalHeight: 10 });
     expect(crops[1]).toMatchObject({ name: "body/torso", x: 50, y: 0, width: 30, height: 60, offsetX: 5, offsetY: 7, originalWidth: 42, originalHeight: 70, rotate: 0 });
-    expect(crops[2]).toMatchObject({ name: "leg", width: 20, height: 50, rotate: 90, offsetX: 1, offsetY: 2, originalWidth: 24, originalHeight: 55 });
+    expect(crops[2]).toMatchObject({ name: "leg", width: 50, height: 20, rotate: 90, offsetX: 1, offsetY: 2, originalWidth: 55, originalHeight: 24 });
   });
 
   it("builds a valid document: bones, slots, skins, IK; worlds match DragonBones with y flipped", () => {

@@ -139,6 +139,7 @@ export function createServer(opts: ServerOptions = {}) {
         file: z.string().describe("The skeleton .json"),
         atlas: z.string().optional().describe("The .atlas file (default: <name>.atlas next to the JSON)"),
         images: z.string().optional().describe("Folder of loose images (default: the data's images path, else images/ next to the JSON)"),
+        armature: z.string().optional().describe("DragonBones files with several armatures: the one to import (default: named like the file, else the biggest)"),
         path: z.string().optional().describe("Save the new project here (.obone)"),
         overwrite: z.boolean().default(false),
       },
@@ -146,7 +147,7 @@ export function createServer(opts: ServerOptions = {}) {
     async (a) => {
       try {
         if (a.path && !a.overwrite && existsSync(path.resolve(a.path))) throw new Error(`${a.path} already exists: pass overwrite: true to replace it`);
-        const r = await importSkeletonFile(a.file, { atlas: a.atlas, images: a.images });
+        const r = await importSkeletonFile(a.file, { atlas: a.atlas, images: a.images, armature: a.armature });
         session.store.load(r.doc);
         session.filePath = a.path ? path.resolve(a.path) : null;
         if (session.filePath) await session.save();

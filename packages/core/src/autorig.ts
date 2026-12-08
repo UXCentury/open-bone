@@ -540,12 +540,42 @@ export function planAutoRig(doc: OpenBoneDocument, opts: AutoRigOptions = {}): A
   const owner = (i: number): number => (shared[i] ? owner(parent[i]) : i);
   const boneKids = parts.map((_, i) => (shared[i] ? [] : children[i].filter((c) => !shared[c])));
 
-  // Joints: where a part overlaps its parent, else its point closest to it.
+  // Joints: where a part overlaps its parent, else its point closest to it. A long part that overlaps its parent
+  // along much of its length (an arm hanging beside the torso) is jointed near its end instead, the end away from
+  // its own child (the shoulder, not the elbow).
+  const atEnd = (i: number, p: number): [number, number] | null => {
+    const f = parts[i].fp;
+    if (f.elong < 1.8) return null;
+    const [ax, ay] = f.axis;
+    const proj = (x: number, y: number) => (x - f.cx) * ax + (y - f.cy) * ay;
+    const pf = parts[p].fp;
+    let lo = Infinity;
+    let hi = -Infinity;
+    let olo = Infinity;
+    let ohi = -Infinity;
+    for (let c = 0; c < f.xs.length; c++) {
+      const t = proj(f.xs[c], f.ys[c]);
+      lo = Math.min(lo, t);
+      hi = Math.max(hi, t);
+      if (pf.keys.has(cellKey(Math.floor(f.xs[c] / g), Math.floor(f.ys[c] / g)))) {
+        olo = Math.min(olo, t);
+        ohi = Math.max(ohi, t);
+      }
+    }
+    const len = hi - lo;
+    if (!(ohi - olo > 0.5 * len)) return null;
+    const kid = children[i].map((c) => ov[c][i]).find(Boolean);
+    const mid = (lo + hi) / 2;
+    const toward = kid ? (proj(kid.cx, kid.cy) > mid ? -1 : 1) : proj(pf.cx, pf.cy) >= mid ? 1 : -1;
+    const inset = Math.min((0.5 * f.area) / Math.max(len, g), 0.25 * len);
+    const t = toward > 0 ? hi - inset : lo + inset;
+    return [f.cx + ax * t, f.cy + ay * t];
+  };
   const joint = parts.map((_, i): [number, number] | null => {
     const p = parent[i];
     if (p < 0) return null;
     const o = ov[i][p];
-    if (o) return [o.cx, o.cy];
+    if (o) return atEnd(i, p) ?? [o.cx, o.cy];
     const r = near(i, p);
     return [r.x, r.y];
   });

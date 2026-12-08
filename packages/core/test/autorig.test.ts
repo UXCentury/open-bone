@@ -182,7 +182,9 @@ describe("AutoRig", () => {
     };
     near(partOf(plan, "Forearm L").joint, 39, 152.5); // forearm ∩ upper arm: x 34..44, y 150..155
     near(partOf(plan, "Hand L").joint, 39, 108.5); // hand ∩ forearm: x 34..44, y 105..112
-    near(partOf(plan, "Upper Arm L").joint, 34, 175); // upper arm ∩ torso: x 33..35, y 150..200
+    // The upper arm overlaps the torso along its whole side (x 33..35, y 150..200): the shoulder goes at its top end,
+    // on its centre line and half its width in, not halfway down the arm.
+    near(partOf(plan, "Upper Arm L").joint, 39, 195, 3);
     near(partOf(plan, "Shin L").joint, 18.5, 38.5); // shin ∩ thigh: x 11..26, y 35..42
     near(partOf(plan, "Thigh R").joint, -15, 82.5);
     const bone = (n: string) => plan.bones.find((b) => b.name === n)!;
@@ -190,7 +192,7 @@ describe("AutoRig", () => {
     expect(bone("pelvis")).toMatchObject({ rotation: 90 });
     near([bone("pelvis").x, bone("pelvis").y], 0, 82.5);
     // The upper arm points at the elbow, the forearm at the wrist, the hand away from the wrist.
-    expect(Math.abs(bone("upper_arm_l").rotation - (Math.atan2(152.5 - 175, 39 - 34) * 180) / Math.PI)).toBeLessThan(2);
+    expect(Math.abs(bone("upper_arm_l").rotation + 90)).toBeLessThan(3);
     expect(Math.abs(bone("forearm_l").rotation + 90)).toBeLessThan(2);
     expect(bone("forearm_l").length).toBeGreaterThan(40);
     expect(Math.abs(bone("hand_l").rotation + 90)).toBeLessThan(5);
