@@ -1,3 +1,7 @@
+## 0.4.19
+
+- No changes to the Flutter plugin; released with OpenBone 0.4.19 (AutoRig, and importing skeletons from other 2D animation tools, in the editor, MCP and CLI), so every package keeps the same version.
+
 ## 0.4.18
 
 - No changes to the Flutter plugin; released with OpenBone 0.4.18 (an editor fix for sprite sequence thumbnails), so every package keeps the same version.

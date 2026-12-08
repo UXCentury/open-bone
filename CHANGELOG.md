@@ -2,7 +2,7 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
-## Unreleased
+## 0.4.19 (2026-12-09)
 
 ### Editor
 - **AutoRig.** ☰ Menu → **Auto-rig character…** (or **Groups: Auto-rig** when importing a PSD) builds a skeleton for a character made of separate image parts. Parts are recognised by name (head, torso, pelvis, upper arm, forearm, hand, thigh, shin, foot, with left/right; hair, tail, skirt and cape hang off their usual part) and by where their pixels overlap. Each part gets a bone from its joint to its far end, parts move onto their bones without moving on screen, small details such as eyes share their part's bone, and legs get IK with a foot target. One undo step.
