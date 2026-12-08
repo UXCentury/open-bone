@@ -1,0 +1,128 @@
+---
+title: Import rigs and auto-rig
+description: Bring in a skeleton made in another 2D animation tool, or let AutoRig build bones for a character drawn in separate parts.
+sidebar:
+  label: Import and AutoRig
+---
+
+import { Steps, Aside, Tabs, TabItem } from "@astrojs/starlight/components";
+
+Two ways to skip the slowest part of a new character:
+
+- **Import a skeleton** you already have from another 2D animation tool, with its bones, meshes, constraints and
+  animations.
+- **AutoRig** a character that is drawn as separate parts (a layered PSD, or loose images): OpenBone builds the bones,
+  moves each part onto its bone, and adds leg IK.
+
+Both work in the editor, through the [MCP server](/guides/mcp-agent/) and from the [command line](/guides/cli/).
+
+## Import a skeleton
+
+OpenBone reads:
+
+| Source | Files |
+|---|---|
+| Skeleton JSON, versions 3.8 to 4.2 | `hero.json` with `hero.atlas` and its page images, or with a folder of loose images |
+| DragonBones 5.x | `hero_ske.json`, `hero_tex.json` and `hero_tex.png` |
+
+Binary skeleton files are not read: export JSON from your tool first.
+
+<Steps>
+
+1. Drop the JSON on the editor together with its atlas and images, or the whole folder. You can also choose
+   Menu → **Import skeleton (JSON + atlas)…** and pick the files.
+2. The import dialog says what it found (bones, slots, skins, animations, images) and lists anything it could only
+   approximate.
+3. Choose **A new project** to open it on its own, or **Part of this project** to pick the animations, skins or the whole
+   skeleton to bring into the project that is open.
+
+</Steps>
+
+What comes over: bones (with their inherit modes), slots with colours, dark colours and blend modes, skins, regions,
+meshes with their weights, linked meshes, clipping masks, paths, points, bounding boxes, IK, transform, path and physics
+constraints, events, image sequences, and animations with their curves, deform keys and draw-order keys. Atlas regions,
+including rotated ones, are cut back into separate images and stored in the project.
+
+Things the import notes include: bones that ignore reflection, nested armatures and actions in DragonBones files (it
+imports the armature named like the file, or the biggest; pick another with the `armature` option on the command line or
+in MCP), and sound events. Check the notes once, then play each animation to confirm it.
+
+<Aside type="tip">
+  An imported file is an ordinary `.obone` project. It plays in every OpenBone runtime and engine, so you can bring an
+  existing character over and ship it with OpenBone without re-rigging it.
+</Aside>
+
+## AutoRig
+
+AutoRig reads the **names** of your parts and **where they overlap**, then builds a skeleton:
+
+- `head`, `neck`, `torso` (or `chest`, `body`), `pelvis` (or `hips`), `upper arm`, `forearm`, `hand`, `thigh`, `shin`,
+  `foot`, each with a side: `left`/`right`, `L`/`R`, or `front`/`back`.
+- `hair`, `tail`, `skirt`, `cape`, `ear` and the like hang off the part they belong to.
+- Parts with other names are placed by where their pixels overlap the rest of the body.
+
+Each part gets a bone from its joint to its far end. A joint is where a part overlaps the part it hangs from; for a limb
+lying along the body (an arm hanging beside the torso) it is the end of the limb away from its own child, so the shoulder
+lands at the top of the upper arm. Small details that sit inside a bigger part, such as eyes and a mouth, share that
+part's bone. Legs get two-bone IK with a target at each ankle. The parts don't move on screen, and the whole rig is one
+undo step.
+
+### From a layered PSD
+
+<Steps>
+
+1. Name the layers as above (groups don't matter).
+2. Drop the PSD on the editor and choose **Groups: Auto-rig** in the import dialog.
+
+</Steps>
+
+### Parts you already placed
+
+Choose Menu → **Auto-rig character…**. Pick **IK feet** or **Plain bones** for the legs, and whether **small parts** share
+their part's bone or get their own. AutoRig uses every slot that shows an image, under the bone the parts share.
+
+### Check the result
+
+Switch to the **Pose** tool and drag a hand or a foot: the arm should bend at the elbow, the leg at the knee. If a
+joint sits in the wrong place, move the bone with **Compensate** (it keeps the parts where they are), or rename the part
+and run AutoRig again on a fresh copy. When a part touches nothing else, AutoRig hangs it off the nearest part and tells
+you which.
+
+## From the command line and MCP
+
+<Tabs>
+  <TabItem label="CLI">
+
+```bash
+openbone import art/hero.json                     # writes art/hero.obone
+openbone import mech/mecha_ske.json --armature mecha
+openbone autorig parts.obone --dry-run            # print the bones it would build
+openbone autorig parts.obone --out rigged.obone
+```
+
+  </TabItem>
+  <TabItem label="MCP">
+
+`import_skeleton` opens a skeleton as the project (`file`, optional `atlas`, `images`, `armature`, `path`).
+`auto_rig` rigs the open project's image parts (`slots`, `ik`, `details`, `root`, `dryRun`) and returns the bones it
+made, so an agent can check them with `render_frame` and `pose_bones`.
+
+  </TabItem>
+  <TabItem label="Node">
+
+```ts
+import { writeFileSync } from "node:fs";
+import { autoRig, serialize } from "@openbone/core";
+import { importSkeletonFile, ProjectSession, partMasks } from "@openbone/mcp";
+
+const { doc, warnings } = await importSkeletonFile("art/hero.json");
+writeFileSync("hero.obone", serialize(doc));
+
+const s = new ProjectSession();
+await s.open("parts.obone");
+const result = autoRig(s.store, { masks: await partMasks(s) });
+await s.save("rigged.obone");
+```
+
+  </TabItem>
+</Tabs>

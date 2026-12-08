@@ -74,6 +74,7 @@ export default defineConfig({
           label: "Guides",
           items: [
             "guides/first-rig",
+            "guides/import-and-autorig",
             "guides/animating",
             "guides/state-machines",
             "guides/audio-lip-sync",

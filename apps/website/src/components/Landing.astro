@@ -2,461 +2,498 @@
 /** The landing page (src/content/docs/index.mdx renders this on Starlight's splash template). */
 import fs from "node:fs";
 import path from "node:path";
-import { Code, TabItem, Tabs } from "@astrojs/starlight/components";
+import { Code } from "@astrojs/starlight/components";
 import LivePlayer from "./LivePlayer.astro";
 import Shot from "./Shot.astro";
 import { url } from "../lib/examples";
-// Feature icons: Lucide (ISC), inlined at build time so the page needs no icon font or extra request.
-import boneIcon from "lucide-static/icons/bone.svg?raw";
-import botIcon from "lucide-static/icons/bot.svg?raw";
-import globeIcon from "lucide-static/icons/globe.svg?raw";
-import packageIcon from "lucide-static/icons/package.svg?raw";
-import soundIcon from "lucide-static/icons/volume-2.svg?raw";
-import workflowIcon from "lucide-static/icons/workflow.svg?raw";
 
 const version = (JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "../../package.json"), "utf8")) as { version: string }).version;
 const GH = "https://github.com/UXCentury/open-bone";
 
+/** What the editor does, one row each: plain claims, the real screenshot, where to read more. */
 const features = [
-  { icon: boneIcon, title: "Rig like Spine", text: "Bones, weighted meshes with free-form deformation, IK, transform, path and physics constraints, skins, clipping, two-colour tint and texture atlases.", href: "guides/first-rig/" },
-  { icon: workflowIcon, title: "Interactive like Rive", text: "State machines with inputs, pointer listeners, live text, input bindings and sandboxed scripts.", href: "guides/state-machines/" },
-  { icon: soundIcon, title: "Sound built in", text: "Sounds on the timeline, events and states, a mixer with buses and mute buttons, lip sync from a voice recording, and video exports with the sound mixed in.", href: "guides/audio-lip-sync/" },
-  { icon: globeIcon, title: "Play it anywhere", text: "WebGL, Canvas, PixiJS, Phaser, Three.js and CanvasKit, plus native runtimes for C/C++, C#, Java, Swift, Flutter and Haxe, all held to one conformance suite.", href: "engines/web/" },
-  { icon: botIcon, title: "Let an agent do it", text: "Every edit is an MCP tool, and the editor shows an agent's work live as it happens.", href: "guides/mcp-agent/" },
-  { icon: packageIcon, title: "Export everything", text: "JSON, binary, atlases, PNG and JPEG frames, GIF, APNG, PSD, sprite sheets, AVI, MOV, MP4 and WebM with sound, and a self-contained web page.", href: "guides/exporting/" },
+  {
+    title: "Rigging",
+    text: "Bones with every inherit mode, regions and weighted meshes, free-form deformation, IK, transform, path and physics constraints, skins, clipping masks, two-colour tint and texture atlases.",
+    shot: "rig-weights",
+    alt: "Painting mesh weights for a bone in the editor",
+    href: "guides/first-rig/",
+    link: "Your first rig",
+  },
+  {
+    title: "Animation",
+    text: "Dopesheet and graph editor with custom curves, onion skin, motion paths, timeline markers, keys baked from constraints, and animation roughed out from a video of a person.",
+    shot: "anim-graph",
+    alt: "The graph editor showing a bone's rotation curve",
+    href: "guides/animating/",
+    link: "Animating",
+  },
+  {
+    title: "Interactivity",
+    text: "State machines with number, bool, trigger and string inputs, blend states and layers, pointer listeners on hit areas, live text, and sandboxed scripts. They behave the same in every runtime.",
+    shot: "sm-graph",
+    alt: "A state machine graph with states, transitions and inputs",
+    href: "guides/state-machines/",
+    link: "State machines",
+  },
+  {
+    title: "Sound",
+    text: "Sounds on the timeline, on events and on states, a mixer with buses, lip sync from a voice recording, and MP4 and WebM exports with the sound mixed in.",
+    shot: "audio-timeline",
+    alt: "Windswept's voice line on the audio lane of the timeline, with the lip-sync mouth keys above it",
+    href: "guides/audio-lip-sync/",
+    link: "Audio and lip sync",
+  },
 ];
 
-const engines = ["WebGL", "Canvas 2D", "PixiJS", "Phaser", "Three.js", "CanvasKit", "Unity", "Godot", "Unreal", "MonoGame", "libGDX", "Android", "SwiftUI", "Flutter", "Cocos2d-x", "SDL2", "SFML", "OpenGL", "Haxe"];
-
-const registries = [
-  { name: "GitHub Releases", sub: "Desktop app · Windows, macOS, Linux", href: `${GH}/releases/latest` },
-  { name: "npm", sub: "@openbone/* · openbone", href: "https://www.npmjs.com/package/@openbone/player" },
-  { name: "pub.dev", sub: "openbone", href: "https://pub.dev/packages/openbone" },
-  { name: "NuGet", sub: "OpenBone.Runtime", href: "https://www.nuget.org/packages/OpenBone.Runtime" },
-  { name: "Maven Central", sub: "io.openbone:*", href: "https://central.sonatype.com/artifact/io.openbone/openbone-runtime" },
-  { name: "Unity", sub: "upm branch · OpenUPM", href: `${GH}/tree/upm` },
-  { name: "Godot", sub: "godot-addon branch · AssetLib", href: `${GH}/tree/godot-addon` },
-  { name: "Swift Package", sub: "github.com/UXCentury/open-bone", href: GH },
+/** Where the same file plays, and how to get each runtime. */
+const runtimes = [
+  { name: "Web", also: "WebGL, Canvas 2D, PixiJS, Phaser, Three.js, CanvasKit", install: "npm install @openbone/player", href: "engines/web/" },
+  { name: "Unity", also: "Unity 2021.3 or newer", install: "https://github.com/UXCentury/open-bone.git#upm", href: "engines/unity/" },
+  { name: "Godot", also: "Godot 4.4+ (GDExtension)", install: "AssetLib → OpenBone", href: "engines/godot/" },
+  { name: "Flutter", also: "Android, iOS, macOS, Windows, Linux", install: "flutter pub add openbone", href: "engines/flutter/" },
+  { name: "Swift", also: "SwiftUI, UIKit, AppKit", install: "Swift Package · github.com/UXCentury/open-bone", href: "engines/swift/" },
+  { name: "Android and JVM", also: "Android views, libGDX", install: `io.openbone:openbone-runtime:${version}`, href: "engines/android-libgdx/" },
+  { name: ".NET", also: "MonoGame, any C# engine", install: "dotnet add package OpenBone.Runtime", href: "engines/monogame/" },
+  { name: "C and C++", also: "Unreal, SDL2, SFML, OpenGL, Cocos2d-x", install: "add_subdirectory(runtimes/cpp)", href: "engines/cpp/" },
+  { name: "Haxe", also: "Pure Haxe, drawn with Heaps, OpenFL, Kha…", install: "-cp runtimes/haxe/src", href: "runtimes/haxe/" },
 ];
 
-const mcpJson = `{ "mcpServers": { "openbone": { "command": "npx", "args": ["-y", "@openbone/mcp"] } } }`;
+const mcpJson = `{
+  "mcpServers": {
+    "openbone": { "command": "npx", "args": ["-y", "@openbone/mcp"] }
+  }
+}`;
+const importCli = `# skeleton JSON with its .atlas, or DragonBones files
+openbone import art/hero.json
+openbone import mech/mecha_ske.json
+
+# bones and leg IK for a character in parts
+openbone autorig parts.obone --out rigged.obone`;
 ---
 
 <div class="landing not-content">
   <section class="hero">
-    <div class="hero-glow" aria-hidden="true"></div>
     <div class="hero-copy">
-      <a class="chip" href={`${GH}/releases/latest`}><span class="chip-dot"></span> v{version} is out · MIT licensed</a>
-      <h1>Open-source <span class="grad">2D skeletal animation</span></h1>
+      <p class="meta">
+        <a href={`${GH}/releases/latest`}>Version {version}</a> · MIT licensed
+      </p>
+      <h1>Open-source 2D skeletal animation</h1>
       <p class="lede">
-        Rig it like Spine, make it interactive like Rive, play it in every engine, and let an AI agent animate it for you.
+        Rig characters with bones and weighted meshes, animate them, make them react to input, and play the same file in
+        the browser, Unity, Godot, Flutter and a dozen other engines. The editor, the runtimes and the file format are
+        all open source.
       </p>
-      <div class="ctas">
-        <a class="btn primary" href={url("getting-started/introduction/")}>Get started →</a>
-        <a class="btn" href={`${GH}/releases/latest`}>Download the app</a>
-        <a class="btn ghost" href={url("examples/")}>Live examples</a>
+      <div class="actions">
+        <a class="btn primary" href={`${GH}/releases/latest`}>Download the editor</a>
+        <a class="btn" href={url("getting-started/quick-start/")}>Quick start</a>
+        <a class="text-link" href={GH}>Source on GitHub</a>
       </div>
-      <p class="fine">Editor for Windows, macOS, Linux and the web · runtimes for 19 engines · every edit is an MCP tool</p>
+      <p class="platforms">Windows, macOS and Linux, or in the browser.</p>
     </div>
-    <div class="hero-stage">
+    <figure class="hero-stage">
       <LivePlayer example="windswept" eager class="hero-player" />
-      <p class="stage-note">
-        This is not a video. It is <em>Windswept</em>, one <code>.obone</code> file, running in the real OpenBone web player. An AI agent built it with the MCP server.
-      </p>
-    </div>
+      <figcaption>
+        <em>Windswept</em>, a single <code>.obone</code> file in the OpenBone web player. Press play, then try the buttons on
+        the left of the picture. It was built by an AI agent through the MCP server.
+      </figcaption>
+    </figure>
   </section>
 
-  <section class="features">
-    {
-      features.map((f) => (
-        <a class="card" href={url(f.href)}>
-          <span class="card-icon" aria-hidden="true" set:html={f.icon} />
-          <h3>{f.title}</h3>
-          <p>{f.text}</p>
-        </a>
-      ))
-    }
+  <section class="section">
+    <header class="section-head">
+      <h2>What the editor does</h2>
+      <p>One editor for setup, animation and interaction, with a desktop app and the same app in the browser.</p>
+    </header>
+    <ol class="features">
+      {
+        features.map((f) => (
+          <li class="feature">
+            <div class="feature-text">
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+              <a class="text-link" href={url(f.href)}>
+                {f.link} →
+              </a>
+            </div>
+            <div class="feature-shot">
+              <Shot name={f.shot} alt={f.alt} />
+            </div>
+          </li>
+        ))
+      }
+    </ol>
   </section>
 
-  <section class="band">
-    <div class="band-head">
-      <h2>A real editor, not a toy</h2>
-      <p>Setup and Animate modes, a dopesheet and graph view, weights, meshes, the Pen tool, a 3D depth view, state machines, a mixer and Play mode. Desktop app or in the browser.</p>
-    </div>
-    <Shot name="editor-overview" alt="The OpenBone editor in Animate mode on Windswept: the skeleton tree, the viewport with the girl mid-sentence, the Inspector with the head bone, and the dopesheet with the voice line's waveform and the lip-sync mouth keys" />
-  </section>
-
-  <section class="band">
-    <div class="band-head">
-      <h2>Interactive by design</h2>
-      <p>State machines, pointer listeners and live inputs run the same in the editor, the web player and every native runtime. Click them.</p>
-    </div>
-    <div class="trio">
+  <section class="section">
+    <header class="section-head">
+      <h2>Running live on this page</h2>
+      <p>These are the example projects in the web player, not recordings. Their buttons are the state machines' inputs.</p>
+    </header>
+    <div class="examples">
       <LivePlayer example="knight" />
       <LivePlayer example="crash" />
       <LivePlayer example="rocket" />
     </div>
-    <p class="more"><a href={url("examples/")}>See all ten live examples →</a></p>
+    <p class="after"><a class="text-link" href={url("examples/")}>All ten examples →</a></p>
   </section>
 
-  <section class="band split">
+  <section class="section two-col">
     <div>
-      <h2>Let an agent animate</h2>
+      <p class="tag">New in 0.4.19</p>
+      <h2>Bring rigs in, or let AutoRig build one</h2>
       <p>
-        The MCP server exposes every editing operation as a tool, plus rendered frames and state-machine runs so the agent can check its own work. Click <strong>Connect MCP</strong> in the editor and watch the edits arrive live.
+        Import skeletons made in other 2D animation tools (skeleton JSON 3.8 to 4.2 with its atlas, and DragonBones 5.x),
+        with their meshes, constraints and animations. For a character drawn in separate parts, AutoRig reads the layer
+        names and where the parts overlap, builds the bones and adds leg IK, in one undo step.
+      </p>
+      <a class="text-link" href={url("guides/import-and-autorig/")}>Import and AutoRig →</a>
+    </div>
+    <Code code={importCli} lang="bash" title="The same from the command line" />
+  </section>
+
+  <section class="section two-col">
+    <div>
+      <h2>Work with an AI agent</h2>
+      <p>
+        The MCP server exposes every editing operation as a tool, plus rendered frames and state-machine runs so the
+        agent can check what it made. Connect the editor and its edits appear as they happen, each one undoable.
       </p>
       <Code code={mcpJson} lang="json" title="MCP client config" />
-      <p class="quote">“Create a project at ~/anim/robot.obone: a robot with IK arms, an idle and a wave animation, and a state machine that waves when clicked.”</p>
-      <a class="btn" href={url("guides/mcp-agent/")}>MCP guide →</a>
+      <a class="text-link" href={url("guides/mcp-agent/")}>Using the MCP server →</a>
     </div>
-    <Shot name="mcp-live" alt="The editor live-connected to an MCP server: the robot example with a wave animation and its head and antenna keys, created by tool calls" caption="A wave animation, made by MCP tool calls, arriving live in the editor." />
+    <Shot name="mcp-live" alt="The editor connected to an MCP server: a wave animation on the robot example, made by tool calls" caption="A wave animation made by MCP tool calls, arriving in the editor." />
   </section>
 
-  <section class="band">
-    <div class="band-head">
-      <h2>Install</h2>
-      <p>Packages are published from every release. Pick your platform.</p>
+  <section class="section">
+    <header class="section-head">
+      <h2>Runtimes</h2>
+      <p>
+        Every runtime follows the <a href={url("reference/runtime-spec/")}>runtime specification</a> and is tested
+        against the same <a href={url("reference/conformance/")}>conformance suite</a>: poses, draw lists, events, audio
+        commands and state-machine steps must match frame for frame.
+      </p>
+    </header>
+    <div class="table-wrap">
+      <table class="runtimes">
+        <thead>
+          <tr>
+            <th scope="col">Platform</th>
+            <th scope="col">Covers</th>
+            <th scope="col">Get it</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            runtimes.map((r) => (
+              <tr>
+                <th scope="row">
+                  <a href={url(r.href)}>{r.name}</a>
+                </th>
+                <td>{r.also}</td>
+                <td>
+                  <code>{r.install}</code>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
     </div>
-    <Tabs syncKey="platform">
-      <TabItem label="Web">
-        <Code code={`npm install @openbone/player`} lang="bash" />
-        <Code code={`<script type="module">\n  import { definePlayerElement } from "@openbone/player";\n  definePlayerElement();\n</script>\n<openbone-player src="walker.obone" state-machine="character"></openbone-player>`} lang="html" />
-      </TabItem>
-      <TabItem label="Unity">
-        <p>Package Manager → <strong>Add package from git URL</strong>:</p>
-        <Code code={`https://github.com/UXCentury/open-bone.git#upm`} lang="text" />
-        <Code code={`openupm add com.openbone.runtime`} lang="bash" title="or with OpenUPM" />
-      </TabItem>
-      <TabItem label="Godot">
-        <p>AssetLib tab → search <strong>OpenBone</strong>, or unzip <code>openbone-godot-{version}.zip</code> from the <a href={`${GH}/releases`}>releases</a> into your project.</p>
-      </TabItem>
-      <TabItem label="Flutter">
-        <Code code={`flutter pub add openbone`} lang="bash" />
-      </TabItem>
-      <TabItem label="Swift">
-        <p>Xcode → <strong>Add Package Dependencies</strong> → <code>https://github.com/UXCentury/open-bone</code>, product <code>OpenBone</code>.</p>
-      </TabItem>
-      <TabItem label="Android / JVM">
-        <Code code={`implementation("io.openbone:openbone-runtime:${version}")\n// + openbone-scripting, openbone-gdx, openbone-android`} lang="kotlin" />
-      </TabItem>
-      <TabItem label=".NET">
-        <Code code={`dotnet add package OpenBone.Runtime\ndotnet add package OpenBone.MonoGame`} lang="bash" />
-      </TabItem>
-      <TabItem label="C / C++">
-        <Code code={`add_subdirectory(runtimes/cpp)  # QuickJS and nlohmann/json are vendored`} lang="cmake" />
-      </TabItem>
-      <TabItem label="CLI & MCP">
-        <Code code={`npx openbone --help\nnpx -y @openbone/mcp`} lang="bash" />
-      </TabItem>
-    </Tabs>
-    <div class="registries">
-      {
-        registries.map((r) => (
-          <a class="reg" href={r.href}>
-            <strong>{r.name}</strong>
-            <span>{r.sub}</span>
-          </a>
-        ))
-      }
-    </div>
+    <p class="after">
+      Exports too: JSON and binary data, texture atlases, PNG and JPEG frames, GIF, APNG, PSD, sprite sheets, AVI, MOV,
+      MP4 and WebM, and a self-contained web page. <a href={url("guides/exporting/")}>Exporting</a>.
+    </p>
   </section>
 
-  <section class="band engines">
-    <h2>One file, every engine</h2>
-    <div class="engine-chips">{engines.map((e) => <span>{e}</span>)}</div>
-    <p>Every runtime implements the <a href={url("reference/runtime-spec/")}>runtime specification</a> and passes the <a href={url("reference/conformance/")}>conformance suite</a>: the same poses, draw lists, events, audio commands and state-machine steps, for every example.</p>
-  </section>
-
-  <section class="closing">
-    <h2>Animate in the open.</h2>
-    <p>Everything is MIT, from the editor to the last runtime, built only on permissively licensed open source.</p>
-    <div class="ctas center">
-      <a class="btn primary" href={url("getting-started/quick-start/")}>Quick start</a>
-      <a class="btn" href={GH}>Star on GitHub</a>
+  <section class="section closing">
+    <h2>Free to use, change and ship</h2>
+    <p>
+      The editor, the file format, the runtimes and the MCP server are all MIT licensed, and every dependency has a
+      permissive licence. Read the code, file issues and send pull requests on GitHub.
+    </p>
+    <div class="actions">
+      <a class="btn primary" href={url("getting-started/install/")}>Install</a>
+      <a class="btn" href={url("getting-started/introduction/")}>Read the docs</a>
+      <a class="text-link" href={`${GH}/blob/main/CHANGELOG.md`}>Changelog</a>
     </div>
   </section>
 </div>
 
 <style>
   .landing {
-    --pad: clamp(1rem, 4vw, 3rem);
     display: flex;
     flex-direction: column;
-    gap: clamp(3rem, 8vw, 6rem);
-    padding-bottom: 2rem;
-    /* The hero's glow bleeds past the edges; never let it widen the page. */
-    overflow-x: clip;
+    gap: clamp(3.5rem, 8vw, 6rem);
+    padding-bottom: 3rem;
+    max-width: 76rem;
+    margin-inline: auto;
   }
   h1,
   h2,
   h3 {
     color: var(--sl-color-white);
-    line-height: 1.1;
     margin: 0;
   }
+  p {
+    margin: 0;
+  }
+  a {
+    color: var(--sl-color-text-accent);
+  }
+
+  /* Hero */
   .hero {
-    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
-    gap: clamp(1.5rem, 4vw, 3.5rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: clamp(2rem, 5vw, 4rem);
     align-items: center;
-    padding-top: clamp(1rem, 4vw, 3rem);
+    padding-top: clamp(1.5rem, 5vw, 4rem);
   }
-  .hero-glow {
-    position: absolute;
-    inset: -6rem -20vw auto;
-    height: 40rem;
-    background:
-      radial-gradient(40rem 22rem at 70% 35%, rgb(112 196 252 / 0.22), transparent 70%),
-      radial-gradient(28rem 18rem at 15% 20%, rgb(250 183 12 / 0.14), transparent 70%),
-      radial-gradient(30rem 20rem at 45% 80%, rgb(138 99 210 / 0.18), transparent 70%);
-    pointer-events: none;
-    z-index: -1;
-    filter: blur(10px);
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.3rem 0.8rem;
-    border-radius: 999px;
-    border: 1px solid var(--ob-card-border);
-    background: color-mix(in srgb, var(--ob-card) 80%, transparent);
+  .meta {
     font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-2);
-    text-decoration: none;
+    color: var(--sl-color-gray-3);
   }
-  .chip-dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--ob-amber);
-    box-shadow: 0 0 0 3px rgb(250 183 12 / 0.25);
+  .meta a {
+    color: var(--sl-color-gray-2);
+    font-weight: 600;
+    text-decoration-color: var(--sl-color-gray-5);
+    text-underline-offset: 0.2em;
   }
   .hero h1 {
-    margin-top: 1.1rem;
-    font-size: clamp(2.4rem, 5.2vw, 4.2rem);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-  }
-  .grad {
-    background: linear-gradient(100deg, var(--ob-blue), #a78bfa 55%, var(--ob-amber));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  :global([data-theme="light"]) .grad {
-    background: linear-gradient(100deg, #0b6db3, #6d3fd0 55%, #c77800);
-    -webkit-background-clip: text;
-    background-clip: text;
+    margin-top: 1.25rem;
+    font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
   }
   .lede {
-    margin-top: 1.1rem;
-    font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+    margin-top: 1.25rem;
+    font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+    line-height: 1.6;
     color: var(--sl-color-gray-2);
     max-width: 34rem;
   }
-  .ctas {
+  .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 1.6rem;
-  }
-  .ctas.center {
-    justify-content: center;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-top: 2rem;
   }
   .btn {
     display: inline-flex;
     align-items: center;
-    padding: 0.7rem 1.2rem;
-    border-radius: 999px;
+    padding: 0.65rem 1.1rem;
+    border-radius: 6px;
     border: 1px solid var(--sl-color-gray-5);
-    background: var(--ob-card);
     color: var(--sl-color-white);
     font-weight: 600;
+    font-size: var(--sl-text-sm);
     text-decoration: none;
-    transition:
-      transform 0.15s,
-      border-color 0.15s,
-      box-shadow 0.15s;
   }
   .btn:hover {
-    transform: translateY(-1px);
-    border-color: var(--sl-color-accent);
+    border-color: var(--sl-color-gray-3);
   }
   .btn.primary {
-    background: linear-gradient(135deg, #7fd0ff, #4b8ff0);
-    border-color: transparent;
-    color: #0b0614;
-    box-shadow: 0 8px 28px -10px rgb(75 143 240 / 0.8);
+    background: var(--sl-color-white);
+    border-color: var(--sl-color-white);
+    color: var(--sl-color-black);
   }
-  .btn.ghost {
-    background: transparent;
+  .btn.primary:hover {
+    background: var(--sl-color-gray-1);
   }
-  .fine {
-    margin-top: 1.2rem;
+  .text-link {
+    font-weight: 600;
     font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-3);
-  }
-  .hero-stage :global(.hero-player) {
-    margin: 0;
-    box-shadow:
-      0 0 0 1px rgb(112 196 252 / 0.15),
-      0 30px 80px -20px rgb(0 0 0 / 0.7),
-      0 0 120px -30px var(--ob-glow);
-  }
-  .stage-note {
-    margin-top: 0.8rem;
-    font-size: var(--sl-text-sm);
-    color: var(--sl-color-gray-3);
-  }
-  .features {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-    gap: 1rem;
-  }
-  .card {
-    display: block;
-    padding: 1.3rem 1.3rem 1.1rem;
-    border-radius: var(--ob-radius);
-    border: 1px solid var(--ob-card-border);
-    background: var(--ob-card);
     text-decoration: none;
-    color: inherit;
-    transition:
-      transform 0.15s,
-      border-color 0.15s;
   }
-  .card:hover {
-    transform: translateY(-2px);
-    border-color: var(--sl-color-accent);
+  .text-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
-  .card-icon {
-    display: inline-flex;
-    color: var(--sl-color-accent-high);
-  }
-  .card-icon :global(svg) {
-    width: 1.75rem;
-    height: 1.75rem;
-    stroke-width: 1.75;
-  }
-  .card h3 {
-    margin-top: 0.6rem;
-    font-size: 1.15rem;
-  }
-  .card p {
-    margin-top: 0.4rem;
-    color: var(--sl-color-gray-3);
-    font-size: var(--sl-text-sm);
-  }
-  .band-head {
-    max-width: 44rem;
-    margin-bottom: 1.2rem;
-  }
-  .band h2,
-  .closing h2 {
-    font-size: clamp(1.7rem, 3.2vw, 2.4rem);
-    letter-spacing: -0.02em;
-  }
-  .band-head p,
-  .split p {
-    margin-top: 0.6rem;
-    color: var(--sl-color-gray-2);
-  }
-  .trio {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
-    align-items: start;
-  }
-  .trio :global(.ob-live) {
-    margin: 0;
-  }
-  .more {
+  .platforms {
     margin-top: 1rem;
-  }
-  .split {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-    gap: clamp(1.5rem, 4vw, 3rem);
-    align-items: center;
-  }
-  .split :global(.expressive-code) {
-    margin: 1rem 0;
-  }
-  .quote {
-    font-style: italic;
-    border-left: 3px solid var(--ob-amber);
-    padding-left: 0.9rem;
-  }
-  .split .btn {
-    margin-top: 0.6rem;
-  }
-  .registries {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
-    gap: 0.75rem;
-    margin-top: 1.5rem;
-  }
-  .reg {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    padding: 0.8rem 1rem;
-    border-radius: 12px;
-    border: 1px solid var(--ob-card-border);
-    background: var(--ob-card);
-    text-decoration: none;
-    color: var(--sl-color-white);
-  }
-  .reg:hover {
-    border-color: var(--sl-color-accent);
-  }
-  .reg span {
     font-size: var(--sl-text-xs);
     color: var(--sl-color-gray-3);
   }
-  .engines {
-    text-align: center;
+  .hero-stage {
+    margin: 0;
   }
-  .engines p {
-    max-width: 44rem;
-    margin: 1.2rem auto 0;
+  .hero-stage :global(.hero-player) {
+    margin: 0;
+  }
+  .hero-stage figcaption {
+    margin-top: 0.75rem;
+    font-size: var(--sl-text-sm);
+    line-height: 1.55;
+    color: var(--sl-color-gray-3);
+  }
+
+  /* Sections */
+  .section-head {
+    max-width: 42rem;
+    margin-bottom: 2rem;
+  }
+  h2 {
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .section-head p,
+  .two-col p,
+  .closing p {
+    margin-top: 0.75rem;
     color: var(--sl-color-gray-2);
+    line-height: 1.6;
   }
-  .engine-chips {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
-    margin-top: 1.2rem;
+  .after {
+    margin-top: 1.25rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    line-height: 1.6;
   }
-  .engine-chips span {
-    padding: 0.35rem 0.85rem;
-    border-radius: 999px;
+
+  /* Feature rows: text left, the real screenshot right, a hairline between rows. */
+  .features {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--sl-color-hairline);
+  }
+  .feature {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    align-items: center;
+    padding: 2rem 0;
+    margin: 0;
+    border-bottom: 1px solid var(--sl-color-hairline);
+  }
+  .feature h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+  .feature p {
+    margin: 0.6rem 0 0.9rem;
+    color: var(--sl-color-gray-2);
+    line-height: 1.6;
+  }
+  .feature-shot :global(figure.shot),
+  .two-col :global(figure.shot) {
+    margin: 0;
+    border-radius: 8px;
+    overflow: hidden;
     border: 1px solid var(--ob-card-border);
     background: var(--ob-card);
+  }
+  .feature-shot :global(img),
+  .two-col :global(figure.shot img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: zoom-in;
+  }
+  .two-col :global(figure.shot figcaption) {
+    padding: 0.55rem 0.8rem;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+    border-top: 1px solid var(--ob-card-border);
+  }
+
+  .examples {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .examples :global(.ob-live) {
+    margin: 0;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    align-items: center;
+  }
+  .two-col :global(.expressive-code) {
+    margin: 1.25rem 0;
+  }
+  .two-col > div > .text-link {
+    display: inline-block;
+    margin-top: 1rem;
+  }
+  .tag {
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ob-amber);
+    margin-bottom: 0.6rem;
+  }
+  :global([data-theme="light"]) .tag {
+    color: #a55f00;
+  }
+
+  /* Runtimes table */
+  .table-wrap {
+    overflow-x: auto;
+  }
+  .runtimes {
+    width: 100%;
+    border-collapse: collapse;
     font-size: var(--sl-text-sm);
   }
-  .closing {
-    text-align: center;
-    padding: clamp(2rem, 6vw, 4rem) var(--pad);
-    border-radius: 24px;
-    border: 1px solid var(--ob-card-border);
-    background:
-      radial-gradient(30rem 14rem at 50% 0%, rgb(112 196 252 / 0.18), transparent 70%),
-      var(--ob-card);
+  .runtimes th,
+  .runtimes td {
+    text-align: left;
+    padding: 0.7rem 1rem 0.7rem 0;
+    border-bottom: 1px solid var(--sl-color-hairline);
+    vertical-align: baseline;
   }
-  .closing p {
-    margin-top: 0.6rem;
+  .runtimes thead th {
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    color: var(--sl-color-gray-3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .runtimes tbody th {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .runtimes tbody th a {
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+  .runtimes tbody th a:hover {
+    text-decoration: underline;
+  }
+  .runtimes td {
     color: var(--sl-color-gray-2);
   }
+  .runtimes code {
+    font-size: 0.85em;
+    white-space: nowrap;
+    color: var(--sl-color-gray-1);
+  }
+
+  .closing {
+    padding-top: 3rem;
+    border-top: 1px solid var(--sl-color-hairline);
+    max-width: 44rem;
+  }
+
   @media (max-width: 60rem) {
     .hero,
-    .split {
+    .two-col,
+    .feature {
       grid-template-columns: minmax(0, 1fr);
     }
-    .trio {
+    .examples {
       grid-template-columns: minmax(0, 1fr);
     }
   }
