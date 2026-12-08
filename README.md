@@ -281,7 +281,9 @@ covers the installers, releases and code signing.
 - **Problems panel**: every broken reference, warning and hint in the project, most with a one-click fix; **maths in number fields** (`v*2`, `+=15`, `clamp(v, 0, 1)`).
 - **Setup and Animate modes**, undo/redo for every change, **Compensate** (move a bone while its children stay put), **multi-selection** of bones and parts (Shift/Ctrl-click, box), flip and rotate parts or bones from the right-click menu.
 - **Views**: **3D view** (every part on its own layer in depth, with 3D bones, to check the stacking), **Order view** (the draw order side by side), bones only, mesh wireframes; **lock** and **show only selected** for parts and bones.
-- **Photoshop import**: every layer becomes an image, slot and region in place; groups can become bones.
+- **Photoshop import**: every layer becomes an image, slot and region in place; groups can become bones, or **AutoRig** builds the skeleton from the layer names and overlaps, with leg IK.
+- **AutoRig**: one step from image parts (head, arms, legs…) to a posable rig, its bones at the joints.
+- **Import from other tools**: skeleton JSON with its texture atlas or images, and DragonBones 5.x projects, open as OpenBone projects with their animations.
 - **Folders** for slots, skins, animations, events, constraints and state machines; **Import from project…** to copy animations, skins or a whole skeleton from another file.
 - **Skeleton tree** with search, eyes and locks; viewport grid, a **pixel grid** at high zoom, rulers, guides and **smart snapping**; for **pixel art**, switch image smoothing off per project and every runtime draws it crisp.
 - **Dockable workspace** with **your own saved layouts**, **Play mode** (run it as shipped, with inputs and logs), **Preview**, **Outline** and **Stats** panels; eyes, locks and the camera are remembered per project.

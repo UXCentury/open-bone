@@ -3,7 +3,7 @@ import { decodeImage } from "./image-load.ts";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { FONT_MIME, type OpenBoneDocument, findProblems, fontNameFromFile, isTrimmed, parseDocument, readFontMeta, registry, serialize, summarize, validate } from "@openbone/core";
+import { FONT_MIME, type OpenBoneDocument, applyAutoRig, planAutoRig, findProblems, fontNameFromFile, isTrimmed, parseDocument, readFontMeta, registry, serialize, summarize, validate } from "@openbone/core";
 import type { ScriptHost } from "@openbone/runtime";
 import { createQuickJsHost } from "@openbone/scripting";
 import { z } from "zod";
@@ -13,6 +13,7 @@ import { atlasSettingsShape } from "./atlas-schema.ts";
 import { audioDuration } from "./audio-meta.ts";
 import { MAX_INLINE_GIF, contactSheet, packAtlasFull, pose, renderGif, renderPng } from "./render.ts";
 import { ProjectSession } from "./session.ts";
+import { importSkeletonFile, partMasks } from "./skeleton-import.ts";
 import { registerExtraTools } from "./tools-extra.ts";
 import { registerImageTools } from "./tools-image.ts";
 
@@ -123,6 +124,74 @@ export function createServer(opts: ServerOptions = {}) {
       try {
         await session.open(a.path);
         return text(summarize(session.doc));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "import_skeleton",
+    {
+      description:
+        "Open a skeleton made in another 2D animation tool as the project: skeleton JSON in the 3.8–4.2 layout (bones, slots, skins, meshes, IK/transform/path/physics constraints, events, animations) with its texture atlas (`.atlas` text + page images, found next to the JSON by name) or a folder of loose images; or a DragonBones 5.x `_ske.json` with its `_tex.json` and `_tex.png`. Images are embedded. Returns what came over and notes about anything approximated. With `path` the project is saved there (never over an existing file unless `overwrite`). To bring only some animations or skins into the open project instead, import to a file and use import_data with that file.",
+      inputSchema: {
+        file: z.string().describe("The skeleton .json"),
+        atlas: z.string().optional().describe("The .atlas file (default: <name>.atlas next to the JSON)"),
+        images: z.string().optional().describe("Folder of loose images (default: the data's images path, else images/ next to the JSON)"),
+        path: z.string().optional().describe("Save the new project here (.obone)"),
+        overwrite: z.boolean().default(false),
+      },
+    },
+    async (a) => {
+      try {
+        if (a.path && !a.overwrite && existsSync(path.resolve(a.path))) throw new Error(`${a.path} already exists: pass overwrite: true to replace it`);
+        const r = await importSkeletonFile(a.file, { atlas: a.atlas, images: a.images });
+        session.store.load(r.doc);
+        session.filePath = a.path ? path.resolve(a.path) : null;
+        if (session.filePath) await session.save();
+        const d = r.doc;
+        return text({
+          ok: true,
+          path: session.filePath,
+          atlas: r.atlas,
+          imageDir: r.imageDir,
+          bones: d.skeleton.bones.length,
+          slots: d.skeleton.slots.length,
+          skins: d.skeleton.skins.map((s) => s.name),
+          animations: d.animations.map((x) => x.name),
+          images: d.images.length,
+          missingImages: r.missingImages,
+          notes: r.warnings,
+        });
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "auto_rig",
+    {
+      description:
+        "AutoRig: build a skeleton for a character made of separate image parts (e.g. a layered PSD imported as one slot per layer, all on the root). Parts are recognised by slot name (head, neck, torso/chest, pelvis/hips, upper arm, forearm, hand, thigh, shin, foot, left/right/l/r; hair, tail, skirt, cape… hang off their usual part) and by where their pixels overlap. Each part gets a bone from its joint to its far end, slots move onto their bones without moving on screen, small details (eyes, mouth) share their part's bone, and legs get 2-bone IK with a foot target. One undo step. Returns the bones made, each part's label and parent, and warnings. Check with render_frame and pose_bones.",
+      inputSchema: {
+        slots: z.array(z.string()).optional().describe("Slot ids or names to rig (default: every slot showing a region or mesh)"),
+        ik: z.boolean().default(true).describe("Leg IK (thigh + shin) with foot target bones"),
+        details: z.enum(["share", "bones"]).default("share").describe("share: small parts inside another part use its bone; bones: every part gets one"),
+        root: z.string().optional().describe("Bone to build under (default: the parts' common bone, else the root)"),
+        dryRun: z.boolean().default(false).describe("Only return the plan"),
+      },
+    },
+    async (a) => {
+      try {
+        const masks = await partMasks(session);
+        const plan = planAutoRig(session.doc, { slots: a.slots, ik: a.ik, details: a.details, root: a.root, masks });
+        const parts = plan.parts.map((p) => ({ ...p }));
+        if (a.dryRun) return text({ ok: true, dryRun: true, bones: plan.bones.map((b) => ({ name: b.name, parent: b.parent })), parts, ik: plan.ik, warnings: plan.warnings });
+        const r = applyAutoRig(session.store, plan);
+        await session.maybeAutosave();
+        return text({ ok: true, ...r, bones: plan.bones.map((b) => ({ name: b.name, parent: b.parent })), ik: plan.ik.map((k) => k.name), parts });
       } catch (e) {
         return fail(e);
       }

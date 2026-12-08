@@ -20,6 +20,7 @@ import { importImages } from "./panels/Toolbar.tsx";
 import { openImportDialogWith } from "./panels/ImportDialog.tsx";
 import { playActive } from "./play.ts";
 import { importFiles } from "./sequence-import.ts";
+import { hasForeignSkeleton, importForeignSkeleton } from "./skeleton-import.ts";
 import { toast } from "./state.ts";
 import { isDesktop, reportUnreadable } from "./storage.ts";
 
@@ -74,7 +75,14 @@ const typed = (f: File) => (f.type || !mimeFromName(f.name) ? f : new File([f], 
 
 /** Import files by type. Returns how many were recognised. */
 export async function importDroppedFiles(input: File[]): Promise<number> {
-  const files = input.map(typed);
+  let files = input.map(typed);
+  // A skeleton JSON from another tool takes its atlas and images with it; anything else is imported as usual.
+  let skeleton = 0;
+  if (await hasForeignSkeleton(files)) {
+    const rest = (await importForeignSkeleton(files)) ?? files;
+    skeleton = files.length - rest.length;
+    files = rest;
+  }
   const scene = files.filter(isSceneFile);
   const audio = files.filter(isAudioFile);
   const fonts = files.filter(isFontFile);
@@ -92,7 +100,7 @@ export async function importDroppedFiles(input: File[]): Promise<number> {
       toast(`Couldn't open ${p.name}: ${(err as Error)?.message ?? err}`, "error");
     }
   }
-  return known.size;
+  return known.size + skeleton;
 }
 
 /** Native drops (desktop, Linux and macOS): when one arrives, an HTML drop of the same files is ignored. */

@@ -1,4 +1,5 @@
 import { apply as applyM, invert, setupWorld } from "@openbone/core";
+import { runAutoRig } from "./autorig-ui.ts";
 import { askForm } from "./dialogs.tsx";
 import { selectedBoneId, setSelection, store, toast, transaction } from "./state.ts";
 
@@ -93,6 +94,7 @@ export async function importPsd(file: File) {
         options: [
           { value: "bones", label: "Become bones", description: "One bone per group, at the centre of its layers; the group's layers are slots on it" },
           { value: "flat", label: "Ignore", description: "Every layer goes on one bone" },
+          { value: "autorig", label: "Auto-rig", description: "Build a skeleton from the layer names (head, upper arm, thigh…) and where layers overlap, with leg IK" },
         ],
       },
       {
@@ -140,6 +142,7 @@ export async function importPsd(file: File) {
   walk(top, null, "");
 
   let firstSlot: string | null = null;
+  const newSlots: string[] = [];
   try {
     transaction(`Import ${file.name}`, () => {
       if (r.size === "match") {
@@ -178,6 +181,7 @@ export async function importPsd(file: File) {
         const blend = BLEND[l.blendMode ?? ""] ?? "normal";
         const slot = store.apply("addSlot", { bone, name, ...(alpha < 255 ? { color: `#ffffff${alpha.toString(16).padStart(2, "0")}` } : {}), ...(blend !== "normal" ? { blend } : {}) }) as { id: string };
         firstSlot ??= slot.id;
+        newSlots.push(slot.id);
         const [sx, sy] = toSkeleton((b.left + b.right) / 2, (b.top + b.bottom) / 2);
         const [lx, ly] = localIn(bone, sx, sy);
         store.apply("addRegion", { slot: slot.id, image: img.id, name, x: Math.round(lx * 100) / 100, y: Math.round(ly * 100) / 100, activate: !l.hidden });
@@ -185,6 +189,11 @@ export async function importPsd(file: File) {
     });
   } catch (e) {
     toast(`PSD import failed: ${(e as Error).message}`, "error");
+    return;
+  }
+  if (r.groups === "autorig" && newSlots.length) {
+    toast(`Imported ${items.length} layer${items.length === 1 ? "" : "s"} from ${base}; rigging…`);
+    await runAutoRig({ slots: newSlots, ask: false });
     return;
   }
   if (firstSlot) setSelection({ kind: "slot", id: firstSlot });

@@ -37,3 +37,35 @@ export function partOf(w: string): Part | null {
   for (const [part, re] of PARTS) if (re.test(w)) return part;
   return null;
 }
+
+/**
+ * Parts that are not part of the bone chain itself but hang off it (AutoRig): what they are called, the body parts they
+ * usually sit on (first = most likely), and whether they are small features that normally share that part's bone.
+ */
+export interface Extra {
+  label: string;
+  parents: Part[];
+  detail: boolean;
+}
+
+const EXTRAS: [RegExp, Extra][] = [
+  [/\b(eye ?brows?|brows?)\b/, { label: "brow", parents: ["head"], detail: true }],
+  [/\b(eyes?|pupils?|iris|eye ?lash(es)?|lash(es)?)\b/, { label: "eye", parents: ["head"], detail: true }],
+  [/\b(mouth|lips?|teeth|tooth|tongue|jaw)\b/, { label: "mouth", parents: ["head"], detail: true }],
+  [/\b(nose|cheeks?|blush|freckles?|beard|moustache|mustache|glasses)\b/, { label: "face", parents: ["head"], detail: true }],
+  [/\b(hair|bangs?|fringe|ponytail|pigtails?|braids?|twintails?|ahoge)\b/, { label: "hair", parents: ["head"], detail: false }],
+  [/\b(ears?)\b/, { label: "ear", parents: ["head"], detail: false }],
+  [/\b(hat|cap|helmet|hood|crown|horns?|antennae?)\b/, { label: "hat", parents: ["head"], detail: false }],
+  [/\b(tail)\b/, { label: "tail", parents: ["hips", "spine"], detail: false }],
+  [/\b(skirt|dress|belt|sash|kilt)\b/, { label: "skirt", parents: ["hips", "spine"], detail: false }],
+  [/\b(cape|cloak|scarf|collar|mantle|wings?)\b/, { label: "cape", parents: ["spine", "neck"], detail: false }],
+  [/\b(sleeves?|cuffs?|gloves?|bracelets?)\b/, { label: "sleeve", parents: ["upperArm", "forearm", "hand"], detail: false }],
+  [/\b(buttons?|badge|pocket|logo|emblem|tie)\b/, { label: "button", parents: ["spine", "hips"], detail: true }],
+  [/\b(sword|blade|weapon|gun|staff|wand|shield|spear|axe|bow)\b/, { label: "prop", parents: ["hand", "forearm"], detail: false }],
+];
+
+/** A non-chain part read from a name's words ("Hair Back" → hair), or null. */
+export function extraOf(w: string): Extra | null {
+  for (const [re, e] of EXTRAS) if (re.test(w)) return e;
+  return null;
+}

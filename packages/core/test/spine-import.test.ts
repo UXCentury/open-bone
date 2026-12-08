@@ -1,0 +1,287 @@
+import { describe, expect, it } from "vitest";
+import { drawOrderFromOffsets, importSpine, isSpineJson, parseSpineAtlas, validate } from "../src/index.ts";
+import type { OpenBoneDocument, Timeline } from "../src/index.ts";
+import { Skeleton, applyAnimation } from "../../runtime/src/index.ts";
+
+const img = (w: number, h: number) => ({ src: "data:image/png;base64,AAAA", width: w, height: h });
+const IMAGES = { body: img(40, 80), arm: img(40, 10), "arm-alt": img(40, 10), "fx/spark1": img(8, 8), "fx/spark2": img(8, 8) };
+
+/** A 4.1-layout skeleton touching most features. */
+const v41 = {
+  skeleton: { hash: "x", spine: "4.1.20", x: -50, y: 0, width: 100, height: 200, fps: 24 },
+  bones: [
+    { name: "root" },
+    { name: "hip", parent: "root", y: 100 },
+    { name: "arm", parent: "hip", x: 10, y: 50, rotation: 90, length: 40 },
+    { name: "hand", parent: "arm", x: 40, length: 10, scaleX: 2 },
+    { name: "target", parent: "root", x: 60, y: 150 },
+  ],
+  slots: [
+    { name: "body", bone: "hip", attachment: "body" },
+    { name: "arm", bone: "arm", attachment: "arm", color: "ff0000ff", blend: "additive" },
+    { name: "fx", bone: "hand", attachment: "spark" },
+  ],
+  ik: [{ name: "reach", order: 0, bones: ["arm", "hand"], target: "target", mix: 0.8, bendPositive: false }],
+  skins: [
+    {
+      name: "default",
+      attachments: {
+        body: { body: { x: 0, y: 0, width: 40, height: 80 } },
+        arm: {
+          arm: {
+            type: "mesh",
+            uvs: [0, 0, 1, 0, 1, 1, 0, 1],
+            triangles: [0, 1, 2, 2, 3, 0],
+            hull: 4,
+            width: 40,
+            height: 10,
+            // Weighted: count, bone index, x, y, weight per influence. Vertex 2 has two bones (arm + hand).
+            vertices: [1, 2, 0, 5, 1, 1, 2, 40, 5, 1, 2, 2, 40, -5, 0.5, 3, 0, -5, 0.5, 1, 2, 0, -5, 1],
+          },
+        },
+        fx: { spark: { path: "fx/spark", width: 8, height: 8, sequence: { count: 2, start: 1, digits: 0 } } },
+      },
+    },
+    { name: "alt", attachments: { arm: { arm: { type: "linkedmesh", parent: "arm", skin: "default", path: "arm-alt", width: 40, height: 10 } } } },
+  ],
+  events: { step: { int: 1, string: "left" } },
+  animations: {
+    walk: {
+      bones: {
+        arm: { rotate: [{ value: 10, curve: [0.1, 10, 0.4, 20] }, { time: 0.5, value: 30 }] },
+        hip: { translate: [{ x: 5, y: 0 }, { time: 1, x: 10, y: 5 }] },
+        hand: { scale: [{ x: 2, y: 1 }], shearx: [{ time: 0.25, value: 15 }] },
+      },
+      slots: { arm: { rgba: [{ color: "00ff00ff" }], attachment: [{ time: 0.5, name: null }] }, body: { alpha: [{ value: 0.5 }] } },
+      ik: { reach: [{ mix: 0.5, bendPositive: true }] },
+      attachments: {
+        default: {
+          arm: { arm: { deform: [{ time: 0 }, { time: 0.5, offset: 4, vertices: [2, 2, 4, 6] }] } },
+          fx: { spark: { sequence: [{ mode: "loop", index: 0, delay: 0.1 }, { time: 1, mode: "hold", index: 1 }] } },
+        },
+      },
+      draworder: [{ time: 0.2, offsets: [{ slot: "body", offset: 1 }] }],
+      events: [{ time: 0.3, name: "step", int: 2 }],
+    },
+  },
+};
+
+const tl = (d: OpenBoneDocument, anim: string, target: string, ref: string, property: string): Timeline | undefined => {
+  const a = d.animations.find((x) => x.name === anim)!;
+  const id =
+    target === "bone"
+      ? d.skeleton.bones.find((b) => b.name === ref)?.id
+      : target === "ik"
+        ? d.skeleton.ik.find((c) => c.name === ref)?.id
+        : target === "transform"
+          ? d.skeleton.transform.find((c) => c.name === ref)?.id
+          : ref === "skeleton"
+            ? "skeleton"
+            : d.skeleton.slots.find((s) => s.name === ref)?.id;
+  return a.timelines.find((t) => t.target === target && t.id === id && t.property === property);
+};
+
+describe("skeleton JSON import", () => {
+  it("detects the format and rejects other JSON", () => {
+    expect(isSpineJson(v41)).toBe(true);
+    expect(isSpineJson({ format: "openbone", bones: [] })).toBe(false);
+    expect(isSpineJson({ armature: [], frameRate: 24 })).toBe(false);
+    expect(() => importSpine({ hello: 1 })).toThrow(/not skeleton JSON/);
+    expect(() => importSpine({ ...v41, skeleton: { spine: "3.6.53" } })).toThrow(/too old/);
+  });
+
+  it("brings over bones, slots, skins, constraints and events (4.1)", () => {
+    const { doc, warnings, missingImages } = importSpine(v41, IMAGES, { name: "hero" });
+    expect(doc.name).toBe("hero");
+    expect(doc.fps).toBe(24);
+    expect(doc.skeleton.bones.map((b) => b.name)).toEqual(["root", "hip", "arm", "hand", "target"]);
+    const hand = doc.skeleton.bones.find((b) => b.name === "hand")!;
+    expect(hand.parent).toBe(doc.skeleton.bones.find((b) => b.name === "arm")!.id);
+    expect(hand.scaleX).toBe(2);
+    expect(doc.skeleton.slots.map((s) => s.name)).toEqual(["body", "arm", "fx"]);
+    const arm = doc.skeleton.slots[1];
+    expect(arm.color).toBe("#ff0000");
+    expect(arm.blend).toBe("additive");
+    expect(doc.skeleton.ik[0]).toMatchObject({ name: "reach", mix: 0.8, bendPositive: false, order: 0 });
+    expect(doc.events[0]).toMatchObject({ name: "step", int: 1, string: "left" });
+    expect(doc.skeleton.skins.map((s) => s.name)).toEqual(["default", "alt"]);
+    // Artboard covers the setup bounds with a margin, origin where skeleton 0,0 is.
+    expect(doc.originX).toBeGreaterThan(50);
+    expect(doc.height).toBeGreaterThan(200);
+    expect(missingImages).toEqual([]);
+    expect(warnings.filter((w) => /not supported/.test(w))).toEqual([]);
+    expect(validate(doc).filter((i) => i.level === "error")).toEqual([]);
+  });
+
+  it("keeps weighted meshes where they were and links linked meshes to their parent", () => {
+    const { doc } = importSpine(v41, IMAGES);
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    sk.updateWorldTransform();
+    const slot = sk.findSlot("arm")!;
+    const att = sk.getAttachment(slot)!;
+    expect(att.type).toBe("mesh");
+    const world = sk.attachmentWorldVertices(slot, att);
+    // Expected: each influence through its bone's setup world matrix.
+    const armB = sk.findBone("arm")!.world;
+    const handB = sk.findBone("hand")!.world;
+    const w = (m: typeof armB, x: number, y: number) => [m.a * x + m.b * y + m.x, m.c * x + m.d * y + m.y];
+    const [ax, ay] = w(armB, 40, -5);
+    const [hx, hy] = w(handB, 0, -5);
+    expect(world[4]).toBeCloseTo(ax * 0.5 + hx * 0.5, 3);
+    expect(world[5]).toBeCloseTo(ay * 0.5 + hy * 0.5, 3);
+    const alt = doc.skeleton.skins[1].attachments[doc.skeleton.slots[1].id].arm;
+    expect(alt.type === "mesh" && alt.linked?.mesh).toBe("arm");
+    expect(alt.type === "mesh" && alt.weights?.length).toBe(4);
+    expect(alt.type === "mesh" && doc.images.find((i) => i.id === alt.image)?.name).toBe("arm-alt");
+  });
+
+  it("turns offsets from the setup pose into absolute keys and normalises curves", () => {
+    const { doc } = importSpine(v41, IMAGES);
+    const rot = tl(doc, "walk", "bone", "arm", "rotation")!;
+    expect(rot.keys.map((k) => k.value)).toEqual([100, 120]);
+    // [0.1, 10, 0.4, 20] over time 0..0.5 and value 10..30.
+    expect(rot.keys[0].curve).toEqual([0.2, 0, 0.8, 0.5]);
+    expect(tl(doc, "walk", "bone", "hip", "x")!.keys.map((k) => k.value)).toEqual([5, 10]);
+    expect(tl(doc, "walk", "bone", "hip", "y")!.keys.map((k) => k.value)).toEqual([100, 105]);
+    expect(tl(doc, "walk", "bone", "hand", "scaleX")!.keys[0].value).toBe(4);
+    expect(tl(doc, "walk", "bone", "hand", "shearX")!.keys[0]).toMatchObject({ time: 0.25, value: 15 });
+    expect(tl(doc, "walk", "slot", "arm", "color")!.keys[0].value).toBe("#00ff00");
+    expect(tl(doc, "walk", "slot", "body", "color")!.keys[0].value).toBe("#ffffff80");
+    expect(tl(doc, "walk", "slot", "arm", "attachment")!.keys[0]).toMatchObject({ time: 0.5, value: null, curve: "stepped" });
+    expect(tl(doc, "walk", "ik", "reach", "mix")!.keys[0].value).toBe(0.5);
+    expect(tl(doc, "walk", "ik", "reach", "bend")!.keys[0].value).toBe(1);
+    const order = tl(doc, "walk", "drawOrder", "skeleton", "order")!;
+    const names = (order.keys[0].value as string[]).map((id) => doc.skeleton.slots.find((s) => s.id === id)!.name);
+    expect(names).toEqual(["arm", "body", "fx"]);
+    const anim = doc.animations[0];
+    expect(anim.events).toEqual([{ time: 0.3, event: doc.events[0].id, int: 2 }]);
+  });
+
+  it("averages weighted deform offsets per vertex and plays them", () => {
+    const { doc } = importSpine(v41, IMAGES);
+    const slotId = doc.skeleton.slots[1].id;
+    const def = doc.animations[0].timelines.find((t) => t.target === "deform" && t.id === slotId)!;
+    // Influences: v0 (1), v1 (1), v2 (2), v3 (1) → offset 4 is v2's first influence (arm): (2,2) w .5, then hand (4,6) w .5.
+    expect(def.keys[1].value).toEqual([0, 0, 0, 0, 3, 4, 0, 0]);
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    applyAnimation(sk, doc.animations[0], 0.5);
+    sk.updateWorldTransform();
+    expect(sk.findSlot("arm")!.deform.get("arm")).toEqual([0, 0, 0, 0, 3, 4, 0, 0]);
+  });
+
+  it("turns keyed image sequences into sequence attachments", () => {
+    const { doc } = importSpine(v41, IMAGES);
+    const fx = doc.skeleton.slots[2];
+    const att = doc.skeleton.skins[0].attachments[fx.id].spark;
+    expect(att.type).toBe("sequence");
+    if (att.type !== "sequence") return;
+    expect(att.frames.map((f) => doc.images.find((i) => i.id === f.image)!.name)).toEqual(["fx/spark1", "fx/spark2"]);
+    expect(att.fps).toBe(10);
+    const seq = doc.animations[0].timelines.find((t) => t.target === "sequence")!;
+    expect(seq.keys.map((k) => k.value)).toEqual([0, 9.999, 1]);
+  });
+
+  it("reads the 3.8 layout (angle keys, normalised curves, mixes, deform section)", () => {
+    const v38 = {
+      skeleton: { spine: "3.8.99" },
+      bones: [{ name: "root" }, { name: "a", parent: "root", rotation: 45, length: 20 }, { name: "b", parent: "root", x: 30 }],
+      slots: [{ name: "s", bone: "a", attachment: "box" }],
+      transform: [{ name: "follow", bones: ["b"], target: "a", rotateMix: 0.5, translateMix: 0.25, scaleMix: 0, shearMix: 0 }],
+      skins: [{ name: "default", attachments: { s: { box: { type: "mesh", uvs: [0, 0, 1, 0, 1, 1], triangles: [0, 1, 2], vertices: [0, 0, 10, 0, 10, 10], hull: 3, width: 10, height: 10 } } } }],
+      animations: {
+        spin: {
+          bones: { a: { rotate: [{ time: 0, angle: 10, curve: 0.25, c2: 0, c3: 0.75, c4: 1 }, { time: 1, angle: -10 }] } },
+          slots: { s: { color: [{ time: 0, color: "ffffff00", curve: "stepped" }, { time: 1, color: "ffffffff" }] } },
+          transform: { follow: [{ rotateMix: 1, translateMix: 0.25 }] },
+          deform: { default: { s: { box: [{ time: 0, offset: 2, vertices: [5, 0] }] } } },
+        },
+      },
+    };
+    const { doc } = importSpine(v38, { box: img(10, 10) });
+    const rot = tl(doc, "spin", "bone", "a", "rotation")!;
+    expect(rot.keys.map((k) => k.value)).toEqual([55, 35]);
+    expect(rot.keys[0].curve).toEqual([0.25, 0, 0.75, 1]);
+    expect(tl(doc, "spin", "slot", "s", "color")!.keys[0]).toMatchObject({ value: "#ffffff00", curve: "stepped" });
+    expect(doc.skeleton.transform[0]).toMatchObject({ mixRotate: 0.5, mixTranslate: 0.25, mixScale: 0 });
+    expect(tl(doc, "spin", "transform", "follow", "mixRotate")!.keys[0].value).toBe(1);
+    expect(tl(doc, "spin", "transform", "follow", "mixTranslate")).toBeUndefined();
+    const def = doc.animations[0].timelines.find((t) => t.target === "deform")!;
+    expect(def.keys[0].value).toEqual([0, 0, 5, 0, 0, 0]);
+    expect(validate(doc).filter((i) => i.level === "error")).toEqual([]);
+  });
+
+  it("keeps attachments whose images are missing, drawn empty, and lists them", () => {
+    const { doc, missingImages } = importSpine(v41, {});
+    expect(missingImages).toContain("body");
+    expect(doc.images.find((i) => i.name === "body")).toMatchObject({ width: 40, height: 80 });
+  });
+});
+
+describe("atlas text", () => {
+  it("reads the old indented layout, with trimming and rotation", () => {
+    const a = parseSpineAtlas(`
+hero.png
+size: 256,128
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+head
+  rotate: false
+  xy: 2, 2
+  size: 50, 60
+  orig: 54, 64
+  offset: 1, 3
+  index: -1
+arm
+  rotate: true
+  xy: 60, 2
+  size: 40, 10
+  orig: 40, 10
+  offset: 0, 0
+  index: -1
+`);
+    expect(a.pages).toEqual([{ name: "hero.png", width: 256, height: 128, pma: false, scale: 1 }]);
+    expect(a.crops[0]).toEqual({ name: "head", page: "hero.png", x: 2, y: 2, width: 50, height: 60, rotate: 0, offsetX: 1, offsetY: 1, originalWidth: 54, originalHeight: 64 });
+    expect(a.crops[1]).toMatchObject({ name: "arm", rotate: 270, width: 40, height: 10 });
+  });
+
+  it("reads the 4.x layout with several pages", () => {
+    const a = parseSpineAtlas(`hero.png
+size:256,128
+filter:Linear,Linear
+pma:true
+head
+bounds:2,2,50,60
+offsets:1,3,54,64
+legs/thigh
+bounds:60,2,40,10
+rotate:90
+
+hero_2.png
+size:64,64
+fx
+bounds:0,0,8,8
+`);
+    expect(a.pages.map((p) => [p.name, p.pma])).toEqual([
+      ["hero.png", true],
+      ["hero_2.png", false],
+    ]);
+    expect(a.crops.map((c) => [c.name, c.page, c.rotate])).toEqual([
+      ["head", "hero.png", 0],
+      ["legs/thigh", "hero.png", 270],
+      ["fx", "hero_2.png", 0],
+    ]);
+    expect(a.crops[0]).toMatchObject({ offsetX: 1, offsetY: 1, originalWidth: 54, originalHeight: 64 });
+  });
+});
+
+describe("draw order offsets", () => {
+  it("matches the reference algorithm", () => {
+    expect(drawOrderFromOffsets(3, [])).toEqual([0, 1, 2]);
+    expect(drawOrderFromOffsets(3, [{ slot: 0, offset: 2 }])).toEqual([1, 2, 0]);
+    expect(drawOrderFromOffsets(4, [{ slot: 3, offset: -3 }])).toEqual([3, 0, 1, 2]);
+    expect(drawOrderFromOffsets(4, [{ slot: 1, offset: 1 }, { slot: 3, offset: -3 }])).toEqual([3, 0, 1, 2]);
+  });
+});

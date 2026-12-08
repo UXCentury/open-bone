@@ -7,7 +7,8 @@ origin (400,450) — so y=0 is near the bottom, positive y goes up.
 Everything can be referenced by **name or id**. Every edit tool validates its input and returns ids.
 
 ## Typical workflow
-1. new_project {name, path} (autosaves to path) — or open_project.
+1. new_project {name, path} (autosaves to path) — or open_project, or import_skeleton {file} for a skeleton JSON + atlas made in another tool.
+   Character as separate image parts (one slot per part on the root, e.g. from a PSD)? auto_rig builds the bones and leg IK in one step.
 2. Rig: add_bone (parent defaults to root; x/y/rotation are LOCAL to the parent). A bone points along its local +x.
    E.g. an upright torso: add_bone {name:"torso", y:100, rotation:90, length:120}.
    Children of a rotated parent use the parent's frame: a head on top of that torso is add_bone {name:"head", parent:"torso", x:120}.

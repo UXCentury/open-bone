@@ -4,6 +4,13 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 
 ## Unreleased
 
+### Editor
+- **AutoRig.** ☰ Menu → **Auto-rig character…** (or **Groups: Auto-rig** when importing a PSD) builds a skeleton for a character made of separate image parts. Parts are recognised by name (head, torso, pelvis, upper arm, forearm, hand, thigh, shin, foot, with left/right; hair, tail, skirt and cape hang off their usual part) and by where their pixels overlap. Each part gets a bone from its joint to its far end, parts move onto their bones without moving on screen, small details such as eyes share their part's bone, and legs get IK with a foot target. One undo step.
+- **Import skeletons from other tools.** Drop a skeleton JSON (the 3.8–4.2 layout) with its `.atlas` and page images, or with its images folder, or a DragonBones 5.x `_ske.json` with its `_tex.json` and `_tex.png`, on the editor (or ☰ Menu → **Import skeleton (JSON + atlas)…**). Bones, slots, skins, meshes and weights, linked meshes, clipping, paths, points, bounding boxes, IK, transform, path and physics constraints, events, image sequences and animations come over, and atlas regions are cut back into separate images. Open it as a new project, or bring its animations, skins or skeleton into this one. Anything that could only be approximated is listed when importing.
+
+### MCP
+- `import_skeleton` opens such a skeleton as the project (it finds the atlas or images next to the JSON). `auto_rig` runs AutoRig on the open project's image parts (`dryRun` returns the plan only).
+
 ### Examples
 - **Aster**, an anime fighter showcase (Menu → Examples…): a turnaround, idle with hair and skirt physics, a three-hit combo and the Nova Strike special, with particle auras, hand-drawn effect sequences, a video-cut finisher explosion, voice lines, sound effects and a looping battle theme with a MUSIC toggle.
 
