@@ -225,7 +225,9 @@ export { fileName };
 /** True when the document changed since it was opened or last saved (opening something else would lose it). */
 const [modified, setModified] = createSignal(false);
 export { modified, setModified };
-store.subscribe((_d, e) => setModified(e.kind !== "load"));
+store.subscribe((_d, e) => {
+  if (e.kind !== "rollback") setModified(e.kind !== "load");
+});
 
 /** Name the open file. Called on open and after every successful save, so it also clears `modified`. */
 export function setFileName(name: string) {

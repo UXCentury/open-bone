@@ -2,7 +2,7 @@ import { BONE_PROPERTIES, animationDuration } from "@openbone/core";
 import { deleteBoneAsk, deleteSlotAsk } from "../destructive.ts";
 import { Skeleton, applyAnimation } from "@openbone/runtime";
 import { createSignal } from "solid-js";
-import { ensureAnimation } from "../edit.ts";
+import { ensureAnimation, enterAnimate } from "../edit.ts";
 import { toggleViewAid } from "../guides.ts";
 import { setVideoAnimOpen } from "../mocap/VideoToAnimationDialog.tsx";
 import { type PanelId, showPanel } from "../layout.ts";
@@ -60,13 +60,6 @@ export const setOpenFileHandler = (fn: () => void) => (openFile = fn);
 
 const fps = () => doc().fps || 30;
 const snapTime = (t: number) => Math.round(t * fps()) / fps();
-
-function enterAnimate(): boolean {
-  if (!ensureAnimation()) return false;
-  if (mode() !== "animate") setMode("animate");
-  setPlaying(false);
-  return true;
-}
 
 function stepFrame(dir: 1 | -1) {
   if (!enterAnimate()) return;
@@ -281,7 +274,7 @@ export function setupShortcuts(): () => void {
       if (mode() === "animate") {
         setMode("setup");
         setPlaying(false);
-      } else setMode("animate");
+      } else enterAnimate();
     }),
     ...PANEL_KEYS.map((p) => b(`panel.${p}`, () => showPanel(p))),
     b("play.toggle", togglePlay),

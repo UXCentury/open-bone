@@ -96,6 +96,18 @@ export async function traceRegion(slotId: string, skinId: string, r: Region) {
 }
 
 /**
+ * Replace a region with a cols×rows grid mesh over the same image (keeps its name, place, rotation and tint). Takes
+ * plain values: once the region is deleted, anything that looks it up (the Inspector's props) finds nothing.
+ */
+export function gridRegion(slotId: string, skinId: string, r: Region, cols = 4, rows = 4) {
+  const mesh = regionGridMesh(r, cols, rows);
+  transaction("convert to mesh", () => {
+    store.apply("deleteAttachment", { slot: slotId, attachment: r.name, skin: skinId });
+    store.apply("addMesh", { slot: slotId, skin: skinId, name: r.name, image: r.image, ...mesh, color: r.color });
+  });
+}
+
+/**
  * Re-trace a mesh where it sits (same image mapping). A weighted mesh is bound again to the same bones, with as many
  * influences per vertex as before, by automatic weights. Deform keys for it are removed.
  */

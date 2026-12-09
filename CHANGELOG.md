@@ -2,6 +2,16 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
+## Unreleased
+
+### Editor
+- Fixed: **Grid mesh (4×4)** made the picture disappear and showed "Cannot read properties of null". It now turns the picture into a 25-vertex mesh in place, as one undo step.
+- Fixed: when an edit failed partway, the viewport and Inspector could keep showing the half-done change (a picture looked deleted though it wasn't). They now show the document as it was before the edit.
+- **Animate** with no animations makes one called "animation" and selects it, so the timeline is ready to key straight away. The empty timeline has a **New animation** button in place of instructions.
+
+### Core
+- A failed `DocumentStore.transaction` now sends a `rollback` change event, so views redraw from the restored document.
+
 ## 0.4.19 (2026-12-09)
 
 ### Editor

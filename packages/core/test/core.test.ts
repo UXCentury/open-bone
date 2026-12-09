@@ -32,6 +32,28 @@ describe("ops + store", () => {
     expect(s.doc.skeleton.bones.length).toBe(1);
   });
 
+  it("a failed transaction tells listeners, so views holding the changed document redraw", () => {
+    const s = new DocumentStore(createDocument());
+    s.apply("addImage", { name: "arm", src: "arm.png", width: 20, height: 40 });
+    s.apply("addSlot", { name: "arm", bone: "root" });
+    s.apply("addRegion", { slot: "arm", image: "arm" });
+    const held = s.doc; // what a view (the editor's viewport) keeps between events
+    const events: { kind: string; doc: unknown }[] = [];
+    s.subscribe((d, e) => events.push({ kind: e.kind, doc: d }));
+    expect(() =>
+      s.transaction("convert to mesh", (st) => {
+        st.apply("deleteAttachment", { slot: "arm", attachment: "arm" });
+        st.apply("addMesh", { slot: "arm", image: "missing" });
+      }),
+    ).toThrow();
+    expect(held.skeleton.slots[0].attachment).toBe(null); // the held object was changed in place...
+    expect(events.map((e) => e.kind)).toEqual(["rollback"]); // ...so listeners hear about the restore
+    expect(events[0].doc).toBe(s.doc);
+    expect(s.doc.skeleton.slots[0].attachment).toBe("arm");
+    expect(s.canUndo).toBe(true);
+    expect(s.history().past.length).toBe(3);
+  });
+
   it("generated ids are written back into args for deterministic replay", () => {
     const a = new DocumentStore(createDocument());
     const b = new DocumentStore(structuredClone(a.doc));

@@ -2,6 +2,7 @@ import { setShowImages, showImages } from "../visibility.ts";
 import { setView3d, setZView, view3d, zView } from "../zview.ts";
 import { parseDocument } from "@openbone/core";
 import { confirmDiscard } from "../destructive.ts";
+import { enterAnimate } from "../edit.ts";
 import { For, type JSX, Show, createEffect, createSignal, onCleanup } from "solid-js";
 import { McpConfigButton } from "./McpConfig.tsx";
 import { currentVersion, installUpdate, updateAvailable } from "../updates.ts";
@@ -182,7 +183,7 @@ export function Toolbar() {
       </div>
       <div class="group segmented">
         <button disabled={locked()} title={tip("Setup mode", "mode.toggle")} classList={{ active: mode() === "setup" }} onClick={() => { setMode("setup"); setPlaying(false); }}>Setup</button>
-        <button disabled={locked()} title={tip("Animate mode", "mode.toggle")} classList={{ active: mode() === "animate" }} onClick={() => setMode("animate")}>Animate</button>
+        <button disabled={locked()} title={tip("Animate mode", "mode.toggle")} classList={{ active: mode() === "animate" }} onClick={() => enterAnimate()}>Animate</button>
       </div>
       <div class="group segmented">
         <For each={TOOLS}>

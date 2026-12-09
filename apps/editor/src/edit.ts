@@ -1,5 +1,6 @@
 import { BONE_PROPERTIES, type BoneProperty, getAttachment } from "@openbone/core";
-import { activeSkin, animationId, apply, autoKey, mode, ownerSkinArg, setAnimationId, store, time, toast, transaction } from "./state.ts";
+import { showPanel } from "./layout.ts";
+import { activeSkin, animationId, apply, autoKey, mode, ownerSkinArg, setAnimationId, setMode, setPlaying, store, time, toast, transaction } from "./state.ts";
 
 /** Make sure an animation is selected in animate mode (creates one if the doc has none). */
 export function ensureAnimation(): string | null {
@@ -13,6 +14,22 @@ export function ensureAnimation(): string | null {
   const res = apply("createAnimation", { name: "animation" }) as { id: string } | undefined;
   if (res) setAnimationId(res.id);
   return res?.id ?? null;
+}
+
+/**
+ * Switch to Animate mode with an animation to work on: the selected one, else the first, else a new one (so the
+ * timeline is never an empty panel there). Returns false if no animation could be made.
+ */
+export function enterAnimate(): boolean {
+  const made = store.doc.animations.length === 0;
+  if (!ensureAnimation()) return false;
+  if (mode() !== "animate") setMode("animate");
+  setPlaying(false);
+  if (made) {
+    showPanel("timeline");
+    toast('New animation "animation": move or rotate a bone to set a key', "info");
+  }
+  return true;
 }
 
 /**

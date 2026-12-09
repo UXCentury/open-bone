@@ -3,7 +3,8 @@ import { applyOp, isUnchanged, type OpCall } from "./ops/registry.ts";
 import type { OpenBoneDocument } from "./types.ts";
 
 export interface ChangeEvent {
-  kind: "op" | "undo" | "redo" | "load" | "transaction";
+  /** `rollback`: a transaction failed and the document went back to how it was before it (`ops` is empty). */
+  kind: "op" | "undo" | "redo" | "load" | "transaction" | "rollback";
   ops: OpCall[];
   /** Origin tag, so a live bridge doesn't echo its own changes back. */
   origin?: string;
@@ -118,6 +119,9 @@ export class DocumentStore {
     } catch (e) {
       this.doc = this.txn!.before;
       this.txn = null;
+      // Ops in a transaction change the document in place, and views (the editor's viewport) may hold that object:
+      // tell them to read the restored document, or they keep showing the half-done change.
+      this.emit({ kind: "rollback", ops: [], origin });
       throw e;
     }
   }

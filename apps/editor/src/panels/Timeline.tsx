@@ -2,6 +2,7 @@ import { type AnimationMarker, type Curve, EASINGS, type Key, type Timeline as T
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import { isMac, tip } from "../shortcuts/index.ts";
 import { bakeConstraintsAsk } from "../bake.ts";
+import { enterAnimate } from "../edit.ts";
 import { apply, currentAnimation, doc, mode, playing, selection, setMode, setPlaying, setTime, time, setAnimationId, autoKey, setAutoKey, toast, transaction } from "../state.ts";
 import { askForm, askText, confirmDelete } from "../dialogs.tsx";
 import { AudioTrack, addSoundKey } from "./AudioPanel.tsx";
@@ -664,7 +665,11 @@ export function Timeline() {
         when={anim()}
         fallback={
           <div class="empty">
-            No animation selected. Create one in the left panel (Animations +), switch to <b>Animate</b>, and drag bones to set keys.
+            <p>{doc().animations.length ? "No animation selected." : "This project has no animations yet."}</p>
+            <button class="primary" onClick={() => enterAnimate()}>
+              {doc().animations.length ? "Animate" : "New animation"}
+            </button>
+            <p>Then move or rotate a bone in the viewport: each change sets a key at the playhead.</p>
           </div>
         }
       >

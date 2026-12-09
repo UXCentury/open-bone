@@ -1,5 +1,5 @@
 import { animationDuration, type Attachment, type TransformChannel, type TransformMapping, TRANSFORM_CHANNELS, attachmentOwner, constraintOrder, INHERIT_MODES, type BindingTarget, type BoneProperty, type ClippingAttachment, CONSTRAINT_PROPERTIES, defaultSkin, descendantIds, estimateTextBox, getAttachment, type SequenceAttachment, shapeOutline, type SkinData, slotAttachments, splitFontFamilies, templateInputs } from "@openbone/core";
-import { regionGridMesh, retraceMesh, traceRegion } from "../mesh-trace.ts";
+import { gridRegion, retraceMesh, traceRegion } from "../mesh-trace.ts";
 import { lastBackground, setBackground } from "../background.ts";
 import { reorderSlot } from "../visibility.ts";
 import { kbd, tip } from "../shortcuts/index.ts";
@@ -383,12 +383,7 @@ function AttachmentEditor(p: { slotId: string; att: Attachment; owner: SkinData 
                   </button>
                   <button
                     title="Replace with a deformable 4×4 grid mesh using the same image"
-                    onClick={() =>
-                      transaction("convert to mesh", () => {
-                        store.apply("deleteAttachment", { slot: p.slotId, attachment: r().name, skin: p.owner.id });
-                        store.apply("addMesh", { slot: p.slotId, skin: p.owner.id, name: r().name, image: r().image, ...regionGridMesh(r()), color: r().color });
-                      })
-                    }
+                    onClick={() => gridRegion(p.slotId, p.owner.id, r())}
                   >
                     Grid mesh (4×4)
                   </button>
