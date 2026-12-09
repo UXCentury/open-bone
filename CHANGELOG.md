@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.20
+
+- No changes to the Unity package; released with OpenBone 0.4.20 (editor fixes: grid mesh keeping its picture, and Animate opening with a timeline), so every package keeps the same version.
+
 ## 0.4.19
 
 - No changes to the Unity package; released with OpenBone 0.4.19 (AutoRig, and importing skeletons from other 2D animation tools, in the editor, MCP and CLI), so every package keeps the same version.
