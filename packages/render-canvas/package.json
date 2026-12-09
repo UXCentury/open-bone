@@ -1,6 +1,6 @@
 {
   "name": "@openbone/render-canvas",
-  "version": "0.4.19",
+  "version": "0.4.20",
   "description": "Canvas 2D renderer for OpenBone skeletal animations",
   "keywords": [
     "openbone",
