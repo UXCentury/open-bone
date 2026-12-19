@@ -1,4 +1,4 @@
-; OpenBone runtime for Godot 4.4+ (GDExtension, built against godot-cpp 4.4). Adds the OpenBoneSprite node.
+; OpenBone runtime for Godot 4.4+ (GDExtension, built with godot-cpp 10 for the Godot 4.4 API; tested with 4.4 and 4.8). Adds the OpenBoneSprite node.
 ; Prebuilt for Windows x86_64, macOS (universal: Apple Silicon + Intel), Linux x86_64 / arm64 and Android arm64.
 ; https://github.com/UXCentury/open-bone
 

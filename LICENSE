@@ -29,16 +29,16 @@ software, compiled in.
 ================================================================================
 
 --------------------------------------------------------------------------------
-QuickJS (quickjs-ng v0.10.1): JavaScript engine for document scripts
+QuickJS (quickjs-ng v0.18.0): JavaScript engine for document scripts
 https://github.com/quickjs-ng/quickjs
 --------------------------------------------------------------------------------
 
-Copyright (c) 2017-2024 Fabrice Bellard
+Copyright (c) 2017-2026 Fabrice Bellard
 Copyright (c) 2017-2024 Charlie Gordon
-Copyright (c) 2023-2025 Ben Noordhuis
-Copyright (c) 2023-2025 Saúl Ibarra Corretgé
+Copyright (c) 2023-2026 Ben Noordhuis
+Copyright (c) 2023-2026 Saúl Ibarra Corretgé
 
-xsum.c: Copyright 2015, 2018, 2021, 2024 Radford M. Neal
+dtoa.c: Copyright (c) 2024 Fabrice Bellard
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -7,5 +7,25 @@ prebuilt libraries), so that the Godot Asset Library's download of a commit stay
 Source, documentation and issues: https://github.com/UXCentury/open-bone (the GDExtension lives in
 `runtimes/cpp/engines/godot`).
 
-Install: copy `addons/openbone` into your Godot 4.4+ project, or use the AssetLib tab in the editor. See
-[addons/openbone/README.md](addons/openbone/README.md).
+Install: in Godot 4.7 or later, open the **Asset Store** in the editor and search for *OpenBone*. In Godot 4.4–4.6, use
+the **AssetLib** tab. Or copy `addons/openbone` into your Godot 4.4+ project by hand. See
+[addons/openbone/README.md](addons/openbone/README.md). Tested with Godot 4.4 and 4.8.
+
+## Publishing a release
+
+Publishing a GitHub Release runs `publish-godot.yml`. It builds and tests the addon on Godot 4.4.1 and 4.8, attaches
+`openbone-godot-<version>.zip` to the release and updates this branch. The run's summary lists what to enter below.
+
+**Godot Asset Store** (store.godotengine.org; the editor's Asset Store from Godot 4.7). Assets aren't carried over
+from the Asset Library, so the first release there is a new listing.
+
+1. Sign in at https://store.godotengine.org with a Godot account (the same one as the forum and the Development Fund).
+2. First time: **Upload Asset**. After that: open the OpenBone asset and add a new version.
+3. Upload `openbone-godot-<version>.zip` from the release. It holds `addons/openbone/` with the license and every
+   library that `openbone.gdextension` lists, as the store requires.
+4. Set the version number and paste that version's changelog entry. License: MIT.
+5. The listing needs a 16:9 thumbnail (`icon.png` here is square, so make a 16:9 version for the store).
+
+**Godot Asset Library** (godotengine.org/asset-library; the AssetLib tab in Godot 4.4–4.6). It is deprecated and
+read-only once the Asset Store replaces it. Until then, edit the OpenBone asset and enter the values from the run's
+summary: version, Download Commit (the hash of this branch's new commit) and icon URL.

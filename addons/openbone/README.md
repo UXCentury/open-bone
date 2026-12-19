@@ -1,14 +1,15 @@
 # OpenBone for Godot
 
 Plays [OpenBone](https://github.com/UXCentury/open-bone) skeletal animations and interactive state machines in Godot
-4.4 and later. It adds one node, **OpenBoneSprite** (a `Node2D`), as a GDExtension: no editor plugin to enable.
+4.4 and later (tested with 4.4 and 4.8). It adds one node, **OpenBoneSprite** (a `Node2D`), as a GDExtension: no editor plugin to enable.
 
 Prebuilt for Windows (x86_64), macOS (universal: Apple Silicon + Intel), Linux (x86_64, arm64) and Android (arm64).
 Web and iOS exports aren't supported yet.
 
 ## Install
 
-- **Asset Library:** in the Godot editor, open the AssetLib tab, search for *OpenBone* and install it.
+- **Asset Store (Godot 4.7 and later):** in the Godot editor, open the Asset Store, search for *OpenBone* and install it.
+- **Asset Library (Godot 4.4–4.6):** in the Godot editor, open the AssetLib tab, search for *OpenBone* and install it.
 - **By hand:** download `openbone-godot-<version>.zip` from the
   [releases](https://github.com/UXCentury/open-bone/releases) and unzip it into your project, so that you get
   `res://addons/openbone/openbone.gdextension`.
