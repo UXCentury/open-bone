@@ -1,6 +1,6 @@
 # OpenBone Runtime for Unity
 
-Play [OpenBone](https://github.com/UXCentury/open-bone) skeletal animations and interactive state machines in Unity 2021.3 or newer.
+Play [OpenBone](https://github.com/UXCentury/open-bone) skeletal animations and interactive state machines in Unity 2022.3 or newer.
 
 - **Importer** for `.obone` (JSON) and `.obonb` (binary): drop the file in `Assets/`, get an `OpenBoneAsset`. Images and atlas pages embedded in the file become textures; others are found next to the file (their `src` path, or `<name>.png` beside it or in an `images/` folder).
 - **OpenBone Animation** component: play and queue animations, cross-fades, skins; animation events, starts and completions as UnityEvents.
@@ -10,7 +10,7 @@ Play [OpenBone](https://github.com/UXCentury/open-bone) skeletal animations and 
 
 The posing, constraints, particles, text templates, state machines and audio commands come from `OpenBone.Runtime`, the C# port of the reference runtime, which passes the cross-language conformance suite (`runtimes/csharp`).
 
-> **Status:** tested in Unity 6 (6000.6.8f1, built-in render pipeline) on Linux with every OpenBone example: import, state machines, rendering, pointer input and sound. Unity 2021.3–2023 and URP are compile-checked only; please report what breaks.
+> **Status:** tested in Unity 6 (6000.6.8f1, built-in render pipeline) on Linux with every OpenBone example: import, state machines, rendering, pointer input and sound. Unity 2022.3, 6.3 LTS and 6.7 LTS and URP are compile-checked only; please report what breaks.
 
 ## Install
 
@@ -18,13 +18,13 @@ The posing, constraints, particles, text templates, state machines and audio com
 
 ```
 https://github.com/UXCentury/open-bone.git#upm            # latest release
-https://github.com/UXCentury/open-bone.git#upm/v0.2.0     # a specific version
+https://github.com/UXCentury/open-bone.git#upm/v0.4.21     # a specific version
 ```
 
 or add it to `Packages/manifest.json`:
 
 ```json
-"com.openbone.runtime": "https://github.com/UXCentury/open-bone.git#upm/v0.2.0"
+"com.openbone.runtime": "https://github.com/UXCentury/open-bone.git#upm/v0.4.21"
 ```
 
 The `upm` branch holds the released package with its prebuilt DLLs (CI builds it from `runtimes/csharp` for every
@@ -45,7 +45,7 @@ The DLLs in `Plugins/`:
 
 The package folder in the repository (`runtimes/csharp/unity/com.openbone.runtime`) has no DLLs; build them first:
 
-1. Install the [.NET 8 SDK](https://dot.net).
+1. Install the [.NET 10 SDK](https://dot.net).
 2. From the repository root:
 
    ```bash
