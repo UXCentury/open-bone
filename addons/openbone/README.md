@@ -37,11 +37,28 @@ func _ready() -> void:
 You can also add an **OpenBoneSprite** node in the scene tree and set *Document*, *Animation* or *State Machine* in the
 Inspector.
 
-Main API: `load(path)`, `play(name, loop, track)`, `queue(...)`, `use_state_machine(name)`, `set_input(name, value)`,
+Main API: `load(path)`, `play(name, loop, track)`, `queue(...)`, `set_track_additive(track, true)` (right after `play`:
+the track adds its pose on top of the tracks below, e.g. breathing over a walk) and `set_track_alpha(track, alpha)`, `use_state_machine(name)`, `set_input(name, value)`,
 `fire(name)`, `get_active_state(layer)`, `get_bone_transform(bone)`, `set_text(slot, text)`,
 `get_text_font(families, weight)` (the `Font` a text with that font list draws with), `advance(delta)`; properties
 `document`, `animation`, `state_machine`, `skin`, `looping`, `playing`, `speed`, `scripts_enabled`, `handle_input`,
-`audio_enabled`, `audio_bus`; signals `animation_event`, `audio_command`, `state_changed`.
+`audio_enabled`, `audio_bus`, `root_motion`, `root_motion_bone`, `root_motion_x`, `root_motion_y`,
+`root_motion_moves_node`; signals `animation_event`, `audio_command`, `state_changed`, `root_motion_moved`.
+
+### Root motion
+
+Turn on *Root Motion* to move the node by the translation the animations key on a bone (*Root Motion Bone*, empty =
+the first root bone) instead of moving the skeleton: a walk cycle then walks the node across the level, and the bone
+is held at its setup position. *Root Motion X* / *Y* pick the axes (y is off by default, so a walk's bob stays in the
+pose). Loops keep going forward, cross-fades and state machine blends mix the movement like the pose, and node scale
+and flips apply. With *Root Motion Moves Node* off the node stays put and only the `root_motion_moved(delta)` signal
+(global, per frame) is sent, to drive a `CharacterBody2D` yourself:
+
+```gdscript
+sprite.root_motion = true
+sprite.root_motion_moves_node = false
+sprite.root_motion_moved.connect(func(delta): body.velocity = delta / get_process_delta_time(); body.move_and_slide())
+```
 
 ## Exporting your game
 
