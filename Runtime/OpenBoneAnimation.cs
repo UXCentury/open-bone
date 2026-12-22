@@ -52,18 +52,18 @@ namespace OpenBone.Unity
             }
         }
 
-        /// <summary>Play an animation now on a track (cross-fading from what was there).</summary>
-        public TrackEntry Play(string animation, bool loop = true, int track = 0, float? mix = null)
+        /// <summary>Play an animation now on a track (cross-fading from what was there; <paramref name="curve"/> eases the fade, null = <see cref="OpenBone.AnimationState.DefaultMixCurve"/>).</summary>
+        public TrackEntry Play(string animation, bool loop = true, int track = 0, float? mix = null, Curve curve = null)
         {
             if (Instance == null) return null;
-            return Instance.AnimationState.SetAnimation(track, animation, loop, mix);
+            return Instance.AnimationState.SetAnimation(track, animation, loop, mix, curve);
         }
 
         /// <summary>Queue an animation after the current one completes (or after delay seconds).</summary>
-        public TrackEntry Queue(string animation, bool loop = true, float delay = 0, int track = 0, float? mix = null)
+        public TrackEntry Queue(string animation, bool loop = true, float delay = 0, int track = 0, float? mix = null, Curve curve = null)
         {
             if (Instance == null) return null;
-            return Instance.AnimationState.AddAnimation(track, animation, loop, delay, mix);
+            return Instance.AnimationState.AddAnimation(track, animation, loop, delay, mix, curve);
         }
 
         public void ClearTrack(int track = 0) => Instance?.AnimationState.ClearTrack(track);

@@ -1,5 +1,6 @@
 // OpenBone skeleton shader: two-colour tint (dark + (light - dark) * texture), straight or premultiplied textures,
-// premultiplied output so every blend mode is a fixed-function blend, and stencil clipping.
+// premultiplied output so every blend mode is a fixed-function blend, and stencil clipping (inverse masks: the
+// material tests Equal against _StencilRef 0).
 // Unlit with no LightMode tag, so it renders in the built-in pipeline and in URP (SRPDefaultUnlit).
 Shader "OpenBone/Skeleton"
 {

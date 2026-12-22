@@ -18,13 +18,13 @@ The posing, constraints, particles, text templates, state machines and audio com
 
 ```
 https://github.com/UXCentury/open-bone.git#upm            # latest release
-https://github.com/UXCentury/open-bone.git#upm/v0.4.21     # a specific version
+https://github.com/UXCentury/open-bone.git#upm/v0.5.0     # a specific version
 ```
 
 or add it to `Packages/manifest.json`:
 
 ```json
-"com.openbone.runtime": "https://github.com/UXCentury/open-bone.git#upm/v0.4.21"
+"com.openbone.runtime": "https://github.com/UXCentury/open-bone.git#upm/v0.5.0"
 ```
 
 The `upm` branch holds the released package with its prebuilt DLLs (CI builds it from `runtimes/csharp` for every
@@ -77,6 +77,7 @@ public class Hero : MonoBehaviour
     {
         anim.Play("walk");                       // loop on track 0
         anim.Queue("jump", loop: false);         // after walk completes
+        anim.Play("breathe", track: 1).Additive = true; // adds its pose on top of track 0
         anim.onEvent.AddListener((name, i, f, s) => Debug.Log($"event {name}"));
 
         machine.SetBool("walk", true);
@@ -87,6 +88,22 @@ public class Hero : MonoBehaviour
 ```
 
 The full runtime is available underneath: `component.Instance` (`OpenBoneInstance`), `component.Skeleton` (bones, slots, `FindBone`, `SetSkin`, `SetText`), `OpenBoneStateMachine.Machine` (`StateMachineInstance`). `BoneWorldPosition("hand")` gives a bone's world position (to attach weapons, effects…).
+
+### Root motion
+
+Tick **Root Motion** to move the GameObject by the translation the animations key on a bone (**Root Motion Bone**,
+empty = the first root bone) instead of moving the skeleton: a walk cycle walks the object across the level, and the
+bone is held at its setup position. **Root Motion X / Y** pick the axes (Y is off by default, so a walk's bob stays in
+the pose). Loops keep going forward, cross-fades and state machine blends mix the movement like the pose, and the
+transform's scale and flips apply. Untick **Root Motion Moves Transform** to move a `Rigidbody2D` or character
+controller yourself:
+
+```csharp
+machine.RootMotionMoved += (_, worldDelta) => body.MovePosition(body.position + (Vector2)worldDelta);
+```
+
+Underneath it is `OpenBone.RootMotion` (`Skeleton.RootMotion`, `Take()`, `TakeInSkeleton(skeleton)`), usable with the
+plain runtime too (MonoGame).
 
 ### Pointer input
 
@@ -106,7 +123,7 @@ Texture keys are image ids, or atlas page ids for packed documents.
 ## Rendering notes
 
 - Vertex colours are straight (not premultiplied); the shader outputs premultiplied colour, so the blend modes are: normal `One, OneMinusSrcAlpha`; additive `One, One`; multiply `DstColor, OneMinusSrcAlpha`; screen `One, OneMinusSrcColor`. Atlas pages packed with premultiplied alpha are marked by the importer and divided back in the shader.
-- Clipping uses stencil value 1 (written by the mask, tested by the clipped run, cleared after it). The camera's target needs a stencil buffer (the default).
+- Clipping uses stencil value 1 (written by the mask, tested by the clipped run, cleared after it); an inverse mask's run tests for 0 instead, so it draws only outside the polygon. The camera's target needs a stencil buffer (the default).
 - Two-colour tint: `dark + (light − dark) × texture` per channel; without a dark colour it is the usual multiply.
 - Text attachments are drawn with legacy `TextMesh` children on top of the skeleton mesh. The document's own fonts come first for their families: the importer references `.ttf` / `.otf` files at a font's `src`, and writes embedded fonts once to a `<document>.fonts/` folder next to it (Unity imports them as Font assets; the document then re-imports to reference them). They are listed under **Fonts** on the imported asset (family, weight, Font); a text gets its family's font closest to its weight. Other families use installed fonts. WOFF / WOFF2 fonts work on the web only. For TextMesh Pro, turn **Render Text** off and draw `DrawItem.Text` (content, size, alignment, colour, matrix) from the `DrawListReady` event.
 

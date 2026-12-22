@@ -26,6 +26,24 @@ namespace OpenBone.Unity
         [Tooltip("Shader for the skeleton mesh (OpenBone/Skeleton). Kept as a reference so builds include it.")]
         public Shader shader;
 
+        [Header("Root motion")]
+        [Tooltip("Move this GameObject by the translation the animations key on the root motion bone, and hold that bone in place.")]
+        public bool rootMotion;
+        [Tooltip("Bone that carries the motion (name or id); empty = the first root bone.")]
+        public string rootMotionBone = "";
+        [Tooltip("Take the horizontal movement.")]
+        public bool rootMotionX = true;
+        [Tooltip("Take the vertical movement (off: a walk's bob stays in the pose).")]
+        public bool rootMotionY;
+        [Tooltip("Move the transform. Off: only raise RootMotionMoved, to drive a Rigidbody2D or a character controller yourself.")]
+        public bool rootMotionMovesTransform = true;
+
+        /// <summary>
+        /// The root motion of each frame, in world units, after the animations advanced (also when
+        /// <see cref="rootMotionMovesTransform"/> is off).
+        /// </summary>
+        public event Action<OpenBoneBehaviour, Vector3> RootMotionMoved;
+
         /// <summary>The runtime instance (null until initialised).</summary>
         public OpenBoneInstance Instance { get; private set; }
         public Skeleton Skeleton => Instance?.Skeleton;
@@ -90,6 +108,9 @@ namespace OpenBone.Unity
             else if (Instance != null)
             {
                 Instance.Skeleton.SetSkin(string.IsNullOrEmpty(skin) ? null : skin);
+                var rm = Instance.Skeleton.RootMotion;
+                if (rootMotion != (rm != null) || rm != null && (rm.X != rootMotionX || rm.Y != rootMotionY || !string.IsNullOrEmpty(rootMotionBone) && Instance.Skeleton.FindBone(rootMotionBone)?.Data.Id != rm.Bone))
+                    SetUpRootMotion();
                 if (!Application.isPlaying)
                 {
                     Instance.Advance(0);
@@ -127,8 +148,36 @@ namespace OpenBone.Unity
             Instance.Skeleton.SetSkin(string.IsNullOrEmpty(skin) ? null : skin);
             Instance.AudioCommand += OnAudio;
             OnInstanceCreated(Instance);
+            SetUpRootMotion();
             Instance.Advance(0);
+            Instance.Skeleton.RootMotion?.Reset();
             Render();
+        }
+
+        void SetUpRootMotion()
+        {
+            if (Instance == null) return;
+            Instance.Skeleton.RootMotion = null;
+            if (!rootMotion) return;
+            try
+            {
+                Instance.Skeleton.RootMotion = new RootMotion(Instance.Skeleton, string.IsNullOrEmpty(rootMotionBone) ? null : rootMotionBone) { X = rootMotionX, Y = rootMotionY };
+            }
+            catch (ArgumentException e)
+            {
+                Warn("root motion: " + e.Message);
+            }
+        }
+
+        void ApplyRootMotion()
+        {
+            var rm = Instance.Skeleton.RootMotion;
+            if (rm == null) return;
+            var (dx, dy) = rm.TakeInSkeleton(Instance.Skeleton);
+            if (dx == 0 && dy == 0) return;
+            var world = transform.TransformVector(new Vector3((float)dx / pixelsPerUnit, (float)dy / pixelsPerUnit, 0));
+            if (rootMotionMovesTransform) transform.position += world;
+            RootMotionMoved?.Invoke(this, world);
         }
 
         /// <summary>Script engine for state-machine scripts (Jint by default; return null to disable scripts).</summary>
@@ -168,6 +217,7 @@ namespace OpenBone.Unity
             if (_dirty) ApplyInspectorChanges();
             if (Instance == null || !Application.isPlaying) return;
             Instance.Advance(Time.deltaTime * timeScale);
+            ApplyRootMotion();
         }
 
         protected virtual void LateUpdate()

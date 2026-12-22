@@ -8,7 +8,8 @@ namespace OpenBone.Unity
     /// <summary>
     /// Turns an OpenBone draw list into one Unity mesh with a submesh per run of items that share a texture, blend mode
     /// and clipping state. Clipping masks become stencil-writing submeshes (drawn before the clipped run and cleared
-    /// after it). Two-colour tint goes in TEXCOORD1; per-vertex colours (particles) in COLOR.
+    /// after it); items under an inverse mask test for the unwritten stencil instead. Two-colour tint goes in TEXCOORD1;
+    /// per-vertex colours (particles) in COLOR.
     /// Text items are not meshed (see <see cref="TextRenderer"/>).
     /// </summary>
     public sealed class MeshGenerator
@@ -24,7 +25,7 @@ namespace OpenBone.Unity
         /// <summary>Called for each item whose texture id has no Texture2D in the asset (once per id).</summary>
         public Action<string> MissingTexture;
 
-        enum Stencil { None, Test, Write, Clear }
+        enum Stencil { None, Test, Write, Clear, TestInverse }
 
         struct Key
         {
@@ -86,7 +87,7 @@ namespace OpenBone.Unity
                 }
                 var tex = ResolveTexture(it.Texture, asset, out bool pma);
                 if (tex == null) continue;
-                var key = new Key { Texture = tex, Blend = it.Blend ?? "normal", Pma = pma, Stencil = clip != null ? Stencil.Test : Stencil.None };
+                var key = new Key { Texture = tex, Blend = it.Blend ?? "normal", Pma = pma, Stencil = clip == null ? Stencil.None : clip.Inverse ? Stencil.TestInverse : Stencil.Test };
                 if (!open || !key.Same(current))
                 {
                     tris = NewSubmesh(key, mats, materials);
@@ -195,7 +196,7 @@ namespace OpenBone.Unity
             _shader = shader != null ? shader : Shader.Find("OpenBone/Skeleton");
         }
 
-        /// <summary>stencil: 0 none, 1 test (clipped), 2 write mask, 3 clear mask.</summary>
+        /// <summary>stencil: 0 none, 1 test (clipped), 2 write mask, 3 clear mask, 4 test inverse (outside an inverse mask).</summary>
         public Material Get(Texture2D texture, string blend, bool pma, int stencil)
         {
             var key = (texture, blend, pma, stencil);
@@ -209,10 +210,12 @@ namespace OpenBone.Unity
             BlendFactors(blend, out var src, out var dst);
             m.SetFloat("_SrcBlend", (float)src);
             m.SetFloat("_DstBlend", (float)dst);
-            m.SetFloat("_StencilRef", 1);
+            // Inverse masks pass where the mask was not written (stencil 0) instead of where it was (1).
+            m.SetFloat("_StencilRef", stencil == 4 ? 0 : 1);
             switch (stencil)
             {
                 case 1:
+                case 4:
                     m.SetFloat("_StencilComp", (float)CompareFunction.Equal);
                     m.SetFloat("_StencilOp", (float)StencilOp.Keep);
                     m.SetFloat("_ColorMask", 15);
