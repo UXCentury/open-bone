@@ -17,7 +17,7 @@ import { Foldered, allFolderPaths, draggableItem, newFolder, setAllFolders } fro
 import { CONSTRAINT_ICON, Icon, type IconName } from "../icons.tsx";
 
 /** Attachment type → tree icon (regions show the image icon). */
-const ATTACHMENT_ICONS: Record<string, IconName> = { mesh: "mesh", linkedmesh: "mesh", boundingBox: "clip", clipping: "clipping", path: "path", point: "point", sequence: "sequence", particles: "particles", shape: "shape", text: "string" };
+const ATTACHMENT_ICONS: Record<string, IconName> = { mesh: "mesh", linkedmesh: "mesh", boundingBox: "clip", clipping: "clipping", outline: "outline", path: "path", point: "point", sequence: "sequence", particles: "particles", shape: "shape", text: "string" };
 
 // ---- skeleton tree: guide lines and collapsible nodes (bones and slots), like Spine's tree ----
 const [collapsedNodes, setCollapsedNodes] = createSignal<Set<string>>(new Set());

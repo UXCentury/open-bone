@@ -309,7 +309,7 @@ still on SDL2; SDL2 only gets fixes now, so new projects should start from the S
 SFML: the same with `engines/sfml`. It needs SFML 3 (C++17); `-DOPENBONE_FETCH_SFML=ON` builds SFML 3.1.0 if it
 isn't installed (CMake 3.28+; on Linux that needs the X11/Xrandr/Xcursor/Xi/udev/OpenGL development packages, and it
 downloads FreeType, HarfBuzz, SheenBidi, Ogg, Vorbis and FLAC with it). SDL's renderer has no stencil or shaders, so
-the SDL samples skip two-colour tint and text. All three cut clipping masks on the CPU with `clipDrawItem`.
+the SDL samples skip two-colour tint (outlines and glows are drawn, from a white copy of the picture) and text. All three cut clipping masks on the CPU with `clipDrawItem`.
 
 All three samples play the document's sounds: gain `volume × bus volume (0 if muted) × master (0 if the document is
 muted)`, rate, looping, fade-in, stop fades and `fade` commands (the sound's new volume, keeping the voice's bus and

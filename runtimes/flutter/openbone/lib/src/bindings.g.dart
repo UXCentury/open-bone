@@ -2435,7 +2435,10 @@ enum ob_item_kind {
   OB_ITEM_SEQUENCE(2),
   OB_ITEM_SHAPE(3),
   OB_ITEM_TEXT(4),
-  OB_ITEM_PARTICLES(5);
+  OB_ITEM_PARTICLES(5),
+
+  /// Flat-coloured copies behind other slots (an outline or glow): draw it like an image; `dark` equals `color`.
+  OB_ITEM_OUTLINE(6);
 
   final int value;
   const ob_item_kind(this.value);
@@ -2447,6 +2450,7 @@ enum ob_item_kind {
     3 => OB_ITEM_SHAPE,
     4 => OB_ITEM_TEXT,
     5 => OB_ITEM_PARTICLES,
+    6 => OB_ITEM_OUTLINE,
     _ => throw ArgumentError('Unknown value for ob_item_kind: $value'),
   };
 }

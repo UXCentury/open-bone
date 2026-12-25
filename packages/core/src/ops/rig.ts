@@ -192,9 +192,12 @@ defineOp({
     doc.skeleton.slots = doc.skeleton.slots.filter((x) => x !== s);
     for (const skin of doc.skeleton.skins) {
       delete skin.attachments[s.id];
-      // Masks that ended at this slot now clip to the end of the draw order.
+      // Masks and outlines that ended at this slot now reach to the end of the draw order.
       for (const atts of Object.values(skin.attachments))
-        for (const att of Object.values(atts)) if (att.type === "clipping" && att.end === s.id) att.end = null;
+        for (const att of Object.values(atts)) {
+          if ((att.type === "clipping" || att.type === "outline") && att.end === s.id) att.end = null;
+          if (att.type === "outline" && att.slots) att.slots = att.slots.filter((id) => id !== s.id);
+        }
     }
     doc.skeleton.path = doc.skeleton.path.filter((c) => c.target !== s.id);
     dropConstraintTimelines(doc);
@@ -675,6 +678,39 @@ defineOp({
   },
 });
 
+defineOp({
+  name: "addOutline",
+  group: "attachment",
+  description:
+    "Add an outline and/or glow to a slot: a line around the slots after it in draw order, up to and including `end`, as one silhouette (cartoon ink line, selected or hovered character, power-up glow). Create a slot for it before the character's first slot. Animate it with the slot's colour and alpha keys (use a white colour, then key the slot colour) or attachment keys. Slots with a blend mode other than normal, particles and text get no outline.",
+  schema: z.object({
+    ...attTarget,
+    color: z.string().default("#000000").describe("Outline colour, multiplied with the slot colour"),
+    width: z.number().min(0).default(4).describe("Thickness; 0 for a glow only. Grows with the slot bone's scale"),
+    glow: z.number().min(0).default(0).describe("How far a soft glow reaches past the outline; 0 = none"),
+    glowColor: z.string().optional().describe("Glow colour (default: the outline colour)"),
+    end: ref("Last outlined slot").nullable().default(null).describe("Last slot that is outlined; null = every slot drawn after this one"),
+    slots: z.array(ref("Slot")).optional().describe("Outline only these slots, as one group (they may have other slots between them). They must come after this slot in draw order"),
+  }),
+  apply(doc, a) {
+    const end = a.end === null ? null : get.slot(doc, a.end).id;
+    checkOutlineProps(a);
+    return putAttachment(
+      doc,
+      a.slot,
+      a.skin,
+      { type: "outline", name: a.name ?? "outline", color: a.color, width: a.width, ...(a.glow ? { glow: a.glow } : {}), ...(a.glowColor ? { glowColor: a.glowColor } : {}), end, ...(a.slots ? { slots: a.slots.map((x) => get.slot(doc, x).id) } : {}) },
+      a.activate,
+    );
+  },
+});
+
+function checkOutlineProps(p: Record<string, unknown>) {
+  for (const k of ["width", "glow"]) if (p[k] !== undefined && !(typeof p[k] === "number" && Number.isFinite(p[k]) && (p[k] as number) >= 0)) throw new Error(`${k} must be 0 or more`);
+  for (const k of ["color", "glowColor"])
+    if (p[k] !== undefined && !(typeof p[k] === "string" && /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(p[k] as string))) throw new Error(`${k} must be a hex colour like #ff8800`);
+}
+
 function checkClipPolygon(v: unknown) {
   if (!Array.isArray(v) || v.length < 6 || v.length % 2 || v.some((x) => typeof x !== "number" || !Number.isFinite(x)))
     throw new Error("A clipping outline needs at least 3 points as a flat [x0,y0,x1,y1,...] array");
@@ -769,6 +805,26 @@ defineOp({
           delete att.inverse;
         }
       }
+    }
+    if (att.type === "outline") {
+      // glow 0 and glowColor null are the defaults: leave the fields out rather than storing them.
+      if (props.glow === 0 || props.glow === null) {
+        delete props.glow;
+        delete att.glow;
+      }
+      if (props.glowColor === null) {
+        delete props.glowColor;
+        delete att.glowColor;
+      }
+      checkOutlineProps(props);
+      if (props.slots === null) {
+        delete props.slots;
+        delete att.slots;
+      } else if ("slots" in props) {
+        if (!Array.isArray(props.slots)) throw new Error("slots must be a list of slots");
+        props.slots = props.slots.map((x) => get.slot(doc, String(x)).id);
+      }
+      if ("end" in props) props.end = props.end == null ? null : get.slot(doc, String(props.end)).id;
     }
     if (att.type === "boundingBox" && "circle" in props) {
       const c = props.circle as { x?: unknown; y?: unknown; radius?: unknown } | null | undefined;

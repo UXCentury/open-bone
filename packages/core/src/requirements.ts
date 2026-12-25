@@ -17,6 +17,7 @@ export const KNOWN_FEATURES = [
   "boundingCircles",
   "nestedSkeletons",
   "skinSets",
+  "outlines",
 ] as const;
 
 export type Feature = (typeof KNOWN_FEATURES)[number];
@@ -30,6 +31,7 @@ const NAMES: Record<Feature, string> = {
   boundingCircles: "bounding circles",
   nestedSkeletons: "nested skeletons",
   skinSets: "skin keys that switch to a skin set",
+  outlines: "outlines and glows",
 };
 
 /** The features in KNOWN_FEATURES a document uses (in that order). */
@@ -39,6 +41,7 @@ export function featuresUsed(d: OpenBoneDocument): Feature[] {
     for (const atts of Object.values(skin.attachments))
       for (const a of Object.values(atts)) {
         if (a.type === "clipping" && a.inverse) used.add("inverseClipping");
+        else if (a.type === "outline") used.add("outlines");
         else if (a.type === "mesh" && a.colors?.length) used.add("vertexColors");
         else if (a.type === "boundingBox" && a.circle) used.add("boundingCircles");
       }

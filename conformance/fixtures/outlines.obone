@@ -1,0 +1,407 @@
+{
+  "format": "openbone",
+  "version": 2,
+  "name": "outlines",
+  "width": 400,
+  "height": 400,
+  "originX": 200,
+  "originY": 300,
+  "background": null,
+  "fps": 30,
+  "images": [
+    {
+      "id": "img_card",
+      "name": "card",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+      "width": 120,
+      "height": 160
+    }
+  ],
+  "skeleton": {
+    "bones": [
+      {
+        "id": "bone_rghtrau",
+        "name": "root",
+        "parent": null,
+        "length": 0,
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_1n3k1av",
+        "name": "size",
+        "parent": "bone_rghtrau",
+        "length": 50,
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1.5,
+        "scaleY": 1.5,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_a5v9baw",
+        "name": "arm",
+        "parent": "bone_rghtrau",
+        "length": 60,
+        "x": 60,
+        "y": 40,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      }
+    ],
+    "slots": [
+      {
+        "id": "slot_n3fvzax",
+        "name": "behind",
+        "bone": "bone_rghtrau",
+        "color": "#ffffff",
+        "attachment": "rect",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_y8rfdb6",
+        "name": "groupLine",
+        "bone": "bone_rghtrau",
+        "color": "#ffffff",
+        "attachment": "outline",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_i4dosay",
+        "name": "line",
+        "bone": "bone_1n3k1av",
+        "color": "#ffffff",
+        "attachment": "outline",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_gbdmwaz",
+        "name": "body",
+        "bone": "bone_rghtrau",
+        "color": "#ffffff",
+        "attachment": "card",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_e3cy4b0",
+        "name": "shine",
+        "bone": "bone_rghtrau",
+        "color": "#ffffff",
+        "attachment": "rect",
+        "blend": "additive"
+      },
+      {
+        "id": "slot_h198fb1",
+        "name": "badge",
+        "bone": "bone_a5v9baw",
+        "color": "#ffffff",
+        "attachment": "polygon",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_c8biyb2",
+        "name": "front",
+        "bone": "bone_rghtrau",
+        "color": "#ffffff",
+        "attachment": "ellipse",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_em3v2b3",
+        "name": "inkAll",
+        "bone": "bone_rghtrau",
+        "color": "#ffffff",
+        "attachment": "outline",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_zq3wgb4",
+        "name": "window",
+        "bone": "bone_rghtrau",
+        "color": "#ffffff",
+        "attachment": "mask",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_jikwhb5",
+        "name": "masked",
+        "bone": "bone_rghtrau",
+        "color": "#ffffff",
+        "attachment": "card",
+        "blend": "normal"
+      }
+    ],
+    "skins": [
+      {
+        "id": "skin_default",
+        "name": "default",
+        "attachments": {
+          "slot_n3fvzax": {
+            "rect": {
+              "type": "shape",
+              "name": "rect",
+              "shape": "rect",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 300,
+              "height": 200,
+              "radius": 0,
+              "fill": "#ddeeff"
+            }
+          },
+          "slot_gbdmwaz": {
+            "card": {
+              "type": "region",
+              "name": "card",
+              "image": "img_card",
+              "x": -40,
+              "y": 0,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 120,
+              "height": 160,
+              "color": "#ffffff"
+            }
+          },
+          "slot_e3cy4b0": {
+            "rect": {
+              "type": "shape",
+              "name": "rect",
+              "shape": "rect",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 30,
+              "height": 30,
+              "radius": 0,
+              "fill": "#ffffff"
+            }
+          },
+          "slot_h198fb1": {
+            "polygon": {
+              "type": "shape",
+              "name": "polygon",
+              "shape": "polygon",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 50,
+              "height": 50,
+              "radius": 0,
+              "points": [
+                0,
+                0,
+                50,
+                0,
+                25,
+                40
+              ],
+              "fill": "#ff4444cc",
+              "stroke": "#222222",
+              "strokeWidth": 6
+            }
+          },
+          "slot_c8biyb2": {
+            "ellipse": {
+              "type": "shape",
+              "name": "ellipse",
+              "shape": "ellipse",
+              "x": 90,
+              "y": -60,
+              "rotation": 0,
+              "width": 24,
+              "height": 24,
+              "radius": 0,
+              "fill": "#33aa66"
+            }
+          },
+          "slot_i4dosay": {
+            "outline": {
+              "type": "outline",
+              "name": "outline",
+              "color": "#ffffff",
+              "width": 4,
+              "glow": 12,
+              "glowColor": "#ffaa00",
+              "end": "slot_h198fb1"
+            },
+            "thin": {
+              "type": "outline",
+              "name": "thin",
+              "color": "#102030",
+              "width": 2,
+              "end": "slot_gbdmwaz"
+            }
+          },
+          "slot_em3v2b3": {
+            "outline": {
+              "type": "outline",
+              "name": "outline",
+              "color": "#000000",
+              "width": 3,
+              "end": null
+            }
+          },
+          "slot_zq3wgb4": {
+            "mask": {
+              "type": "clipping",
+              "name": "mask",
+              "vertices": [
+                60,
+                30,
+                120,
+                30,
+                120,
+                90,
+                60,
+                90
+              ],
+              "end": null
+            }
+          },
+          "slot_jikwhb5": {
+            "card": {
+              "type": "region",
+              "name": "card",
+              "image": "img_card",
+              "x": 90,
+              "y": 60,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 120,
+              "height": 160,
+              "color": "#ffffff"
+            }
+          },
+          "slot_y8rfdb6": {
+            "outline": {
+              "type": "outline",
+              "name": "outline",
+              "color": "#aa00ff",
+              "width": 5,
+              "end": null,
+              "slots": [
+                "slot_gbdmwaz",
+                "slot_c8biyb2"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "ik": [],
+    "transform": [],
+    "path": [],
+    "physics": []
+  },
+  "events": [],
+  "animations": [
+    {
+      "id": "anim_wmzgeb7",
+      "name": "pulse",
+      "duration": 0,
+      "timelines": [
+        {
+          "target": "slot",
+          "id": "slot_i4dosay",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#33ff66ff",
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": "#ff663340",
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_1n3k1av",
+          "property": "scaleX",
+          "keys": [
+            {
+              "time": 0,
+              "value": 1,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": 2,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_a5v9baw",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": 70,
+              "curve": "linear"
+            }
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "anim_f3h7jb8",
+      "name": "swap",
+      "duration": 0,
+      "timelines": [
+        {
+          "target": "slot",
+          "id": "slot_i4dosay",
+          "property": "attachment",
+          "keys": [
+            {
+              "time": 0,
+              "value": "outline",
+              "curve": "linear"
+            },
+            {
+              "time": 0.25,
+              "value": "thin",
+              "curve": "linear",
+              "fade": 0.5
+            }
+          ]
+        }
+      ],
+      "events": []
+    }
+  ],
+  "stateMachines": [],
+  "scripts": [],
+  "requires": [
+    "attachmentFades",
+    "outlines"
+  ]
+}

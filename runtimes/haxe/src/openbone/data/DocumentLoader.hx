@@ -26,6 +26,7 @@ class DocumentLoader {
 		"boundingCircles",
 		"nestedSkeletons",
 		"skinSets",
+		"outlines",
 	];
 
 	/**
@@ -462,6 +463,16 @@ class DocumentLoader {
 				a.vertices = numsOr(x.get("vertices"));
 				a.end = str(x, "end", null);
 				a.inverse = bool(x, "inverse", false);
+				out = a;
+			case "outline":
+				var a = new OutlineAttachment();
+				a.color = str(x, "color", "#ffffffff");
+				a.width = num(x, "width", 0);
+				a.glow = num(x, "glow", 0);
+				a.glowColor = str(x, "glowColor", null);
+				if (x.get("slots") != null)
+					a.slots = strs(x.get("slots"));
+				a.end = str(x, "end", null);
 				out = a;
 			case "path":
 				var a = new PathAttachment();

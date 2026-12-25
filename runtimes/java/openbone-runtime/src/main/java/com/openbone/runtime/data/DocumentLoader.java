@@ -429,6 +429,17 @@ public final class DocumentLoader {
         out = a;
         break;
       }
+      case "outline": {
+        OutlineAttachment a = new OutlineAttachment();
+        a.color = str(x, "color", "#ffffffff");
+        a.width = num(x, "width", 0);
+        a.glow = num(x, "glow", 0);
+        a.glowColor = str(x, "glowColor", null);
+        if (x.get("slots") instanceof List) a.slots = strs(x.get("slots"));
+        a.end = str(x, "end", null);
+        out = a;
+        break;
+      }
       case "path": {
         PathAttachment a = new PathAttachment();
         a.vertices = numsOr(x.get("vertices"));

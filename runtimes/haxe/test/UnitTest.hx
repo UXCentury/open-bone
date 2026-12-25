@@ -636,7 +636,7 @@ class UnitTest {
 		eq("version 2", d.version, 2);
 		eq("version 1 still loads", DocumentLoader.fromJson(doc('"version":1')).requires.length, 0);
 		eq("known features", DocumentLoader.KNOWN_FEATURES.join(","),
-			"inverseClipping,vertexColors,skinKeys,attachmentFades,drawOrderFolders,boundingCircles,nestedSkeletons,skinSets");
+			"inverseClipping,vertexColors,skinKeys,attachmentFades,drawOrderFolders,boundingCircles,nestedSkeletons,skinSets,outlines");
 		// The binary loader decodes to the same tree and runs the same check.
 		throwsWith("binary tree", () -> DocumentLoader.fromTree(Json.parse(doc('"version":2,"requires":["x"]'))), "it uses x.");
 	}

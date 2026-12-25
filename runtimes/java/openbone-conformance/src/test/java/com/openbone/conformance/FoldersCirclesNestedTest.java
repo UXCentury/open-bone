@@ -297,7 +297,7 @@ class FoldersCirclesNestedTest {
     assertEquals("This OpenBone runtime is too old for this file (format version 3; it reads up to 2). Update the OpenBone runtime.", e.getMessage());
     e = assertThrows(IllegalArgumentException.class, () -> DocumentLoader.fromJson(versioned("2", "[\"nestedSkeletons\",\"teleport\",5,null,\"warp\"]")));
     assertEquals("This OpenBone runtime is too old for this file: it uses teleport, warp. Update the OpenBone runtime.", e.getMessage());
-    OpenBoneDocument ok = DocumentLoader.fromJson(versioned("2", "[\"inverseClipping\",\"vertexColors\",\"skinKeys\",\"attachmentFades\",\"drawOrderFolders\",\"boundingCircles\",\"nestedSkeletons\",\"skinSets\",7]"));
+    OpenBoneDocument ok = DocumentLoader.fromJson(versioned("2", "[\"inverseClipping\",\"vertexColors\",\"skinKeys\",\"attachmentFades\",\"drawOrderFolders\",\"boundingCircles\",\"nestedSkeletons\",\"skinSets\",\"outlines\",7]"));
     assertEquals(2, ok.version);
     assertEquals(Requirements.KNOWN_FEATURES, ok.requires);
     assertEquals(1, DocumentLoader.fromJson(versioned("1", null)).version);

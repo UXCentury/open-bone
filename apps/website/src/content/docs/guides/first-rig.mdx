@@ -87,6 +87,24 @@ Chromium browsers) or on the viewport (elsewhere) to take that colour. <kbd>Esc<
 A **mask** (clipping) clips the slots drawn after it to its outline. Tick **Inverse** to do the opposite: those slots
 are hidden where they overlap the outline, for holes, cut-outs and reveal wipes.
 
+### Outlines and glows
+
+An **outline** draws a cartoon line, a soft glow or both around a group of parts. It goes around the outer edge of the
+whole group, so there are no lines where an arm crosses the body, and it follows the group in every pose.
+
+<Shot name="outlines" alt="The Knight four times: without an outline, with a black cartoon line, with an orange glow and line, and with a white line around only the front arm and shield" />
+
+1. Select the parts, for example every part of the character (<kbd>Shift</kbd>-click adds to the selection).
+2. Press **+ Outline** in the Inspector. A new slot named `outline` appears right behind them.
+3. Set its **Color**, **Thickness**, **Glow** and **Glow color**. Thickness 0 leaves only the glow.
+
+**Around** picks what it goes around: the **slots after it** in the draw order up to one you choose, **a group of
+parts** you tick, or everything in a slot **folder**.
+
+To animate it, make the outline's color white and key the **Color** of its slot: green to orange, a white flash on a
+hit, a pulse on hover. The slot's opacity fades it. Parts with an additive, multiply or screen blend, particles and
+text get no outline.
+
 ### A skeleton inside a slot
 
 A character holding an animated prop (a flag, a lantern, a pet) can use the prop's own rig. Select the slot that should

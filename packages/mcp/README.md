@@ -96,7 +96,7 @@ logs a bridge error and keeps running without the bridge.
 |---|---|
 | Project | `new_project`, `open_project`, `save_project`, `get_summary`, `get_document`, `validate`, `undo`, `redo`, `get_guide`, `import_image` (PNG, JPEG, WebP), `import_audio` (WAV, MP3, OGG), plus the project ops: `set_document`, `add_image`, `set_atlas`, `import_data`, … |
 | Rig | `add_bone`, `update_bone`, `add_slot`, `add_skin`, `duplicate_skin`, `add_to_skin`, … |
-| Attachments | `add_region`, `add_mesh`, `add_linked_mesh`, `add_shape`, `add_path`, `add_clipping`, `add_bounding_box`, `add_point`, `add_text`, `add_sequence`, `add_particles`, `auto_weights`, `set_weights`, `smooth_weights`, `prune_weights`, … |
+| Attachments | `add_region`, `add_mesh`, `add_linked_mesh`, `add_shape`, `add_path`, `add_clipping`, `add_outline`, `add_bounding_box`, `add_point`, `add_text`, `add_sequence`, `add_particles`, `auto_weights`, `set_weights`, `smooth_weights`, `prune_weights`, … |
 | Constraints | `add_ik_constraint`, `add_transform_constraint`, `add_path_constraint`, `add_physics_constraint`, `set_constraint_order`, `add_slider`, … |
 | Animation | `create_animation`, `set_keys`, `move_key`, `transform_keys`, `paste_keys`, `add_event`, `add_event_key`, … |
 | Interactivity | `create_state_machine`, `add_layer`, `add_input`, `add_state`, `add_transition`, `add_listener`, `add_binding`, `add_script`, `attach_script`, `set_state_emitter`, … |

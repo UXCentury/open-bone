@@ -4,6 +4,16 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 
 ## Unreleased
 
+### Outlines and glows
+- **A cartoon line, a soft glow or both around a whole character** or any group of parts. It follows the outer edge of
+  the group as one shape, with no lines where the parts overlap, in every pose and at any scale. Select the parts and
+  press **+ Outline**, then set the colour, thickness and glow. **Around** picks a run of slots, a group of parts or a
+  slot folder. Key the slot's colour to flash, pulse or fade it.
+- Every runtime and engine integration draws it, with the same result. New `outline` attachment and `outlines` file
+  requirement ([format](docs/format.md)), `add_outline` for agents, and an `outlines` conformance fixture.
+
+  ![The Knight without an outline, with a cartoon line, with a glow, and with a white line around only the front arm and shield](docs/changelog/outlines/outlines.webp)
+
 ### OpenBone Lib (the C++ runtime)
 - **Installable**: `cmake --install` now writes a CMake package, so a project can use `find_package(openbone)` and link
   `openbone::openbone` (static, C++ and C API) or `openbone::shared` (C API).
@@ -37,6 +47,8 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 - **Screen blending** in Godot, SDL2, SDL3 and SFML is real screen blending instead of additive, which was too bright.
 - Godot: text outlines are as thick as in the other engines (they were half as thick).
 - Unity: the importer warns when Unity's import settings shrink an image, which makes it look soft.
+- **Flutter: two-colour tint shows the right colours.** Flutter's Impeller renderer ignores the colour filter it relied on,
+  so tinted parts came out too bright.
 - MonoGame sample: `--screenshot` stops at the requested frame.
 
 ## 0.5.0 (2026-12-22)

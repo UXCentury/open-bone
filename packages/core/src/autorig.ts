@@ -754,6 +754,8 @@ function rebased(att: Attachment, d: Affine): Record<string, unknown> | null {
       return att.weights ? null : { vertices: verts(att.vertices) };
     case "clipping":
       return { vertices: verts(att.vertices) };
+    case "outline":
+      return null;
   }
   return null;
 }

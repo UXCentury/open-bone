@@ -74,7 +74,7 @@ export function zLayout(sk: Skeleton, artboardWidth: number): ZLayout {
   // What is actually drawn (images, meshes, shapes, text), grouped by slot in draw order. Click boxes don't count.
   const bySlot = new Map<Slot, { vertices: Float32Array; indices: Uint16Array }[]>();
   for (const it of sk.drawList()) {
-    if (eyeOpacity(it.slot.data.id) <= 0 || it.vertices.length < 6) continue;
+    if (it.outline || eyeOpacity(it.slot.data.id) <= 0 || it.vertices.length < 6) continue;
     const list = bySlot.get(it.slot) ?? [];
     list.push({ vertices: it.vertices.slice(), indices: it.indices });
     bySlot.set(it.slot, list);

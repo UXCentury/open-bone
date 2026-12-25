@@ -47,6 +47,7 @@ const char* attachmentTypeName(AttachmentType t) {
     case AttachmentType::Sequence: return "sequence";
     case AttachmentType::Particles: return "particles";
     case AttachmentType::Text: return "text";
+    case AttachmentType::Outline: return "outline";
     default: return "unknown";
   }
 }
@@ -266,6 +267,16 @@ std::unique_ptr<Attachment> attachment(const std::string& key, const json& a) {
     t.type = AttachmentType::Clipping;
     t.end = optStr(a, "end");
     t.inverse = boolean(a, "inverse");
+  } else if (type == "outline") {
+    t.type = AttachmentType::Outline;
+    t.end = optStr(a, "end");
+    t.glow = num(a, "glow");
+    t.glowColor = optStr(a, "glowColor");
+    if (const json* g = get(a, "slots"); g && g->is_array()) {
+      t.hasGroup = true;
+      for (const auto& id : *g)
+        if (id.is_string()) t.group.push_back(id.get<std::string>());
+    }
   } else if (type == "path") {
     t.type = AttachmentType::Path;
     t.weights = weights(a, t.weighted);

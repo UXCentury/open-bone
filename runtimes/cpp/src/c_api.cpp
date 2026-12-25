@@ -77,6 +77,7 @@ ob_item_kind kindOf(const DrawItem& it) {
   if (t == "shape") return OB_ITEM_SHAPE;
   if (t == "text") return OB_ITEM_TEXT;
   if (t == "particles") return OB_ITEM_PARTICLES;
+  if (t == "outline") return OB_ITEM_OUTLINE;
   return OB_ITEM_REGION;
 }
 

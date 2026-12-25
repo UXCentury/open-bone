@@ -52,6 +52,7 @@ namespace OpenBone
             "boundingCircles",
             "nestedSkeletons",
             "skinSets",
+            "outlines",
         };
 
         /// <summary>
@@ -466,6 +467,9 @@ namespace OpenBone
                     }
                 case "point":
                     r = new PointAttachment { X = a.Num("x"), Y = a.Num("y"), Rotation = a.Num("rotation") };
+                    break;
+                case "outline":
+                    r = new OutlineAttachment { Color = S(a, "color") ?? "#ffffff", Width = a.Num("width"), Glow = a.Num("glow"), GlowColor = S(a, "glowColor"), End = S(a, "end"), Slots = StrList(a, "slots")?.ToArray() };
                     break;
                 case "clipping":
                     r = new ClippingAttachment { Vertices = Nums(a, "vertices"), End = S(a, "end"), Inverse = a.Bool("inverse") };

@@ -50,7 +50,7 @@ option, and every runtime has `atlasPagesForSkins`), so a character with forty o
 
 <Aside type="caution" title="Update the runtime with the editor">
   A file that uses a feature older runtimes can't draw (inverse masks, vertex colours, skin keys, attachment fades,
-  draw order folders, bounding circles, nested skeletons) is saved as format version 2 and lists those features under
+  draw order folders, bounding circles, nested skeletons, outlines) is saved as format version 2 and lists those features under
   `requires`. A runtime that lacks one refuses the file with an error that names it and ends with "Update the OpenBone
   runtime.", instead of drawing part of it. Runtimes from before version 2 reject such files outright. Files without
   these features stay version 1 and load everywhere.

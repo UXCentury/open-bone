@@ -216,7 +216,7 @@ export class CanvasRenderer {
           ctx.clip(clip.inverse ? "evenodd" : "nonzero");
         }
       }
-      const k = opts.slotAlpha ? opts.slotAlpha(item.slot.data.id) : 1;
+      const k = opts.slotAlpha ? opts.slotAlpha(item.slot.data.id) * (item.outline ? opts.slotAlpha(item.outline.slot.data.id) : 1) : 1;
       if (k <= 0) continue;
       this.drawItem(k < 1 ? { ...item, color: [item.color[0], item.color[1], item.color[2], item.color[3] * k] } : item, opts.wireframe ?? false, view.zoom);
     }
@@ -241,6 +241,7 @@ export class CanvasRenderer {
     ctx.globalCompositeOperation = BLEND[it.blend] ?? "source-over";
     if (it.image) ctx.imageSmoothingEnabled = this.sampling.get((it.texture ?? it.image).id)?.mag !== "nearest";
     if (it.particles) return this.drawParticles(it);
+    if (it.outline && !this.inLayer && this.drawOutline(it, zoom)) return;
     if (it.colors && it.image && !it.text && !this.inLayer && this.drawVertexColored(it, wireframe, zoom)) return;
     const v = it.vertices;
     const idx = it.indices;
@@ -389,6 +390,92 @@ export class CanvasRenderer {
   private layer: { canvas: { width: number; height: number; getContext(id: "2d"): Ctx2D | null }; ctx: Ctx2D } | null = null;
 
   /**
+   * An outline or glow: many moved copies of one picture in one flat colour. The first copy is drawn once into a layer,
+   * filled with the colour, and the layer is stamped at every offset (drawing each copy's triangles would be slow).
+   * Returns false when no layer can be made, so the copies are drawn as ordinary triangles.
+   */
+  private drawOutline(it: DrawItem, zoom: number): boolean {
+    const { ctx } = this;
+    const { offsets } = it.outline!;
+    const count = offsets.length / 2;
+    const m = ctx.getTransform();
+    const n = it.vertices.length / count;
+    const vertices = it.vertices.subarray(0, n);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < n; i += 2) {
+      const dx = m.a * vertices[i] + m.c * vertices[i + 1] + m.e;
+      const dy = m.b * vertices[i] + m.d * vertices[i + 1] + m.f;
+      x0 = Math.min(x0, dx);
+      y0 = Math.min(y0, dy);
+      x1 = Math.max(x1, dx);
+      y1 = Math.max(y1, dy);
+    }
+    // Copy k relative to the first one, in device pixels.
+    const moves: number[] = [];
+    let reach = 0;
+    for (let k = 0; k < count; k++) {
+      const ox = offsets[k * 2] - offsets[0];
+      const oy = offsets[k * 2 + 1] - offsets[1];
+      moves.push(m.a * ox + m.c * oy, m.b * ox + m.d * oy);
+      reach = Math.max(reach, Math.abs(moves[k * 2]), Math.abs(moves[k * 2 + 1]));
+    }
+    // Only what can end up on the canvas after a move.
+    const bx = Math.max(-reach, x0 - 2) | 0;
+    const by = Math.max(-reach, y0 - 2) | 0;
+    const bw = Math.ceil(Math.min(ctx.canvas.width + reach, x1 + 2)) - bx;
+    const bh = Math.ceil(Math.min(ctx.canvas.height + reach, y1 + 2)) - by;
+    if (bw <= 0 || bh <= 0) return true;
+    if (bw * bh > 4096 * 4096) return false;
+    const det = m.a * m.d - m.b * m.c;
+    if (!det) return true;
+    const layer = this.layerFor(bw, bh);
+    if (!layer) return false;
+    const L = layer.ctx;
+    L.setTransform(1, 0, 0, 1, 0, 0);
+    L.globalCompositeOperation = "source-over";
+    L.globalAlpha = 1;
+    L.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
+    L.setTransform(m.a, m.b, m.c, m.d, m.e - bx, m.f - by);
+    this.ctx = L;
+    this.inLayer = true;
+    try {
+      const indices = it.indices.subarray(0, it.indices.length / count);
+      this.drawItem({ ...it, vertices, indices, outline: undefined, color: [1, 1, 1, 1], dark: undefined, blend: "normal" }, false, zoom);
+    } finally {
+      this.ctx = ctx;
+      this.inLayer = false;
+    }
+    L.setTransform(1, 0, 0, 1, 0, 0);
+    L.globalAlpha = 1;
+    L.globalCompositeOperation = "source-in";
+    L.fillStyle = css([it.color[0], it.color[1], it.color[2], 1]);
+    L.fillRect(0, 0, bw, bh);
+    L.globalCompositeOperation = "source-over";
+    ctx.save();
+    ctx.transform(m.d / det, -m.b / det, -m.c / det, m.a / det, (m.c * m.f - m.d * m.e) / det, (m.b * m.e - m.a * m.f) / det);
+    ctx.globalAlpha = it.color[3];
+    ctx.globalCompositeOperation = BLEND[it.blend] ?? "source-over";
+    for (let k = 0; k < count; k++) ctx.drawImage(layer.canvas as unknown as CanvasImageSource, 0, 0, bw, bh, bx + moves[k * 2], by + moves[k * 2 + 1], bw, bh);
+    ctx.restore();
+    return true;
+  }
+
+  /**
+   * The shared scratch layer, grown to at least `w` × `h`; null when the host can't make canvases. Clear all of it
+   * before use, not only the part needed: @napi-rs/canvas queues drawing and only a full clear drops what earlier
+   * items queued, which can otherwise show up in this one.
+   */
+  private layerFor(w: number, h: number) {
+    if (!this.layer || this.layer.canvas.width < w || this.layer.canvas.height < h) {
+      const c = this.makeCanvas(Math.max(w, this.layer?.canvas.width ?? 0), Math.max(h, this.layer?.canvas.height ?? 0)) as NonNullable<typeof this.layer>["canvas"] | null;
+      const g = c?.getContext("2d");
+      if (!c || !g) return null;
+      this.layer = { canvas: c, ctx: g };
+    }
+    return this.layer;
+  }
+
+  /**
    * An image item with vertex colours. A 2D canvas can't blend colours across a triangle, so the item is drawn
    * untinted into a layer the size of its screen bounds, every pixel is multiplied by the colour interpolated across
    * its triangle, and the layer is drawn back with the item's blend mode (and the current clip). Returns false when
@@ -423,18 +510,13 @@ export class CanvasRenderer {
     const bh = Math.min(H, Math.ceil(y1) + 2) - by;
     if (bw <= 0 || bh <= 0) return true;
     if (bw * bh > 4096 * 4096) return false;
-    if (!this.layer || this.layer.canvas.width < bw || this.layer.canvas.height < bh) {
-      const c = this.makeCanvas(Math.max(bw, this.layer?.canvas.width ?? 0), Math.max(bh, this.layer?.canvas.height ?? 0)) as NonNullable<typeof this.layer>["canvas"] | null;
-      const g = c?.getContext("2d");
-      if (!c || !g) return false;
-      this.layer = { canvas: c, ctx: g };
-    }
-    const layer = this.layer;
+    const layer = this.layerFor(bw, bh);
+    if (!layer) return false;
     const L = layer.ctx;
     L.setTransform(1, 0, 0, 1, 0, 0);
     L.globalCompositeOperation = "source-over";
     L.globalAlpha = 1;
-    L.clearRect(0, 0, bw, bh);
+    L.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
     L.setTransform(m.a, m.b, m.c, m.d, m.e - bx, m.f - by);
     // The plain image: colour, alpha and the two-colour tint are applied per pixel below.
     this.ctx = L;

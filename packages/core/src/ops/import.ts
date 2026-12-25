@@ -327,7 +327,8 @@ class Importer {
         else delete a.linked.skin;
       }
     }
-    if (a.type === "clipping" && a.end) a.end = this.slot.get(a.end) ?? null;
+    if ((a.type === "clipping" || a.type === "outline") && a.end) a.end = this.slot.get(a.end) ?? null;
+    if (a.type === "outline" && a.slots) a.slots = a.slots.map((id) => this.slot.get(id)).filter((id): id is string => !!id);
     return a;
   }
 

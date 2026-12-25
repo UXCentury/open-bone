@@ -55,7 +55,9 @@ typedef enum ob_item_kind {
   OB_ITEM_SEQUENCE = 2,
   OB_ITEM_SHAPE = 3,
   OB_ITEM_TEXT = 4,
-  OB_ITEM_PARTICLES = 5
+  OB_ITEM_PARTICLES = 5,
+  /** Flat-coloured copies behind other slots (an outline or glow): draw it like an image; `dark` equals `color`. */
+  OB_ITEM_OUTLINE = 6
 } ob_item_kind;
 
 /* OB_AUDIO_MIX: a setMute listener action muted (muted = 1) or unmuted `bus` (NULL = the master) on top of the

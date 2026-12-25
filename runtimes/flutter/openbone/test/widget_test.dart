@@ -192,4 +192,49 @@ void main() {
     expect(await pixel(',"textureFilter":"nearest"', 3, 1), [255, 0, 0, 255]);
     expect((await pixel('', 3, 1))[2], greaterThan(0));
   });
+
+  testWidgets('two-colour tint and outlines draw the exact colours', (tester) async {
+    // A grey 8×8 image, tinted (light, dark) and outlined; read at its middle and just outside its right edge.
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawRect(const Rect.fromLTWH(0, 0, 8, 8), Paint()..color = const Color(0xFF808080));
+    final grey = (await tester.runAsync(() => recorder.endRecording().toImage(8, 8)))!;
+    final png = (await tester.runAsync(() => grey.toByteData(format: ui.ImageByteFormat.png)))!;
+    final src = base64.encode(png.buffer.asUint8List());
+    final json = '{"format":"openbone","version":2,"requires":["outlines"],"name":"t","width":32,"height":32,"originX":16,"originY":16,"fps":30,'
+        '"images":[{"id":"img","name":"px","src":"data:image/png;base64,$src","width":8,"height":8}],'
+        '"skeleton":{"bones":[{"id":"b","name":"root","parent":null}],"slots":[{"id":"o","name":"line","bone":"b","attachment":"line"},'
+        '{"id":"s","name":"px","bone":"b","attachment":"r","color":"#ff8000ff","dark":"#0000ffff"},'
+        '{"id":"s2","name":"px2","bone":"b","attachment":"r","color":"#ff8000ff","dark":"#0000ffff"}],'
+        '"skins":[{"id":"skin_default","name":"default","attachments":{'
+        '"o":{"line":{"type":"outline","name":"line","color":"#20c040","width":4,"end":"s"}},'
+        '"s":{"r":{"type":"region","name":"r","image":"img","width":8,"height":8}},'
+        '"s2":{"r":{"type":"region","name":"r","image":"img","width":8,"height":8,"x":-12}}}}]},"animations":[]}';
+    final doc = OpenBoneDocument.bytes(Uint8List.fromList(utf8.encode(json)));
+    final textures = (await tester.runAsync(() => OpenBoneTextures.load(doc)))!;
+    final inst = doc.createInstance()..advance(0);
+    final list = inst.drawList();
+    expect(list.items.first.kind, OpenBoneItemKind.outline);
+    final out = ui.PictureRecorder();
+    final canvas = Canvas(out)
+      ..drawColor(const Color(0xFF000000), BlendMode.src)
+      ..translate(16, 16)
+      ..scale(1, -1);
+    OpenBoneRenderer().draw(canvas, list, textures);
+    final image = (await tester.runAsync(() => out.endRecording().toImage(32, 32)))!;
+    final data = (await tester.runAsync(() => image.toByteData(format: ui.ImageByteFormat.rawStraightRgba)))!;
+    void near(int x, int y, List<int> want) {
+      final px = data.buffer.asUint8List().sublist((y * 32 + x) * 4, (y * 32 + x) * 4 + 3);
+      for (var i = 0; i < 3; i++) {
+        expect(px[i], closeTo(want[i], 3), reason: 'pixel $x,$y is $px, wanted $want');
+      }
+    }
+
+    // dark + (light - dark) * 0.5 on both tinted pictures; the outline's own colour beside the first one.
+    near(16, 16, [128, 64, 127]);
+    near(4, 16, [128, 64, 127]);
+    near(22, 16, [0x20, 0xc0, 0x40]);
+    inst.dispose();
+    textures.dispose();
+    doc.dispose();
+  });
 }
