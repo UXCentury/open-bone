@@ -170,6 +170,11 @@ if(OPENBONE_BUILD_TESTS)
   add_executable(openbone_engine_audio tests/engine_audio.cpp)
   target_link_libraries(openbone_engine_audio PRIVATE openbone)
   add_test(NAME engine_audio COMMAND openbone_engine_audio ${OPENBONE_REPO_ROOT}/examples/button.obone)
+  # The engine samples' shared text rasteriser (header-only, engines/common/openbone_text.hpp).
+  add_executable(openbone_engine_text tests/engine_text.cpp)
+  target_link_libraries(openbone_engine_text PRIVATE openbone)
+  target_include_directories(openbone_engine_text SYSTEM PRIVATE third_party/stb)
+  add_test(NAME engine_text COMMAND openbone_engine_text ${OPENBONE_REPO_ROOT}/examples/windswept.obone)
   # Frame-time benchmark (not a test): openbone_bench examples/knight.obone
   add_executable(openbone_bench tests/bench.cpp)
   target_link_libraries(openbone_bench PRIVATE openbone)

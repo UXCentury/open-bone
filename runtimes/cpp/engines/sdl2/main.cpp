@@ -1,12 +1,13 @@
 // SDL2 sample renderer for OpenBone: plays a document's first state machine (or an animation) and draws the runtime's
 // draw list with SDL_RenderGeometry. Mouse input goes to the state machine.
 //
-//   openbone_sdl2 file.obone [--animation name] [--skin name]
+//   openbone_sdl2 file.obone [--animation name] [--skin name] [--font file.ttf]
 //   openbone_sdl2 file.obone --frames 60 --out frame.bmp     (hidden window and GPU renderer, like a window draws;
 //                                                            SDL's software renderer when there is no display)
 //
-// SDL's renderer has no stencil or shaders: clipping masks are cut on the CPU (ob::clipDrawItem), two-colour tint is
-// not applied and text is not rasterised (the Godot extension does all three).
+// SDL's renderer has no stencil or shaders: clipping masks are cut on the CPU (ob::clipDrawItem) and two-colour tint is
+// not applied (the Godot extension and the GLFW sample do both). Text is rasterised with stb_truetype
+// (engines/common/openbone_text.hpp) in the document's fonts, then --font file.ttf, then a system font.
 // Screen blending needs a renderer with custom blend modes (the GPU ones); SDL's software renderer draws it as additive.
 //
 // Sounds play through SDL's own audio: WAV files (SDL_LoadWAV_RW, converted to the device format once) mixed in the
@@ -33,6 +34,8 @@
 #define STBI_ONLY_PNG
 #define STBI_ONLY_JPEG
 #include "stb_image.h"
+#define STB_TRUETYPE_IMPLEMENTATION
+#include "openbone_text.hpp"
 
 namespace ob = openbone;
 
@@ -41,6 +44,7 @@ namespace {
 struct Textures {
   SDL_Renderer* renderer;
   std::string documentPath;
+  ob::text::Rasterizer texts;
   std::map<std::string, SDL_Texture*> cache;
   bool premultiplied = false;
 
@@ -61,8 +65,8 @@ struct Textures {
   }
 
   /**
-   * `multiplied`: colour times alpha, which the screen blend mode needs. `flat`: the picture's shape in white, for
-   * outlines and glows (their two tint colours are the same, and SDL has no two-colour tint).
+   * `multiplied`: colour times alpha, which the screen and multiply blend modes need. `flat`: the picture's shape in
+   * white, for outlines and glows (their two tint colours are the same, and SDL has no two-colour tint).
    */
   SDL_Texture* get(const ob::TextureRef& ref, bool multiplied = false, bool flat = false) {
     const std::string key = ref.id + (flat ? "\nflat" : "") + (multiplied ? "\nmultiplied" : "");
@@ -73,6 +77,10 @@ struct Textures {
       auto px = ob::assets::particleDot();
       if (multiplied) multiplyAlpha(px.data(), ob::PARTICLE_DOT_SIZE * ob::PARTICLE_DOT_SIZE);
       tex = fromRgba(px.data(), ob::PARTICLE_DOT_SIZE, ob::PARTICLE_DOT_SIZE);
+    } else if (const ob::text::Image* text = texts.image(ref.id)) {
+      auto px = text->rgba;
+      if (multiplied) multiplyAlpha(px.data(), text->width * text->height);
+      tex = fromRgba(px.data(), text->width, text->height);
     } else if (ref.src) {
       const auto bytes = ob::assets::readSource(*ref.src, documentPath);
       int w, h, n;
@@ -95,6 +103,18 @@ struct Textures {
     }
     cache[key] = tex;
     return tex;
+  }
+
+  /** Call once per frame: frees the pictures of text that is no longer shown. */
+  void endFrame() {
+    texts.endFrame([this](const std::string& id) {
+      for (const char* suffix : {"", "\nmultiplied"}) {
+        auto it = cache.find(id + suffix);
+        if (it == cache.end()) continue;
+        if (it->second) SDL_DestroyTexture(it->second);
+        cache.erase(it);
+      }
+    });
   }
 
   ~Textures() {
@@ -124,21 +144,24 @@ void draw(SDL_Renderer* r, Textures& textures, const ob::Instance& inst, float o
   ob::expandStrokes(list);
   std::vector<SDL_Vertex> verts;
   std::vector<int> indices;
-  ob::DrawItem cut;
+  ob::DrawItem cut, text;
   static bool screenOk = true;  // false once the renderer turns the custom blend mode down
-  for (const ob::DrawItem& item : list.items) {
-    if (item.text) continue;
+  for (const ob::DrawItem& source : list.items) {
+    if (source.text && !textures.texts.convert(source, scale, text)) continue;
+    const ob::DrawItem& item = source.text ? text : source;
     // Clipping masks: no stencil here, so the item's triangles are cut to the mask on the CPU.
     if (item.clip >= 0 && item.clip < (int)list.clips.size() && !ob::clipDrawItem(item, list.clips[item.clip], cut)) continue;
     const ob::DrawItem& it = item.clip >= 0 && item.clip < (int)list.clips.size() ? cut : item;
-    const bool flat = it.dark && std::equal(it.dark->begin(), it.dark->begin() + 3, it.color.begin());
+    const bool flat = !source.text && it.dark && std::equal(it.dark->begin(), it.dark->begin() + 3, it.color.begin());
     SDL_Texture* tex = nullptr;
     bool screen = it.blend == ob::BlendMode::Screen && screenOk;
     if (screen && it.texture) {
       tex = textures.get(*it.texture, true, flat);
       if (tex && SDL_SetTextureBlendMode(tex, screenBlend()) != 0) screen = screenOk = false;
     }
-    if (!screen) tex = it.texture ? textures.get(*it.texture, false, flat) : nullptr;
+    // SDL's multiply is destination × source + destination × (1 − alpha): right only for colours times alpha too.
+    const bool multiplied = screen || it.blend == ob::BlendMode::Multiply;
+    if (!screen) tex = it.texture ? textures.get(*it.texture, multiplied, flat) : nullptr;
     const size_t n = it.vertices.size() / 2;
     verts.resize(n);
     for (size_t i = 0; i < n; i++) {
@@ -152,7 +175,7 @@ void draw(SDL_Renderer* r, Textures& textures, const ob::Instance& inst, float o
       v.color = c ? SDL_Color{ch(c[0]), ch(c[1]), ch(c[2]), ch(c[3])} : SDL_Color{ch(it.color[0]), ch(it.color[1]), ch(it.color[2]), ch(it.color[3])};
     }
     indices.assign(it.indices.begin(), it.indices.end());
-    if (screen)
+    if (multiplied)
       for (SDL_Vertex& v : verts) {
         v.color.r = Uint8((v.color.r * v.color.a + 127) / 255);
         v.color.g = Uint8((v.color.g * v.color.a + 127) / 255);
@@ -162,6 +185,7 @@ void draw(SDL_Renderer* r, Textures& textures, const ob::Instance& inst, float o
     else SDL_SetRenderDrawBlendMode(r, screen ? screenBlend() : blendOf(it.blend));
     SDL_RenderGeometry(r, tex, verts.data(), (int)verts.size(), indices.data(), (int)indices.size());
   }
+  textures.endFrame();
 }
 
 /** A small software mixer on an SDL audio device: the Output of the shared ob::audio::Mixer. */
@@ -324,10 +348,10 @@ class SdlAudio : public ob::audio::Output {
 
 int main(int argc, char** argv) {
   if (argc < 2) {
-    std::fprintf(stderr, "usage: %s file.obone [--animation name] [--skin name] [--mute] [--frames n --out frame.bmp]\n", argv[0]);
+    std::fprintf(stderr, "usage: %s file.obone [--animation name] [--skin name] [--font file.ttf] [--mute] [--frames n --out frame.bmp]\n", argv[0]);
     return 2;
   }
-  std::string path = argv[1], animation, skin, out;
+  std::string path = argv[1], animation, skin, font, out;
   int frames = 0;
   bool mute = false;
   for (int i = 2; i < argc; i++) {
@@ -336,6 +360,7 @@ int main(int argc, char** argv) {
     else if (i + 1 >= argc) break;
     else if (k == "--animation") animation = argv[++i];
     else if (k == "--skin") skin = argv[++i];
+    else if (k == "--font") font = argv[++i];
     else if (k == "--frames") frames = std::atoi(argv[++i]);
     else if (k == "--out") out = argv[++i];
   }
@@ -393,7 +418,7 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "renderer: %s\n", SDL_GetError());
     return 1;
   }
-  Textures textures{renderer, path};
+  Textures textures{renderer, path, ob::text::Rasterizer(*doc, path, font)};
   textures.premultiplied = doc->atlas && doc->atlas->premultipliedAlpha;
 
   auto frame = [&] {

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.18)
 project(openbone_sdl2 LANGUAGES C CXX)
 
 # SDL2 sample renderer. Uses an installed SDL2 (find_package) or builds SDL 2.32 from source
-# (-DOPENBONE_FETCH_SDL2=ON, the default when none is found). stb_image (third_party/stb) decodes PNG/JPEG textures.
+# (-DOPENBONE_FETCH_SDL2=ON, the default when none is found). stb_image and stb_truetype (third_party/stb) decode PNG/JPEG textures and draw text.
 
 option(OPENBONE_FETCH_SDL2 "Download and build SDL2 when it is not installed" ON)
 include(FetchContent)
