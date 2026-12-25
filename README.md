@@ -52,7 +52,7 @@
 
 ![The OpenBone editor in Animate mode on Windswept: the girl mid-sentence with her mouth open, the Japanese subtitle, the skeleton tree, physics constraints in the Inspector, and the dopesheet with the voice line's waveform and the lip-sync mouth keys](docs/editor.webp)
 
-- **Rigging**: bones, weighted meshes with free-form deformation, IK, transform, path and physics constraints, skins, clipping, two-colour tint, texture atlases.
+- **Rigging**: bones, weighted meshes with free-form deformation, IK, transform, path and physics constraints, skins, clipping, outlines and glows, two-colour tint, texture atlases.
 - **Interactive**: state machines with inputs, pointer listeners, live text, input bindings and sandboxed scripts.
 - **Text that looks the same everywhere**: fonts travel inside the project, so every runtime draws your text in your typeface, Japanese included.
 - **Animate faster**: key a skeleton from a video of a person or a webcam clip (tracked on your computer), then tidy it with smoothing, foot locking and loop finding; markers, motion paths, onion skin and a graph editor.
@@ -229,6 +229,7 @@ covers the installers, releases and code signing.
 - **Regions** (images), **vector shapes** (rect, rounded rect, ellipse, polygon with fill and stroke), **points** and **bounding boxes** (hit areas, optionally weighted to bones, or **circles**, cheaper to test). Game code can ask which boxes contain a point, cross a segment or overlap a rectangle or another skeleton, in every runtime.
 - **Meshes**: deformable, weighted to bones, with deform keys (**free-form deformation**: drag vertices in Animate mode). **Linked meshes** reuse a mesh's geometry and weights with another image and can follow its deform keys. **Trace mesh** builds a mesh from an image's visible pixels, and re-tracing a weighted mesh binds it to the same bones again. **Mesh shapes** remesh as a grid, an ellipse or a strip, keeping the weights. **Vertex colours** tint each vertex, one colour or a gradient.
 - **Clipping masks**: slots after the mask, up to an end slot, are drawn only inside its outline, or with **Inverse** only outside it (holes, cut-outs, reveal wipes).
+- **Outlines and glows**: a cartoon line, a soft glow or both around a whole character or any group of parts. It follows the outer edge of the group as one shape, with no lines where the parts overlap, in every pose. Key its colour to flash, pulse or fade it.
 - **Bezier paths** for path constraints, drawn and edited with the **Pen tool** (smooth, mirrored or broken handles), optionally bound to bones.
 - **Sprite sequences** from numbered images, sprite sheets (grid, TexturePacker or Aseprite JSON) or a ZIP of frames: own fps, loop / once / ping-pong / hold-last, driven by time, keys or a number input.
 - **Particle emitters** on any slot: rate and bursts, shapes, world or local space, lifetime, speed, gravity, drag, size, rotation and colour over life, dots, squares, sparks or **any image** as the particle. Presets (fire, smoke, sparks, confetti, exhaust, coins) plus **your own presets**, saved once and usable in every project. Seeded, so previews and exports match.

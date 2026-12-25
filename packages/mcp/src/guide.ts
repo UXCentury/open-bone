@@ -18,6 +18,9 @@ Everything can be referenced by **name or id**. Every edit tool validates its in
    says where the result sat in the input picture, so a layer cut from a full scene can be placed exactly where it was.
    Attachments are positioned in the slot BONE's local frame (x along the bone).
    Draw order = slot order (first is back). Use update_slot {index} to reorder.
+   Cartoon line or glow: add_slot {bone:"root", index: just before the character's first slot}, then add_outline
+   {slot, color, width, glow?, glowColor?, end:"last slot" | slots:[...]}: one line around the outer edge of all of
+   them. To animate it make its color white and key the outline slot's color (alpha fades it).
 4. Deformation: add_mesh {cols, rows} (or trace_mesh on a region) then auto_weights {bones:[...], maxDistance?} so the mesh bends with bones (maxDistance: bones farther than that from a vertex leave it alone).
    trace_mesh on a mesh re-traces it in place and rebinds the same bones (tolerance 1–2 for detailed edges such as feet).
    set_weights_in_area {slot, attachment, area:{yMax:...} | polygon, influences, blend} pins every vertex in an area

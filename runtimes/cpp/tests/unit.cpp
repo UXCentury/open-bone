@@ -647,9 +647,9 @@ static void versionCheck() {
     err = e.what();
   }
   expect(err, "This OpenBone runtime is too old for this file: it uses hologram. Update the OpenBone runtime.", "binary requires");
-  check(KNOWN_FEATURES.size() == 8, "known features");
+  check(KNOWN_FEATURES.size() == 9, "known features");
   const std::string root = OPENBONE_REPO_ROOT;
-  for (const char* f : {"clipping", "skinsAndFades", "vertexColors", "foldersAndCircles", "nested"})
+  for (const char* f : {"clipping", "skinsAndFades", "vertexColors", "foldersAndCircles", "nested", "outlines"})
     check(loadFile(root + "/conformance/fixtures/" + f + ".obone") != nullptr, std::string("version 2 fixture ") + f);
 }
 

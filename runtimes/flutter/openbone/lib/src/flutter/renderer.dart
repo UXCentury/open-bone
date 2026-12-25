@@ -54,6 +54,7 @@ class OpenBoneRenderer {
   /// with nearest filters draw with [FilterQuality.none].
   final FilterQuality filterQuality;
   final Map<(ui.Image, FilterQuality, TileMode, TileMode), ui.ImageShader> _shaders = {};
+  final Map<ui.Image, ui.Image> _inverses = {};
 
   /// The filter quality a texture draws with: [FilterQuality.none] for nearest sampling, else [filterQuality].
   FilterQuality qualityFor(OpenBoneTextureSampling? s) => s != null && s.isNearest ? FilterQuality.none : filterQuality;
@@ -120,6 +121,10 @@ class OpenBoneRenderer {
       s.dispose();
     }
     _shaders.clear();
+    for (final i in _inverses.values) {
+      i.dispose();
+    }
+    _inverses.clear();
   }
 
   static List<Offset> _points(Float32List xy) => [for (var i = 0; i + 1 < xy.length; i += 2) Offset(xy[i], xy[i + 1])];
@@ -158,38 +163,52 @@ class OpenBoneRenderer {
       ..filterQuality = quality
       ..color = const Color(0xFFFFFFFF);
     if (image != null) paint.shader = _shader(image, quality, sampling);
-    // Tint: vertex colours multiply the texture.
-    canvas.drawVertices(vertices, BlendMode.modulate, paint);
-
     final dark = item.dark;
-    if (image != null && dark != null && (dark[0] > 0 || dark[1] > 0 || dark[2] > 0)) {
-      // Two-colour tint: dark + (color - dark) * tex = color * tex + dark * (1 - tex). The first pass drew
-      // color * tex (per vertex for meshes with vertex colours); add dark * (1 - tex.rgb), weighted by the item's (or
-      // each vertex's) alpha, on top.
-      final alpha = Int32List(n);
-      if (per != null) {
-        for (var i = 0; i < n; i++) {
-          alpha[i] = _argb(1, 1, 1, per[i * 4 + 3]);
-        }
-      } else {
-        alpha.fillRange(0, n, _argb(1, 1, 1, c[3]));
-      }
-      final darkPaint = Paint()
-        ..shader = _shader(image, quality, sampling)
-        ..filterQuality = quality
-        ..blendMode = item.blend == OpenBoneBlend.normal ? BlendMode.plus : blendMode(item.blend)
-        ..colorFilter = ColorFilter.matrix(<double>[
-          -dark[0], 0, 0, 0, dark[0] * 255, //
-          0, -dark[1], 0, 0, dark[1] * 255, //
-          0, 0, -dark[2], 0, dark[2] * 255, //
-          0, 0, 0, 1, 0,
-        ]);
-      canvas.drawVertices(
-          ui.Vertices.raw(VertexMode.triangles, item.vertices, textureCoordinates: uv, colors: alpha, indices: item.indices),
-          BlendMode.modulate,
-          darkPaint);
+    if (image == null || dark == null || !(dark[0] > 0 || dark[1] > 0 || dark[2] > 0)) {
+      // Tint: vertex colours multiply the texture.
+      canvas.drawVertices(vertices, BlendMode.modulate, paint);
+      return;
     }
+    if (per == null && dark[0] == c[0] && dark[1] == c[1] && dark[2] == c[2]) {
+      // Both tint colours the same (outlines and glows): the vertex colour, cut to the picture's shape.
+      canvas.drawVertices(vertices, BlendMode.dstIn, paint);
+      return;
+    }
+    // Two-colour tint: dark + (color - dark) * tex = color * tex + dark * (1 - tex): draw color * tex, then add the
+    // inverted picture in the dark colour, weighted by the item's (or each vertex's) alpha.
+    canvas.drawVertices(vertices, BlendMode.modulate, paint);
+    final darks = Int32List(n);
+    for (var i = 0; i < n; i++) {
+      darks[i] = _argb(dark[0], dark[1], dark[2], per != null ? per[i * 4 + 3] : c[3]);
+    }
+    canvas.drawVertices(
+        ui.Vertices.raw(VertexMode.triangles, item.vertices, textureCoordinates: uv, colors: darks, indices: item.indices),
+        BlendMode.modulate,
+        Paint()
+          ..shader = _shader(_inverse(image), quality, sampling)
+          ..filterQuality = quality
+          ..blendMode = item.blend == OpenBoneBlend.normal ? BlendMode.plus : blendMode(item.blend));
   }
+
+  /// [image] with its colours inverted (alpha kept), made the first time a two-colour tint needs it. A colour filter
+  /// on the paint would do, but Flutter's Impeller renderer ignores one in drawVertices.
+  ui.Image _inverse(ui.Image image) => _inverses.putIfAbsent(image, () {
+        final recorder = ui.PictureRecorder();
+        Canvas(recorder).drawImage(
+            image,
+            Offset.zero,
+            Paint()
+              ..colorFilter = const ColorFilter.matrix(<double>[
+                -1, 0, 0, 0, 255, //
+                0, -1, 0, 0, 255, //
+                0, 0, -1, 0, 255, //
+                0, 0, 0, 1, 0,
+              ]));
+        final picture = recorder.endRecording();
+        final inverse = picture.toImageSync(image.width, image.height);
+        picture.dispose();
+        return inverse;
+      });
 
   ui.ImageShader _shader(ui.Image image, FilterQuality quality, OpenBoneTextureSampling? s) {
     final tx = _tile(s?.wrapX), ty = _tile(s?.wrapY);

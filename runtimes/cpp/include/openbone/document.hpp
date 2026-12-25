@@ -132,7 +132,7 @@ struct TextureSampling {
   bool nearest() const { return magNearest; }
 };
 
-enum class AttachmentType : uint8_t { Region, Mesh, Shape, BoundingBox, Point, Clipping, Path, Sequence, Particles, Text, Unknown };
+enum class AttachmentType : uint8_t { Region, Mesh, Shape, BoundingBox, Point, Clipping, Path, Sequence, Particles, Text, Outline, Unknown };
 const char* attachmentTypeName(AttachmentType t);
 
 struct VertexWeight {
@@ -179,11 +179,16 @@ struct Attachment {
   bool linkedDeform = false;
   std::string linkedMesh;
   bool closed = false;            // path
-  std::optional<Id> end;          // clipping
+  std::optional<Id> end;          // clipping, outline
   bool inverse = false;           // clipping: draw only outside the outline
   /** Bounding box: a circle (centre and radius in slot-bone space) instead of a polygon; `vertices` then ignored. */
   bool hasCircle = false;
   double circleX = 0, circleY = 0, circleRadius = 0;
+  // outline (thickness in `width`, colour in `color`)
+  double glow = 0;
+  std::optional<std::string> glowColor;
+  bool hasGroup = false;  // outline only the slots in `group`
+  std::vector<Id> group;
   // shape
   ShapeKind shape = ShapeKind::Rect;
   double radius = 0;
@@ -610,8 +615,9 @@ inline constexpr int MAX_FORMAT_VERSION = 2;
  * Features this runtime plays (`requires` of a version 2 document; core/requirements.ts:KNOWN_FEATURES). A document
  * that requires anything else is refused with an error naming it.
  */
-inline const std::array<const char*, 8> KNOWN_FEATURES = {"inverseClipping", "vertexColors", "skinKeys", "attachmentFades",
-                                                          "drawOrderFolders", "boundingCircles", "nestedSkeletons", "skinSets"};
+inline const std::array<const char*, 9> KNOWN_FEATURES = {"inverseClipping", "vertexColors", "skinKeys", "attachmentFades",
+                                                          "drawOrderFolders", "boundingCircles", "nestedSkeletons", "skinSets",
+                                                          "outlines"};
 
 /** Parse a .obone JSON document. Throws std::runtime_error on invalid input. */
 std::shared_ptr<const Document> loadJson(const std::string& text);

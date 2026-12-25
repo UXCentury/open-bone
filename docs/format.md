@@ -66,7 +66,7 @@ artboard (`width × height`) is y-down pixels with the skeleton origin at `origi
 
 `version` is 1, or 2 when the document uses a feature that runtimes released before it would draw wrongly. A version 2
 document lists those features in `requires`: `inverseClipping`, `vertexColors`, `skinKeys`, `attachmentFades`,
-`drawOrderFolders`, `boundingCircles`, `nestedSkeletons`, `skinSets` (a skin key that switches to a skin set). The editor, CLI and MCP server work both out when they write
+`drawOrderFolders`, `boundingCircles`, `nestedSkeletons`, `skinSets` (a skin key that switches to a skin set), `outlines`. The editor, CLI and MCP server work both out when they write
 a file. A runtime refuses a file whose `requires` names a feature it doesn't know, with an error that names it, rather
 than drawing part of it; runtimes from before version 2 refuse any version 2 file.
 
@@ -195,6 +195,7 @@ machines, scripts, sounds and events are not brought in. Games can switch what i
 | `sequence` | Frame-by-frame animation ([below](#sequences)) |
 | `particles` | A particle emitter ([below](#particles)) |
 | `clipping` | A mask polygon `vertices` plus `end`: the slots after it in draw order, through the `end` slot (or to the end when `null`), are drawn only inside the outline. With `inverse: true` (optional, default false) they are drawn only *outside* it instead, for cut-outs and holes. The mask itself is not drawn, and one mask is active at a time |
+| `outline` | A line and/or glow around other slots, drawn as one shape behind them, at this slot's place in the draw order. `color`, `width` (thickness, slot-bone units), optional `glow` (how far a soft edge reaches past the line, default 0) and `glowColor` (default `color`). It goes around the slots after it, through the `end` slot (or to the end when `null`); with `slots` (optional, a list of slot ids) only around those of them, as a group. The slot's colour multiplies both colours, so keying it changes or fades the line. Slots with an additive, multiply or screen blend, particles and text get no outline |
 | `path` | A cubic bezier spline: `vertices` flat, three points per knot `[inX, inY, x, y, outX, outY]`, optional `weights` like a mesh, `closed`, `color` |
 
 ### Text

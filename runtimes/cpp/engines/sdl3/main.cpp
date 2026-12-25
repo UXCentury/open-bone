@@ -61,9 +61,12 @@ struct Textures {
     return t;
   }
 
-  /** `multiplied`: colour times alpha, which the screen blend mode needs. */
-  SDL_Texture* get(const ob::TextureRef& ref, bool multiplied = false) {
-    const std::string key = multiplied ? ref.id + "\nmultiplied" : ref.id;
+  /**
+   * `multiplied`: colour times alpha, which the screen blend mode needs. `flat`: the picture's shape in white, for
+   * outlines and glows (their two tint colours are the same, and SDL has no two-colour tint).
+   */
+  SDL_Texture* get(const ob::TextureRef& ref, bool multiplied = false, bool flat = false) {
+    const std::string key = ref.id + (flat ? "\nflat" : "") + (multiplied ? "\nmultiplied" : "");
     auto it = cache.find(key);
     if (it != cache.end()) return it->second;
     SDL_Texture* tex = nullptr;
@@ -75,7 +78,9 @@ struct Textures {
       const auto bytes = ob::assets::readSource(*ref.src, documentPath);
       int w, h, n;
       if (unsigned char* px = bytes.empty() ? nullptr : stbi_load_from_memory(bytes.data(), (int)bytes.size(), &w, &h, &n, 4)) {
-        if (premultiplied && !multiplied)  // straight alpha for SDL's blend modes
+        if (flat)
+          for (int i = 0; i < w * h; i++) px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = multiplied ? px[i * 4 + 3] : 255;
+        else if (premultiplied && !multiplied)  // straight alpha for SDL's blend modes
           for (int i = 0; i < w * h; i++) {
             unsigned char* p = px + i * 4;
             if (p[3] && p[3] < 255)
@@ -83,8 +88,8 @@ struct Textures {
           }
         // SDL's renderer filters and blends straight alpha: without this, the black of transparent pixels darkens
         // every edge (a dark rim around hair, faces and mouth frames).
-        if (!multiplied) ob::assets::bleedTransparentEdges(px, w, h);
-        else if (!premultiplied) multiplyAlpha(px, w * h);
+        if (!flat && !multiplied) ob::assets::bleedTransparentEdges(px, w, h);
+        else if (!flat && !premultiplied) multiplyAlpha(px, w * h);
         tex = fromRgba(px, w, h);
         stbi_image_free(px);
       }
@@ -128,13 +133,14 @@ void draw(SDL_Renderer* r, Textures& textures, const ob::Instance& inst, float o
     // Clipping masks: no stencil here, so the item's triangles are cut to the mask on the CPU.
     if (item.clip >= 0 && item.clip < (int)list.clips.size() && !ob::clipDrawItem(item, list.clips[item.clip], cut)) continue;
     const ob::DrawItem& it = item.clip >= 0 && item.clip < (int)list.clips.size() ? cut : item;
+    const bool flat = it.dark && std::equal(it.dark->begin(), it.dark->begin() + 3, it.color.begin());
     SDL_Texture* tex = nullptr;
     bool screen = it.blend == ob::BlendMode::Screen && screenOk;
     if (screen && it.texture) {
-      tex = textures.get(*it.texture, true);
+      tex = textures.get(*it.texture, true, flat);
       if (tex && !SDL_SetTextureBlendMode(tex, screenBlend())) screen = screenOk = false;
     }
-    if (!screen) tex = it.texture ? textures.get(*it.texture) : nullptr;
+    if (!screen) tex = it.texture ? textures.get(*it.texture, false, flat) : nullptr;
     const size_t n = it.vertices.size() / 2;
     verts.resize(n);
     for (size_t i = 0; i < n; i++) {

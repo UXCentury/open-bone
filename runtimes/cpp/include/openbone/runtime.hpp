@@ -117,7 +117,7 @@ void clipComplement(const std::vector<float>& polygon, double minX, double minY,
 struct DrawItem {
   const Slot* slot = nullptr;
   const Attachment* attachment = nullptr;
-  /** "region", "mesh", "sequence", "shape", "text" or "particles". */
+  /** "region", "mesh", "sequence", "shape", "text", "particles" or "outline" (flat copies: `dark` = `color`). */
   const char* type = "";
   const ImageAsset* image = nullptr;
   std::optional<TextureRef> texture;

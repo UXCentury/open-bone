@@ -9,11 +9,11 @@ events and audio commands. It does no rendering: draw the `DrawItem`s with your 
 
 ## Status
 
-| Target | Command | Conformance (207 cases in 31 files, 52 of them `restore`) |
+| Target | Command | Conformance (218 cases in 33 files, 55 of them `restore`) |
 |---|---|---|
-| JS (node) | `haxe test-js.hxml` | **207/207** (scripts run on node's JavaScript engine) |
-| eval (interpreter) | `haxe test.hxml` | **195/207**, 12 scripted cases skipped |
-| Python 3 | `haxe test-python.hxml` | **195/207**, 12 scripted cases skipped |
+| JS (node) | `haxe test-js.hxml` | **218/218** (scripts run on node's JavaScript engine) |
+| eval (interpreter) | `haxe test.hxml` | **204/218**, 14 scripted cases skipped |
+| Python 3 | `haxe test-python.hxml` | **204/218**, 14 scripted cases skipped |
 
 Each command also runs the unit tests (`test/UnitTest.hx`: JS number strings, `toFixed` ties, `Math.fround`,
 templates, mulberry32, FNV-1a, earcut, `.obonb` decoding against the TypeScript decoder's output, document fonts,

@@ -1,4 +1,4 @@
-import { animationDuration, type Attachment, type TransformChannel, type TransformMapping, TRANSFORM_CHANNELS, attachmentOwner, constraintOrder, INHERIT_MODES, type BindingTarget, type BoneProperty, type ClippingAttachment, CONSTRAINT_PROPERTIES, defaultSkin, descendantIds, estimateTextBox, getAttachment, type SequenceAttachment, shapeOutline, type SkinData, slotAttachments, splitFontFamilies, templateInputs } from "@openbone/core";
+import { animationDuration, type Attachment, type TransformChannel, type TransformMapping, TRANSFORM_CHANNELS, attachmentOwner, constraintOrder, INHERIT_MODES, type BindingTarget, type BoneProperty, type ClippingAttachment, type OutlineAttachment, CONSTRAINT_PROPERTIES, defaultSkin, descendantIds, estimateTextBox, getAttachment, type SequenceAttachment, shapeOutline, type SkinData, slotAttachments, splitFontFamilies, templateInputs } from "@openbone/core";
 import { pickNestedSkeleton } from "../nested-ui.ts";
 import { gridRegion, retraceMesh, traceRegion } from "../mesh-trace.ts";
 import { lastBackground, setBackground } from "../background.ts";
@@ -512,6 +512,9 @@ function AttachmentEditor(p: { slotId: string; att: Attachment; owner: SkinData 
         <Match when={p.att.type === "clipping" && p.att}>
           {(a) => <ClippingEditor slotId={p.slotId} att={a() as ClippingAttachment} set={set} />}
         </Match>
+        <Match when={p.att.type === "outline" && p.att}>
+          {(a) => <OutlineEditor slotId={p.slotId} att={a() as OutlineAttachment} set={set} />}
+        </Match>
         <Match when={p.att.type === "path" && p.att}>
           {(a) => <PathAttachmentEditor slotId={p.slotId} att={a() as Extract<Attachment, { type: "path" }>} owner={p.owner} />}
         </Match>
@@ -695,6 +698,12 @@ function SlotInspector(p: { id: string; attachment?: string }) {
             onClick={() => addAttachment(p.id, "mask", "addClipping", { name: atts().includes("mask") ? `mask${atts().length + 1}` : "mask", width: 120, height: 60, radius: 12, ...skinArg() })}
           >
             <Icon name="add" /> Mask
+          </button>
+          <button
+            title="A line and/or glow around this part. Select several parts first to outline them together as one shape (Shift+click in the Skeleton tree)"
+            onClick={() => addOutlineBehind(p.id)}
+          >
+            <Icon name="add" /> Outline
           </button>
           <button title="Bezier path for path constraints" onClick={() => addAttachment(p.id, "path", "addPath", { name: `path${atts().length + 1}`, anchors: [0, 0, 80, 40, 160, 0], ...skinArg() })}>
             <Icon name="add" /> Path
@@ -1291,6 +1300,96 @@ function ClippingEditor(p: { slotId: string; att: ClippingAttachment; set: (prop
       </Show>
     </>
   );
+}
+
+/** An outline or glow: its look, and how far up the draw order it reaches. */
+function OutlineEditor(p: { slotId: string; att: OutlineAttachment; set: (props: Record<string, unknown>) => void }) {
+  const att = () => (doc(), p.att);
+  const after = () => {
+    const slots = doc().skeleton.slots;
+    return slots.slice(slots.findIndex((s) => s.id === p.slotId) + 1);
+  };
+  const count = () => {
+    const list = after();
+    const group = att().slots;
+    if (group) return list.filter((s) => group.includes(s.id)).length;
+    const i = att().end ? list.findIndex((s) => s.id === att().end) : -1;
+    return i >= 0 ? i + 1 : list.length;
+  };
+  const folders = () => [...new Set(after().map((s) => s.folder).filter((f): f is string => !!f))].sort();
+  const inFolder = (f: string) => after().filter((s) => s.folder === f || s.folder?.startsWith(`${f}/`)).map((s) => s.id);
+  /** What the outline goes around: a run of the draw order, or a group (shown as a folder when it is exactly one). */
+  const around = () => {
+    const group = att().slots;
+    if (!group) return "range";
+    const f = folders().find((x) => {
+      const ids = inFolder(x);
+      return ids.length === group.length && ids.every((id) => group.includes(id));
+    });
+    return f ? `folder:${f}` : "group";
+  };
+  const setAround = (v: string) => {
+    if (v === "range") p.set({ slots: null });
+    else if (v.startsWith("folder:")) p.set({ slots: inFolder(v.slice(7)), end: null });
+    else p.set({ slots: after().slice(0, count()).map((s) => s.id), end: null });
+  };
+  const toggle = (id: string, on: boolean) => {
+    const group = att().slots ?? [];
+    p.set({ slots: on ? [...group, id] : group.filter((x) => x !== id) });
+  };
+  return (
+    <>
+      <div class="hint">
+        One line around the outer edge of {count()} slot{count() === 1 ? "" : "s"} together, drawn behind them. To change its colour over time, make the colour white and key this slot's Color; key its alpha to
+        fade it.
+      </div>
+      <SelectField
+        label="Around"
+        value={around()}
+        options={[{ value: "range", label: "slots after it" }, { value: "group", label: "a group of parts" }, ...folders().map((f) => ({ value: `folder:${f}`, label: `folder “${f}”` }))]}
+        onCommit={setAround}
+      />
+      <Show
+        when={att().slots}
+        fallback={
+          <SelectField
+            label="Until"
+            value={att().end ?? ""}
+            options={[{ value: "", label: "the last slot" }, ...after().map((s) => ({ value: s.id, label: s.name }))]}
+            onCommit={(v) => p.set({ end: v || null })}
+          />
+        }
+      >
+        <For each={after()}>{(s) => <Check label={s.name} checked={att().slots!.includes(s.id)} onChange={(v) => toggle(s.id, v)} />}</For>
+      </Show>
+      <ColorField label="Color" value={att().color} onCommit={(v) => p.set({ color: v })} />
+      <NumberField label="Thickness" value={att().width} onCommit={(v) => p.set({ width: Math.max(0, v) })} />
+      <NumberField label="Glow" value={att().glow ?? 0} onCommit={(v) => p.set({ glow: Math.max(0, v) })} />
+      <Show when={(att().glow ?? 0) > 0}>
+        <ColorField label="Glow color" value={att().glowColor ?? att().color} onCommit={(v) => p.set({ glowColor: v })} />
+      </Show>
+    </>
+  );
+}
+
+/** "+ Outline": a line around the selected parts, on a new slot right behind them, in one undo step. */
+function addOutlineBehind(slotId: string) {
+  const slots = doc().skeleton.slots;
+  const ids = selectedSlotIds().includes(slotId) ? selectedSlotIds() : [slotId];
+  const at = ids.map((id) => slots.findIndex((s) => s.id === id)).filter((i) => i >= 0);
+  if (!at.length) return;
+  const root = doc().skeleton.bones.find((b) => !b.parent);
+  if (!root) return;
+  // Several parts with others between them in the draw order: a group of exactly those. Otherwise a run of slots.
+  const first = Math.min(...at);
+  const last = Math.max(...at);
+  const reach = last - first + 1 === at.length ? { end: slots[last].id } : { slots: at.map((i) => slots[i].id) };
+  let added: string | undefined;
+  transaction("Add outline", () => {
+    added = (store.apply("addSlot", { bone: root.id, name: "outline", index: first }) as { id: string }).id;
+    store.apply("addOutline", { slot: added, ...reach, ...skinArg() });
+  });
+  if (added) setSelection({ kind: "slot", id: added });
 }
 
 /** "+ Linked mesh…": pick an image and a skin; the new mesh shares this one's geometry and weights. */

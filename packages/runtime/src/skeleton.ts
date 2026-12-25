@@ -61,6 +61,7 @@ import { applyAdditive, applyAnimation, inheritKeyed, localTime, splitBoneTimeli
 import { SkeletonBounds } from "./bounds.ts";
 import { type EmitterValues, MAX_PARTICLE_STEPS, PARTICLE_STEP, ParticleEmitter, hashString } from "./particles.ts";
 import type { TextDraw } from "./text.ts";
+import { type ActiveOutline, insertOutlines } from "./outline.ts";
 import type { EmitterState, PhysicsParticleState, SkeletonState } from "./playback-state.ts";
 
 export class Bone {
@@ -229,16 +230,23 @@ export interface DrawItem {
   particles?: { look: ParticleLook; count: number };
   /** Text attachments: what to draw in the box (`vertices` is the box quad, `color` the slot tint). */
   text?: TextDraw;
+  /**
+   * Set on the copies an outline attachment draws: `slot` is the slot whose picture they repeat and `offsets` where
+   * each copy is (world x,y pairs; every copy has the same number of vertices). `color` and `dark` are the same flat
+   * colour, so a renderer that draws two-colour tints can ignore this.
+   */
+  outline?: { slot: Slot; offsets: Float32Array };
 }
 
 /**
  * What a renderer needs from a draw item: `DrawItem` without the runtime's live slot and attachment objects. Other
  * engines that play the same documents (@openbone/wasm) produce these.
  */
-export interface RenderItem extends Omit<DrawItem, "slot" | "attachment" | "image" | "clip"> {
+export interface RenderItem extends Omit<DrawItem, "slot" | "attachment" | "image" | "clip" | "outline"> {
   slot: { data: { id: string }; name: string };
   attachment: { name: string };
   clip?: Omit<ClipRegion, "slot">;
+  outline?: { slot: RenderItem["slot"]; offsets: Float32Array };
 }
 
 /** Anything a renderer can draw: a `Skeleton`, or an instance of another engine. */
@@ -1510,7 +1518,7 @@ export class Skeleton {
       }
       return out;
     }
-    const local = att.type === "shape" ? shapeOutline(att) : att.type === "clipping" ? att.vertices : [att.x, att.y];
+    const local = att.type === "shape" ? shapeOutline(att) : att.type === "clipping" ? att.vertices : att.type === "outline" ? [] : [att.x, att.y];
     const out = new Float32Array(local.length);
     for (let i = 0; i < local.length; i += 2) {
       out[i] = m.a * local[i] + m.b * local[i + 1] + m.x;
@@ -1526,6 +1534,7 @@ export class Skeleton {
     const items: DrawItem[] = [];
     let clip: ClipRegion | null = null;
     let clipEnd: Id | null = null;
+    const outlines: ActiveOutline[] = [];
     for (const slot of this.drawOrder) {
       // Slots on inactive (skin-only) bones are not drawn.
       const shown = slot.bone.active ? this.getAttachment(slot) : null;
@@ -1552,6 +1561,10 @@ export class Skeleton {
           clip = { slot, polygon: this.attachmentWorldVertices(slot, att), indices: cached.indices, inverse: !!att.inverse };
           clipEnd = att.end;
         }
+        break draw;
+      }
+      if (att.type === "outline") {
+        outlines.push({ slot, att, fade, from: items.length, to: null });
         break draw;
       }
       if (att.type === "region" || att.type === "mesh") {
@@ -1658,8 +1671,9 @@ export class Skeleton {
         clip = null;
         clipEnd = null;
       }
+      for (const o of outlines) if (o.to === null && o.slot !== slot && o.att.end === slot.data.id) o.to = items.length;
     }
-    return items;
+    return outlines.length ? insertOutlines(items, outlines) : items;
   }
 
   private clipCache = new WeakMap<object, { key: string; indices: Uint16Array }>();

@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 enum OpenBoneBlend { normal, additive, multiply, screen }
 
-enum OpenBoneItemKind { region, mesh, sequence, shape, text, particles }
+enum OpenBoneItemKind { region, mesh, sequence, shape, text, particles, outline }
 
 enum OpenBonePointerType { down, up, move }
 

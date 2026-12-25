@@ -756,7 +756,47 @@ function skinSets(): OpenBoneDocument {
   return s.doc;
 }
 
-export const FIXTURES: Record<string, () => OpenBoneDocument> = { transforms, constraints, meshes, dynamics, interactive, rigging, mixing, bounds, paths, mapping, layers, clipping, easedMix, vertexColors, skinsAndFades, foldersAndCircles, nested, skinSets };
+/**
+ * Outlines: a glow and a line around an image and a turning, stroked shape, on a scaled bone, with colour keys and a
+ * fade to another outline. A light effect in the range gets none; a masked picture keeps its mask.
+ */
+function outlines(): OpenBoneDocument {
+  const s = store("outlines");
+  image(s, "card", 120, 160);
+  s.apply("addBone", { name: "size", scaleX: 1.5, scaleY: 1.5 });
+  s.apply("addBone", { name: "arm", x: 60, y: 40, length: 60 });
+  s.apply("addSlot", { name: "behind", bone: "root" });
+  s.apply("addShape", { slot: "behind", shape: "rect", width: 300, height: 200, fill: "#ddeeff" });
+  s.apply("addSlot", { name: "line", bone: "size" });
+  s.apply("addSlot", { name: "body", bone: "root" });
+  s.apply("addRegion", { slot: "body", image: "card", x: -40 });
+  s.apply("addSlot", { name: "shine", bone: "root", blend: "additive" });
+  s.apply("addShape", { slot: "shine", shape: "rect", width: 30, height: 30, fill: "#ffffff" });
+  s.apply("addSlot", { name: "badge", bone: "arm" });
+  s.apply("addShape", { slot: "badge", shape: "polygon", points: [0, 0, 50, 0, 25, 40], fill: "#ff4444cc", stroke: "#222222", strokeWidth: 6 });
+  s.apply("addSlot", { name: "front", bone: "root" });
+  s.apply("addShape", { slot: "front", shape: "ellipse", width: 24, height: 24, x: 90, y: -60, fill: "#33aa66" });
+  s.apply("addOutline", { slot: "line", color: "#ffffff", width: 4, glow: 12, glowColor: "#ffaa00", end: "badge" });
+  s.apply("addOutline", { slot: "line", name: "thin", color: "#102030", width: 2, end: "body", activate: false });
+  s.apply("addSlot", { name: "inkAll", bone: "root", index: 6 });
+  s.apply("addOutline", { slot: "inkAll", color: "#000000", width: 3 });
+  s.apply("addSlot", { name: "window", bone: "root" });
+  s.apply("addClipping", { slot: "window", shape: "rect", x: 90, y: 60, width: 60, height: 60 });
+  s.apply("addSlot", { name: "masked", bone: "root" });
+  s.apply("addRegion", { slot: "masked", image: "card", x: 90, y: 60 });
+  // A group whose members have another slot between them.
+  s.apply("addSlot", { name: "groupLine", bone: "root", index: 1 });
+  s.apply("addOutline", { slot: "groupLine", color: "#aa00ff", width: 5, slots: ["body", "front"] });
+  s.apply("createAnimation", { name: "pulse" });
+  s.apply("setKeys", { animation: "pulse", target: "slot", id: "line", property: "color", keys: [{ time: 0, value: "#33ff66ff" }, { time: 1, value: "#ff663340" }] });
+  s.apply("setKeys", { animation: "pulse", target: "bone", id: "size", property: "scaleX", keys: [{ time: 0, value: 1 }, { time: 1, value: 2 }] });
+  s.apply("setKeys", { animation: "pulse", target: "bone", id: "arm", property: "rotation", keys: [{ time: 0, value: 0 }, { time: 1, value: 70 }] });
+  s.apply("createAnimation", { name: "swap" });
+  s.apply("setKeys", { animation: "swap", target: "slot", id: "line", property: "attachment", keys: [{ time: 0, value: "outline" }, { time: 0.25, value: "thin", fade: 0.5 }] });
+  return s.doc;
+}
+
+export const FIXTURES: Record<string, () => OpenBoneDocument> = { transforms, constraints, meshes, dynamics, interactive, rigging, mixing, bounds, paths, mapping, layers, clipping, easedMix, vertexColors, skinsAndFades, foldersAndCircles, nested, skinSets, outlines };
 
 /** Bounding-box queries recorded for a fixture (see conformance/README.md). Candidates unstable under a tiny nudge are dropped. */
 export interface BoundsQueries {

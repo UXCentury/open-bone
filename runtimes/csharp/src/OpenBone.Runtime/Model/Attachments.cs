@@ -6,7 +6,7 @@ namespace OpenBone
     public abstract class Attachment
     {
         public string Name;
-        /// <summary>region, mesh, sequence, particles, text, shape, clipping, boundingBox, point, path.</summary>
+        /// <summary>region, mesh, sequence, particles, text, shape, clipping, outline, boundingBox, point, path.</summary>
         public abstract string Type { get; }
         public JsonValue Json;
     }
@@ -130,6 +130,23 @@ namespace OpenBone
         public string End;
         /// <summary>Draw the clipped slots only outside the outline instead of inside it.</summary>
         public bool Inverse;
+    }
+
+    /// <summary>An outline and/or glow behind the slots after it in draw order, through End (null = all of them).</summary>
+    public sealed class OutlineAttachment : Attachment
+    {
+        public override string Type => "outline";
+        /// <summary>Outline colour (multiplied with the slot colour).</summary>
+        public string Color = "#000000";
+        /// <summary>Thickness in slot-bone units; 0 for a glow only.</summary>
+        public double Width;
+        /// <summary>How far the glow reaches past the outline; 0 = none.</summary>
+        public double Glow;
+        /// <summary>Glow colour, or null for Color.</summary>
+        public string GlowColor;
+        public string End;
+        /// <summary>Outline only these slots (ids), as one group; null = every slot in the range.</summary>
+        public string[] Slots;
     }
 
     public sealed class PathAttachment : Attachment
