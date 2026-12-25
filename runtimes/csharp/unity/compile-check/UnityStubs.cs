@@ -176,6 +176,8 @@ namespace UnityEngine
 
     public class Texture : Object
     {
+        public virtual int width { get; set; }
+        public virtual int height { get; set; }
         public TextureWrapMode wrapMode { get; set; }
         public TextureWrapMode wrapModeU { get; set; }
         public TextureWrapMode wrapModeV { get; set; }
@@ -347,6 +349,7 @@ namespace UnityEditor
     {
         public static T LoadAssetAtPath<T>(string path) where T : UnityEngine.Object => default;
         public static void ImportAsset(string path, ImportAssetOptions options = ImportAssetOptions.Default) { }
+        public static string GetAssetPath(UnityEngine.Object assetObject) => null;
         public static void StartAssetEditing() { }
         public static void StopAssetEditing() { }
     }
@@ -356,6 +359,16 @@ namespace UnityEditor
     public delegate void CallbackFunction();
 
     public class AssetPostprocessor { }
+
+    public class AssetImporter : UnityEngine.Object
+    {
+        public static AssetImporter GetAtPath(string path) => null;
+    }
+
+    public sealed class TextureImporter : AssetImporter
+    {
+        public void GetSourceTextureWidthAndHeight(out int width, out int height) { width = height = 0; }
+    }
 
     public static class EditorApplication
     {
