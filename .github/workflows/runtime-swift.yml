@@ -12,7 +12,10 @@ on:
       - "runtimes/cpp/include/**"
       - "runtimes/cpp/src/**"
       - "runtimes/cpp/third_party/**"
-      - "conformance/**"
+      - "!runtimes/cpp/third_party/stb/**"
+      - "!runtimes/**/*.md"
+      - "conformance/fixtures/**"
+      - "conformance/expected/**"
       - "examples/**/*.obone"
       - ".github/workflows/runtime-swift.yml"
   pull_request:
@@ -22,7 +25,10 @@ on:
       - "runtimes/cpp/include/**"
       - "runtimes/cpp/src/**"
       - "runtimes/cpp/third_party/**"
-      - "conformance/**"
+      - "!runtimes/cpp/third_party/stb/**"
+      - "!runtimes/**/*.md"
+      - "conformance/fixtures/**"
+      - "conformance/expected/**"
       - "examples/**/*.obone"
       - ".github/workflows/runtime-swift.yml"
   workflow_dispatch:

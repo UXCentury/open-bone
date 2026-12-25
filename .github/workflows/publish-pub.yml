@@ -25,6 +25,7 @@ on:
       - "runtimes/cpp/include/**"
       - "runtimes/cpp/src/**"
       - "runtimes/cpp/third_party/**"
+      - "!runtimes/cpp/third_party/stb/**"
       - ".github/workflows/publish-pub.yml"
   workflow_dispatch:
 

@@ -8,13 +8,17 @@ on:
     branches: [main]
     paths:
       - "runtimes/csharp/**"
-      - "conformance/**"
+      - "!runtimes/csharp/**/*.md"
+      - "conformance/fixtures/**"
+      - "conformance/expected/**"
       - "examples/**/*.obone"
       - ".github/workflows/runtime-csharp.yml"
   pull_request:
     paths:
       - "runtimes/csharp/**"
-      - "conformance/**"
+      - "!runtimes/csharp/**/*.md"
+      - "conformance/fixtures/**"
+      - "conformance/expected/**"
       - "examples/**/*.obone"
       - ".github/workflows/runtime-csharp.yml"
   workflow_dispatch:

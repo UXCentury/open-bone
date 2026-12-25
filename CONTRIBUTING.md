@@ -125,7 +125,7 @@ submit output you do not understand.
 
 ## Checks to run
 
-Run the checks for what you changed before opening a pull request. CI runs them all again.
+Run the checks for what you changed before opening a pull request. CI runs the ones for the files you changed.
 
 | Area | Commands |
 |---|---|

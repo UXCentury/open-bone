@@ -6,13 +6,17 @@ on:
     branches: [main]
     paths:
       - "runtimes/haxe/**"
-      - "conformance/**"
+      - "!runtimes/haxe/**/*.md"
+      - "conformance/fixtures/**"
+      - "conformance/expected/**"
       - "examples/**/*.obone"
       - ".github/workflows/runtime-haxe.yml"
   pull_request:
     paths:
       - "runtimes/haxe/**"
-      - "conformance/**"
+      - "!runtimes/haxe/**/*.md"
+      - "conformance/fixtures/**"
+      - "conformance/expected/**"
       - "examples/**/*.obone"
       - ".github/workflows/runtime-haxe.yml"
   workflow_dispatch:

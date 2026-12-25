@@ -7,23 +7,54 @@ on:
     branches: [main]
     paths:
       - "runtimes/cpp/**"
-      - "conformance/**"
+      - "!runtimes/cpp/**/*.md"
+      - "!runtimes/cpp/wasm/**"
+      - "!runtimes/cpp/engines/cocos2dx/**"
+      - "!runtimes/cpp/engines/unreal/**"
+      - "conformance/fixtures/**"
+      - "conformance/expected/**"
       - "examples/**/*.obone"
+      - "scripts/ci-jobs.mjs"
       - ".github/workflows/runtime-cpp.yml"
   pull_request:
     paths:
       - "runtimes/cpp/**"
-      - "conformance/**"
+      - "!runtimes/cpp/**/*.md"
+      - "!runtimes/cpp/wasm/**"
+      - "!runtimes/cpp/engines/cocos2dx/**"
+      - "!runtimes/cpp/engines/unreal/**"
+      - "conformance/fixtures/**"
+      - "conformance/expected/**"
       - "examples/**/*.obone"
+      - "scripts/ci-jobs.mjs"
       - ".github/workflows/runtime-cpp.yml"
   workflow_dispatch:
 
+# Each push to main is a group of its own: its jobs cover only what that push changed, so a newer push must not cancel it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # What changed decides which jobs run (scripts/ci-jobs.mjs). Run by hand, everything does.
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.jobs.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: jobs
+        env:
+          # A pull request is checked out merged into its base (the first parent); a push knows the commit before it.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: node scripts/ci-jobs.mjs cpp "$BASE" | tee -a "$GITHUB_OUTPUT"
+
   core:
+    needs: changes
+    if: contains(needs.changes.outputs.run, ' core ')
     strategy:
       fail-fast: false
       matrix:
@@ -43,6 +74,8 @@ jobs:
   # The GDExtension targets the Godot 4.4 API (compatibility_minimum = "4.4"); it is loaded and run in headless Godot
   # 4.4.1 (the oldest version it supports) and the newest release.
   godot:
+    needs: changes
+    if: contains(needs.changes.outputs.run, ' godot ')
     strategy:
       fail-fast: false
       matrix:
@@ -82,6 +115,8 @@ jobs:
           ctest --test-dir build-godot --output-on-failure
 
   engines:
+    needs: changes
+    if: contains(needs.changes.outputs.run, ' sdl2 ') || contains(needs.changes.outputs.run, ' sdl3 ') || contains(needs.changes.outputs.run, ' sfml ') || contains(needs.changes.outputs.run, ' glfw ')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -97,14 +132,17 @@ jobs:
           key: engines
           max-size: 1G
       - name: SDL2 sample
+        if: contains(needs.changes.outputs.run, ' sdl2 ')
         run: |
           cmake -S runtimes/cpp/engines/sdl2 -B build-sdl2 -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build-sdl2 --parallel 4
       - name: SDL3 sample
+        if: contains(needs.changes.outputs.run, ' sdl3 ')
         run: |
           cmake -S runtimes/cpp/engines/sdl3 -B build-sdl3 -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build-sdl3 --parallel 4
       - name: SFML sample
+        if: contains(needs.changes.outputs.run, ' sfml ')
         run: |
           # SFML clones FreeType and HarfBuzz with git; large clones over HTTP/2 from runners often fail with
           # "curl 92 ... stream was not closed cleanly", so use HTTP/1.1 here.
@@ -112,6 +150,7 @@ jobs:
           cmake -S runtimes/cpp/engines/sfml -B build-sfml -DOPENBONE_FETCH_SFML=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build-sfml --parallel 4
       - name: GLFW sample
+        if: contains(needs.changes.outputs.run, ' glfw ')
         run: |
           cmake -S runtimes/cpp/engines/glfw -B build-glfw -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build-glfw --parallel 4

@@ -5,23 +5,42 @@ name: OpenBone Lib
 on:
   push:
     branches: [main]
-    paths: ["runtimes/cpp/CMakeLists.txt", "runtimes/cpp/cmake/**", "runtimes/cpp/include/**", "runtimes/cpp/src/**", "runtimes/cpp/third_party/**", "runtimes/cpp/wasm/**", "packages/wasm/**", ".github/workflows/openbone-lib.yml"]
+    paths: ["runtimes/cpp/CMakeLists.txt", "runtimes/cpp/cmake/**", "runtimes/cpp/include/**", "runtimes/cpp/src/**", "runtimes/cpp/third_party/**", "!runtimes/cpp/third_party/stb/**", "runtimes/cpp/wasm/**", "packages/wasm/**", "!**/*.md", "scripts/ci-jobs.mjs", ".github/workflows/openbone-lib.yml"]
   pull_request:
-    paths: ["runtimes/cpp/CMakeLists.txt", "runtimes/cpp/cmake/**", "runtimes/cpp/include/**", "runtimes/cpp/src/**", "runtimes/cpp/third_party/**", "runtimes/cpp/wasm/**", "packages/wasm/**", ".github/workflows/openbone-lib.yml"]
+    paths: ["runtimes/cpp/CMakeLists.txt", "runtimes/cpp/cmake/**", "runtimes/cpp/include/**", "runtimes/cpp/src/**", "runtimes/cpp/third_party/**", "!runtimes/cpp/third_party/stb/**", "runtimes/cpp/wasm/**", "packages/wasm/**", "!**/*.md", "scripts/ci-jobs.mjs", ".github/workflows/openbone-lib.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Each push to main is a group of its own: its jobs cover only what that push changed, so a newer push must not cancel it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 env:
   OPTIONS: -DCMAKE_BUILD_TYPE=Release -DOPENBONE_BUILD_TESTS=OFF -DOPENBONE_BUILD_EXAMPLES=OFF
 
 jobs:
+  # What changed decides which jobs run (scripts/ci-jobs.mjs). Run by hand, everything does.
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.jobs.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: jobs
+        env:
+          # A pull request is checked out merged into its base (the first parent); a push knows the commit before it.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: node scripts/ci-jobs.mjs lib "$BASE" | tee -a "$GITHUB_OUTPUT"
+
   desktop:
+    needs: changes
+    if: contains(needs.changes.outputs.run, ' desktop ')
     strategy:
       fail-fast: false
       matrix:
@@ -55,6 +74,8 @@ jobs:
 
   # @openbone/wasm: both WebAssembly builds, compared with the TypeScript runtime on every example.
   wasm:
+    needs: changes
+    if: contains(needs.changes.outputs.run, ' wasm ')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -74,6 +95,8 @@ jobs:
           path: packages/wasm/native
 
   android:
+    needs: changes
+    if: contains(needs.changes.outputs.run, ' android ')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -91,6 +114,8 @@ jobs:
           path: sdk
 
   ios:
+    needs: changes
+    if: contains(needs.changes.outputs.run, ' ios ')
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
