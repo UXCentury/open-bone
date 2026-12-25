@@ -122,7 +122,7 @@ void applyTimelines(Skeleton& sk, const AnimationData& anim, double time, double
     if (alpha <= 0) continue;
     switch (tl.target) {
       case TimelineTarget::Bone: {
-        Bone* bone = sk.boneById(tl.id);
+        Bone* bone = sk.boneOf(tl);
         if (!bone) break;
         if (tl.boneProp == BoneProp::Inherit) {
           if (alpha >= 0.5) bone->inherit = inheritOf(sampleStep(tl.keys, time).value);
@@ -135,7 +135,7 @@ void applyTimelines(Skeleton& sk, const AnimationData& anim, double time, double
         break;
       }
       case TimelineTarget::Slot: {
-        Slot* slot = sk.slotById(tl.id);
+        Slot* slot = sk.slotOf(tl);
         if (!slot) break;
         if (tl.property == "color" || tl.property == "dark") {
           const Located l = locate(tl.keys, time);
@@ -178,7 +178,7 @@ void applyTimelines(Skeleton& sk, const AnimationData& anim, double time, double
         break;
       }
       case TimelineTarget::Particles: {
-        Slot* slot = sk.slotById(tl.id);
+        Slot* slot = sk.slotOf(tl);
         if (!slot) break;
         EmitterValues& cur = sk.particleValues[tl.id];
         if (tl.property == "emitting") {
@@ -191,7 +191,7 @@ void applyTimelines(Skeleton& sk, const AnimationData& anim, double time, double
         break;
       }
       case TimelineTarget::Deform: {
-        Slot* slot = sk.slotById(tl.id);
+        Slot* slot = sk.slotOf(tl);
         if (!slot) break;
         std::vector<double> v = sampleArray(tl.keys, time);
         auto it = slot->deform.find(tl.attachment);
@@ -204,7 +204,7 @@ void applyTimelines(Skeleton& sk, const AnimationData& anim, double time, double
         break;
       }
       case TimelineTarget::Sequence: {
-        Slot* slot = sk.slotById(tl.id);
+        Slot* slot = sk.slotOf(tl);
         if (!slot) break;
         if (alpha >= 0.5) slot->sequenceFrames[tl.attachment] = sampleNumber(tl.keys, time);
         break;

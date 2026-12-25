@@ -2,6 +2,17 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
+## Unreleased
+
+### OpenBone Lib (the C++ runtime)
+- **Installable**: `cmake --install` now writes a CMake package, so a project can use `find_package(openbone)` and link
+  `openbone::openbone` (static, C++ and C API) or `openbone::shared` (C API).
+- **Prebuilt libraries**: a CI workflow builds it for Linux, Windows, macOS, Android and iOS.
+- **Faster playback**: bones are looked up once instead of every frame, and script calls are compiled once. Results are
+  unchanged.
+- **Benchmark**: `openbone_bench` (C++) and `scripts/bench-runtime.ts` (TypeScript) measure frame time on the same scenes.
+- Builds with GCC 10 and older MinGW again.
+
 ## 0.5.0 (2026-12-22)
 
 ### Format and runtimes

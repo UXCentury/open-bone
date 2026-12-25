@@ -275,6 +275,9 @@ class Skeleton {
   Slot* findSlot(const std::string& ref) const;
   Bone* boneById(const Id& id) const;
   Slot* slotById(const Id& id) const;
+  /** The bone / slot a document's timeline keys (remembered, so playback doesn't look ids up every frame). */
+  Bone* boneOf(const Timeline& tl) const;
+  Slot* slotOf(const Timeline& tl) const;
 
   void setSkin(const std::string* ref);
   void setSkin(const std::string& ref) { setSkin(&ref); }
@@ -379,6 +382,10 @@ class Skeleton {
   void applyNested();
   const Attachment* hitAttachment(const Slot& slot) const;
   mutable std::unordered_map<const Attachment*, std::vector<uint16_t>> triCache;
+  /** Weighted attachments: the bone of every influence, vertex by vertex (null: not in the skeleton). */
+  mutable std::unordered_map<const Attachment*, std::vector<Bone*>> weightBones;
+  mutable std::unordered_map<const Timeline*, Bone*> timelineBones;
+  mutable std::unordered_map<const Timeline*, Slot*> timelineSlots;
 
   ConstraintValues& values(const ConstraintRef& c);
   void applySliders();

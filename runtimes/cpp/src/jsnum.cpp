@@ -63,8 +63,9 @@ std::string jsNumberToString(double v) {
   if (std::isinf(v)) return v > 0 ? "Infinity" : "-Infinity";
   if (v == 0) return "0";
   char buf[64];
-#if defined(__APPLE__)
-  // Apple's libc++ only has floating-point std::to_chars from macOS 13.3 / iOS 16.3. Same result: the fewest
+#if defined(__APPLE__) || (defined(_GLIBCXX_RELEASE) && _GLIBCXX_RELEASE < 11)
+  // Apple's libc++ only has floating-point std::to_chars from macOS 13.3 / iOS 16.3, libstdc++ from GCC 11 (Ubuntu
+  // 22.04's MinGW is GCC 10). Same result: the fewest
   // significant digits that read back as exactly v (printf rounds correctly, so that is also the nearest).
   for (int precision = 0; precision <= 16; precision++) {
     std::snprintf(buf, sizeof buf, "%.*e", precision, v);

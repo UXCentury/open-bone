@@ -933,6 +933,48 @@ static void skinSets() {
   ob_document_free(cd);
 }
 
+/** Script calls reuse one compiled caller per function; they must act like a fresh `fn(...args)` each time. */
+static void scriptCalls() {
+  auto host = createQuickJsHost();
+  if (!host) return;  // built without scripts
+  std::string log;
+  auto load = [&](const std::string& code) {
+    ScriptData s;
+    s.name = "t";
+    s.code = code;
+    return host->load(s, [&](const std::string& method, const std::string& args) -> std::optional<std::string> {
+      log += method + args + ";";
+      return std::nullopt;
+    });
+  };
+  auto error = [](ScriptHandle& h, const std::string& fn, const std::string& args) -> std::string {
+    try {
+      h.call(fn, args);
+    } catch (const std::exception& e) {
+      return e.what();
+    }
+    return "";
+  };
+  auto h = load("let n = 0; const add = (a, b) => { n += a + b; ob.log(n, typeof __args); };"
+                "function swap() { ob.log('one'); swap = () => ob.log('two'); }"
+                "function bad(x) { if (x) throw new TypeError('no'); ob.log('fine'); } function spin() { for (;;); }");
+  h->call("add", "[1,2]");
+  h->call("add", "[3,4]");
+  expect(log, "log[3,\"undefined\"];log[10,\"undefined\"];", "const functions, state between calls");
+  log.clear();
+  h->call("swap", "[]");
+  h->call("swap", "[]");
+  expect(log, "log[\"one\"];log[\"two\"];", "a function replaced by the script");
+  log.clear();
+  expect(error(*h, "bad", "[true]"), "[script t.bad] TypeError: no", "script error");
+  expect(error(*h, "bad", "[false]"), "", "call after an error");
+  expect(error(*h, "missing", "[]"), "[script t.missing] ReferenceError: missing is not defined", "missing function");
+  check(!error(*h, "spin", "[]").empty(), "endless loop is stopped");
+  check(!error(*h, "spin", "[]").empty(), "endless loop is stopped again");
+  expect(error(*h, "bad", "[false]"), "", "call after a timeout");
+  expect(log, "log[\"fine\"];log[\"fine\"];", "calls still run after errors");
+}
+
 int main(int argc, char** argv) {
   if (argc >= 3) {
     // openbone_unit <a.obonb> <a.decoded.obone>...: binary decoding matches the TypeScript decoder.
@@ -977,6 +1019,7 @@ int main(int argc, char** argv) {
   cpuClipping();
   additiveTracks();
   skinSets();
+  scriptCalls();
   expect(jsNumberToString(0.1), "0.1", "String(0.1)");
   expect(jsNumberToString(1e21), "1e+21", "String(1e21)");
   expect(jsNumberToString(123456789012345680000.0), "123456789012345680000", "String(1.2e20)");

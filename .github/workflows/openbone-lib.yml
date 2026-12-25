@@ -1,0 +1,96 @@
+# OpenBone Lib: the C++ runtime as an installable library for every platform (headers, static and shared library, CMake
+# package). Each platform's package is kept as an artifact of the run. Tests run in runtime-cpp.yml.
+name: OpenBone Lib
+
+on:
+  push:
+    branches: [main]
+    paths: ["runtimes/cpp/CMakeLists.txt", "runtimes/cpp/cmake/**", "runtimes/cpp/include/**", "runtimes/cpp/src/**", "runtimes/cpp/third_party/**", ".github/workflows/openbone-lib.yml"]
+  pull_request:
+    paths: ["runtimes/cpp/CMakeLists.txt", "runtimes/cpp/cmake/**", "runtimes/cpp/include/**", "runtimes/cpp/src/**", "runtimes/cpp/third_party/**", ".github/workflows/openbone-lib.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OPTIONS: -DCMAKE_BUILD_TYPE=Release -DOPENBONE_BUILD_TESTS=OFF -DOPENBONE_BUILD_EXAMPLES=OFF
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-22.04 }
+          - { name: linux-arm64, os: ubuntu-22.04-arm }
+          - { name: windows-x64, os: windows-2022 }
+          - { name: macos-universal, os: macos-26, flags: "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0" }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: cmake -S runtimes/cpp -B build $OPTIONS "-DCMAKE_INSTALL_PREFIX=$PWD/sdk" $FLAGS
+        env:
+          FLAGS: ${{ matrix.flags }}
+      - run: cmake --build build --config Release --parallel 4
+      - run: cmake --install build --config Release --strip
+      # A separate project finds the installed package, links both libraries and plays a document.
+      - name: Use the package
+        run: |
+          cmake -S runtimes/cpp/tests/package -B build-use -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$PWD/sdk"
+          cmake --build build-use --config Release
+          ctest --test-dir build-use -C Release --output-on-failure
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openbone-lib-${{ matrix.name }}
+          path: sdk
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build every ABI
+        run: |
+          for abi in arm64-v8a armeabi-v7a x86_64 x86; do
+            cmake -S runtimes/cpp -B "build-$abi" $OPTIONS "-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake" \
+              "-DANDROID_ABI=$abi" -DANDROID_PLATFORM=android-24 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON "-DCMAKE_INSTALL_PREFIX=$PWD/sdk/$abi"
+            cmake --build "build-$abi" --parallel 4
+            cmake --install "build-$abi" --strip
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openbone-lib-android
+          path: sdk
+
+  ios:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build device and simulator
+        run: |
+          build() {
+            cmake -S runtimes/cpp -B "build-$1" $OPTIONS -DOPENBONE_BUILD_SHARED=OFF -DCMAKE_SYSTEM_NAME=iOS \
+              "-DCMAKE_OSX_SYSROOT=$1" "-DCMAKE_OSX_ARCHITECTURES=$2" -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
+            cmake --build "build-$1" --parallel 4
+            mkdir -p "lib/$1"
+            libtool -static -o "lib/$1/libopenbone.a" "build-$1/libopenbone.a" "build-$1/libopenbone_quickjs.a"
+          }
+          build iphoneos arm64
+          build iphonesimulator "arm64;x86_64"
+      - run: |
+          xcodebuild -create-xcframework \
+            -library lib/iphoneos/libopenbone.a -headers runtimes/cpp/include \
+            -library lib/iphonesimulator/libopenbone.a -headers runtimes/cpp/include \
+            -output sdk/OpenBoneLib.xcframework
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openbone-lib-ios
+          path: sdk

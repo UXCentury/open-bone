@@ -383,6 +383,14 @@ Slot* Skeleton::slotById(const Id& id) const {
   auto it = slotMap.find(id);
   return it == slotMap.end() ? nullptr : it->second;
 }
+Bone* Skeleton::boneOf(const Timeline& tl) const {
+  auto it = timelineBones.find(&tl);
+  return it != timelineBones.end() ? it->second : timelineBones.emplace(&tl, boneById(tl.id)).first->second;
+}
+Slot* Skeleton::slotOf(const Timeline& tl) const {
+  auto it = timelineSlots.find(&tl);
+  return it != timelineSlots.end() ? it->second : timelineSlots.emplace(&tl, slotById(tl.id)).first->second;
+}
 Bone* Skeleton::findBone(const std::string& ref) const {
   if (Bone* b = boneById(ref)) return b;
   for (const auto& b : bones)
@@ -1287,12 +1295,20 @@ std::vector<float> Skeleton::attachmentWorldVertices(const Slot& slot, const Att
     auto def = [&](size_t i) { return deform && i < deform->size() ? (*deform)[i] : 0.0; };
     std::vector<float> out(n * 2);
     if (att.weighted) {
+      auto cached = weightBones.find(&att);
+      if (cached == weightBones.end()) {
+        std::vector<Bone*> list;
+        for (const auto& vertex : att.weights)
+          for (const auto& inf : vertex) list.push_back(boneById(inf.bone));
+        cached = weightBones.emplace(&att, std::move(list)).first;
+      }
+      Bone* const* next = cached->second.data();
       for (size_t v = 0; v < n; v++) {
         double wx = 0, wy = 0;
         const double dx = def(v * 2), dy = def(v * 2 + 1);
         if (v < att.weights.size())
           for (const auto& inf : att.weights[v]) {
-            Bone* bb = boneById(inf.bone);
+            const Bone* bb = *next++;
             const Affine& bm = bb ? bb->world : m;
             const double lx = inf.x + dx, ly = inf.y + dy;
             wx += (bm.a * lx + bm.b * ly + bm.x) * inf.weight;
@@ -1461,6 +1477,7 @@ void fadeItem(DrawItem& item, double k) {
 DrawList Skeleton::drawList() const {
   DrawList list;
   auto& items = list.items;
+  items.reserve(drawOrder.size());
   int clip = -1;
   std::optional<Id> clipEnd;
   for (Slot* sp : drawOrder) {
