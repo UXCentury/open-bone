@@ -18,13 +18,13 @@ The posing, constraints, particles, text templates, state machines and audio com
 
 ```
 https://github.com/UXCentury/open-bone.git#upm            # latest release
-https://github.com/UXCentury/open-bone.git#upm/v0.5.0     # a specific version
+https://github.com/UXCentury/open-bone.git#upm/v0.6.0     # a specific version
 ```
 
 or add it to `Packages/manifest.json`:
 
 ```json
-"com.openbone.runtime": "https://github.com/UXCentury/open-bone.git#upm/v0.5.0"
+"com.openbone.runtime": "https://github.com/UXCentury/open-bone.git#upm/v0.6.0"
 ```
 
 The `upm` branch holds the released package with its prebuilt DLLs (CI builds it from `runtimes/csharp` for every
@@ -117,6 +117,9 @@ var asset = OpenBoneAsset.Create(bytes, new Dictionary<string, Texture2D> { ["im
 component.asset = asset;
 component.Initialize();
 ```
+
+Images keep their Unity import settings. In 3D projects Unity resizes images to a power of two by default, which makes
+them soft: set **Non-Power of 2** to **None**, or **Texture Type** to **Sprite**. The importer warns when an image was shrunk.
 
 Texture keys are image ids, or atlas page ids for packed documents.
 
