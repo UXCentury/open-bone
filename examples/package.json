@@ -10,6 +10,7 @@
     "@openbone/phaser": "workspace:*",
     "@openbone/three": "workspace:*",
     "@openbone/canvaskit": "workspace:*",
+    "@openbone/player": "workspace:*",
     "@openbone/render-webgl": "workspace:*",
     "@openbone/runtime": "workspace:*",
     "@openbone/scripting": "workspace:*",

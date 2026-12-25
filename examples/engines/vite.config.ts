@@ -49,6 +49,7 @@ export default defineConfig({
         phaser: path.resolve(here, "phaser/index.html"),
         three: path.resolve(here, "three/index.html"),
         canvaskit: path.resolve(here, "canvaskit/index.html"),
+        wasm: path.resolve(here, "wasm/index.html"),
         crowd: path.resolve(here, "crowd/index.html"),
       },
     },

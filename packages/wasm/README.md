@@ -104,7 +104,8 @@ pnpm --filter @openbone/wasm build:native
 ```
 
 The tests compare every example and conformance document with the TypeScript runtime; without the built files they are
-skipped. Demo: `pnpm --filter @openbone/examples engines`, then http://localhost:5190/crowd/.
+skipped. Demos: `pnpm --filter @openbone/examples engines`, then
+http://localhost:5190/wasm/ (whole scenes with sound) and http://localhost:5190/crowd/.
 
 ## Licence
 
