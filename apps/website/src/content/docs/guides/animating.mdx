@@ -81,6 +81,17 @@ A state transition blends deform keys like any other key, so two meshes can flow
 
 Matching the vertices by hand is slow for detailed drawings. Shapeshifter's meshes and keys were written by a script.
 
+### Flash or pulse an outline
+
+An [outline](/guides/first-rig/#outlines-and-glows) takes its colour from two places, multiplied: its own **Color** and
+**Glow color**, and the **Color** of its slot. Only the slot's colour can be keyed, so to change colour over time:
+
+1. Select the outline's slot and set the outline's **Color** and **Glow color** to white.
+2. In Animate mode, key the slot's **Color** with the diamond next to it: black, then red on the hit, then black again.
+3. Key the slot's opacity to fade the outline in or out.
+
+<Shot name="anim-outline" alt="The Knight mid-attack with a red line and glow around him; the dopesheet shows the outline slot with four color keys and the playhead on the red one" caption="A red flash on the hit: four colour keys on the outline's slot." />
+
 ## Onion skin
 
 **Onion** in the viewport corner (<kbd>O</kbd>) shows ghost poses before (red) and after (green) the current frame. The

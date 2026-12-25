@@ -50,6 +50,12 @@
   <sub><i>Shapeshifter</i>: six painted forms on one shared mesh, morphing through ordinary state transitions. One <code>.obone</code> file with music and sound, and it plays the same in every engine. <a href="https://openbone.io/examples/#shapeshifter">Play it live</a>.</sub>
 </p>
 
+<p align="center">
+  <img src="docs/outlines.webp" alt="Three OpenBone characters with outlines: Walker walking with a black cartoon line, the Knight attacking while his outline flashes red, and the star-keeper with a glow that changes from blue to violet to green" width="640" />
+  <br />
+  <sub><i>Outlines and glows</i>: one line around the whole character, never around each part. Key its colour to flash or pulse. <a href="https://openbone.io/guides/first-rig/#outlines-and-glows">How it works</a>.</sub>
+</p>
+
 ![The OpenBone editor in Animate mode on Windswept: the girl mid-sentence with her mouth open, the Japanese subtitle, the skeleton tree, physics constraints in the Inspector, and the dopesheet with the voice line's waveform and the lip-sync mouth keys](docs/editor.webp)
 
 - **Rigging**: bones, weighted meshes with free-form deformation, IK, transform, path and physics constraints, skins, clipping, outlines and glows, two-colour tint, texture atlases.

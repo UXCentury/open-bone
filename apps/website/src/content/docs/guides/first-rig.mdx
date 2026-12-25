@@ -98,11 +98,15 @@ whole group, so there are no lines where an arm crosses the body, and it follows
 2. Press **+ Outline** in the Inspector. A new slot named `outline` appears right behind them.
 3. Set its **Color**, **Thickness**, **Glow** and **Glow color**. Thickness 0 leaves only the glow.
 
+<Shot name="rig-outline" alt="The Knight in Setup mode with a cream line and an orange glow around his whole body; the Inspector shows the outline's Around, Until, Color, Thickness, Glow and Glow color fields" caption="One outline slot behind the Knight, reaching up to his shield." />
+
 **Around** picks what it goes around: the **slots after it** in the draw order up to one you choose, **a group of
 parts** you tick, or everything in a slot **folder**.
 
-To animate it, make the outline's color white and key the **Color** of its slot: green to orange, a white flash on a
-hit, a pulse on hover. The slot's opacity fades it. Parts with an additive, multiply or screen blend, particles and
+<Shot name="rig-outline-group" alt="The Knight with a white line and a blue glow around only his front arm and shield; in the Inspector, Around is set to a group of parts with front-upper, front-fore, front-fist and shield ticked" caption="A group: one line around the arm and the shield together." />
+
+To flash, pulse or fade it, key the **Color** of its slot: see
+[Flash or pulse an outline](/guides/animating/#flash-or-pulse-an-outline). Parts with an additive, multiply or screen blend, particles and
 text get no outline.
 
 ### A skeleton inside a slot

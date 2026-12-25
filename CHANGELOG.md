@@ -12,6 +12,8 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 - Every runtime and engine integration draws it, with the same result. New `outline` attachment and `outlines` file
   requirement ([format](docs/format.md)), `add_outline` for agents, and an `outlines` conformance fixture.
 
+  ![Walker with a cartoon line, the Knight flashing red as he attacks, the star-keeper with a glow that changes colour](docs/outlines.webp)
+  ![The outline's settings in the Inspector, with a line and glow around the whole Knight](apps/website/src/assets/screenshots/rig-outline.webp)
   ![The Knight without an outline, with a cartoon line, with a glow, and with a white line around only the front arm and shield](docs/changelog/outlines/outlines.webp)
 
 ### OpenBone Lib (the C++ runtime)
