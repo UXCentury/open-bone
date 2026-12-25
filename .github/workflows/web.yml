@@ -4,9 +4,25 @@ name: Web
 on:
   push:
     branches: [main]
-    paths-ignore: ["runtimes/**", "**.md"]
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      - "!apps/website/**" # website.yml
+      - "!runtimes/**"
+      - "runtimes/flutter/openbone/example/assets/**" # a test compares these copies with examples/
+      - "!.github/**"
+      - ".github/workflows/web.yml"
   pull_request:
-    paths-ignore: ["runtimes/**", "**.md"]
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      - "!apps/website/**" # website.yml
+      - "!runtimes/**"
+      - "runtimes/flutter/openbone/example/assets/**" # a test compares these copies with examples/
+      - "!.github/**"
+      - ".github/workflows/web.yml"
   workflow_dispatch:
 
 concurrency:

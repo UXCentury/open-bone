@@ -11,10 +11,10 @@
 #   upload to the Godot Asset Store (store.godotengine.org, built into the editor from Godot 4.7). Safe to re-run.
 # - The assembled addon is tested in headless Godot 4.4.1 (the oldest version it supports) and 4.8 before anything is
 #   published.
-# - On pushes to main that touch the C++ runtime, and weekly: build and test only. Besides catching a broken addon
-#   build before a release, these keep the compiler caches warm: a release runs on its new tag, which can only read
-#   caches made on that tag or on main (and GitHub drops caches unused for 7 days), so without them every release
-#   compiled godot-cpp from scratch (10–15 minutes per platform instead of 1–2).
+# - On pushes to main that touch the C++ runtime or the addon, and weekly: build and test only. Besides catching a
+#   broken addon build before a release, these keep the compiler caches warm: a release runs on its new tag, which can
+#   only read caches made on that tag or on main (and GitHub drops caches unused for 7 days), so without them every
+#   release compiled godot-cpp from scratch (10–15 minutes per platform instead of 1–2).
 name: Godot addon
 
 on:
@@ -22,7 +22,7 @@ on:
     types: [published]
   push:
     branches: [main]
-    paths: ["runtimes/cpp/**", ".github/workflows/publish-godot.yml"]
+    paths: ["runtimes/cpp/CMakeLists.txt", "runtimes/cpp/include/**", "runtimes/cpp/src/**", "runtimes/cpp/third_party/**", "!runtimes/cpp/third_party/stb/**", "runtimes/cpp/engines/godot/**", ".github/workflows/publish-godot.yml"]
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:

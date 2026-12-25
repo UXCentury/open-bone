@@ -6,13 +6,17 @@ on:
     branches: [main]
     paths:
       - "runtimes/java/**"
-      - "conformance/**"
+      - "!runtimes/java/**/*.md"
+      - "conformance/fixtures/**"
+      - "conformance/expected/**"
       - "examples/**/*.obone"
       - ".github/workflows/runtime-java.yml"
   pull_request:
     paths:
       - "runtimes/java/**"
-      - "conformance/**"
+      - "!runtimes/java/**/*.md"
+      - "conformance/fixtures/**"
+      - "conformance/expected/**"
       - "examples/**/*.obone"
       - ".github/workflows/runtime-java.yml"
   workflow_dispatch:
