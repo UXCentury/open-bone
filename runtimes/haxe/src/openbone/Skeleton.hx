@@ -1786,6 +1786,8 @@ class Skeleton {
 			local = shapeOutline(cast att);
 		else if (Std.isOfType(att, ClippingAttachment))
 			local = (cast att : ClippingAttachment).vertices;
+		else if (Std.isOfType(att, OutlineAttachment))
+			local = [];
 		else if (Std.isOfType(att, PointAttachment))
 			local = [(cast att : PointAttachment).x, (cast att : PointAttachment).y];
 		else if (Std.isOfType(att, ParticlesAttachment))
@@ -1871,6 +1873,7 @@ class Skeleton {
 		var items:Array<DrawItem> = [];
 		var clip:ClipRegion = null;
 		var clipEnd:String = null;
+		var outlines:Array<openbone.Outlines.ActiveOutline> = [];
 		for (slot in drawOrder) {
 			var shown = slot.bone.active ? getAttachment(slot) : null;
 			var first = items.length;
@@ -1900,6 +1903,8 @@ class Skeleton {
 					clip = new ClipRegion(slot, attachmentWorldVertices(slot, att), cached.indices, ca.inverse);
 					clipEnd = ca.end;
 				}
+			} else if (Std.isOfType(att, OutlineAttachment)) {
+				outlines.push(new openbone.Outlines.ActiveOutline(slot, cast att, fade, items.length));
 			} else if (Std.isOfType(att, RegionAttachment) || Std.isOfType(att, MeshAttachment)) {
 				var isRegion = Std.isOfType(att, RegionAttachment);
 				var imageId = isRegion ? (cast att : RegionAttachment).image : (cast att : MeshAttachment).image;
@@ -2023,8 +2028,11 @@ class Skeleton {
 				clip = null;
 				clipEnd = null;
 			}
+			for (o in outlines)
+				if (o.to < 0 && o.slot != slot && o.att.end == slot.data.id)
+					o.to = items.length;
 		}
-		return items;
+		return outlines.length > 0 ? Outlines.insert(items, outlines) : items;
 	}
 
 	function particleItem(slot:Slot, att:ParticlesAttachment):DrawItem {

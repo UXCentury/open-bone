@@ -17,6 +17,7 @@ import ChevronDown from "lucide-solid/icons/chevron-down";
 import ChevronRight from "lucide-solid/icons/chevron-right";
 import Circle from "lucide-solid/icons/circle";
 import CircleArrowUp from "lucide-solid/icons/circle-arrow-up";
+import CircleDashed from "lucide-solid/icons/circle-dashed";
 import CircleDot from "lucide-solid/icons/circle-dot";
 import Clapperboard from "lucide-solid/icons/clapperboard";
 import Contrast from "lucide-solid/icons/contrast";
@@ -130,6 +131,7 @@ const ICONS = {
   circleDot: CircleDot,
   clip: SquareDashed,
   clipping: Scissors,
+  outline: CircleDashed,
   close: X,
   collapseAll: ListChevronsDownUp,
   color: Palette,

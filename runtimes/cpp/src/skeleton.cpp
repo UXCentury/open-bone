@@ -1330,7 +1330,7 @@ std::vector<float> Skeleton::attachmentWorldVertices(const Slot& slot, const Att
   std::vector<double> local;
   if (att.type == AttachmentType::Shape) local = shapeOutline(att);
   else if (att.type == AttachmentType::Clipping) local = att.vertices;
-  else local = {att.x, att.y};
+  else if (att.type != AttachmentType::Outline) local = {att.x, att.y};
   std::vector<float> out(local.size());
   for (size_t i = 0; i + 1 < local.size(); i += 2) {
     out[i] = float(m.a * local[i] + m.b * local[i + 1] + m.x);
@@ -1472,6 +1472,104 @@ void fadeItem(DrawItem& item, double k) {
   for (size_t i = 3; i < item.colors.size(); i += 4) item.colors[i] = float(double(item.colors[i]) * k);
   if (item.hasStroke) item.strokeColor[3] *= k;
 }
+
+/** An outline attachment met while building the draw list: it covers items `from` up to `to` (docs/runtime-spec.md §8.4). */
+struct ActiveOutline {
+  const Slot* slot;
+  const Attachment* att;
+  double fade;
+  size_t from;
+  bool ended;
+  size_t to;
+};
+
+/** Vertices in one outline item at most (unless a single copy has more). */
+constexpr size_t OUTLINE_MAX_VERTICES = 16384;
+
+void ring(std::vector<double>& out, double radius, int n, double start) {
+  for (int i = 0; i < n; i++) {
+    const double a = 2 * PI * ((i + start) / n);
+    out.push_back(std::cos(a) * radius);
+    out.push_back(std::sin(a) * radius);
+  }
+}
+
+/** Flat-coloured copies of one item, moved by `offsets`: light and dark colour equal, so only the picture's shape shows. */
+void outlineCopies(const ActiveOutline& o, const DrawItem& it, const std::vector<double>& offsets, const RGBA& rgb, double alpha,
+                   std::vector<DrawItem>& out) {
+  if (!(alpha > 0)) return;
+  const size_t n = it.vertices.size(), count = offsets.size() / 2;
+  const size_t per = std::max<size_t>(1, OUTLINE_MAX_VERTICES / (n / 2));
+  for (size_t start = 0; start < count; start += per) {
+    const size_t k = std::min(per, count - start);
+    DrawItem d;
+    d.slot = o.slot;
+    d.attachment = o.att;
+    d.type = "outline";
+    d.image = it.image;
+    d.texture = it.texture;
+    d.vertices.reserve(n * k);
+    d.uvs.reserve(n * k);
+    d.indices.reserve(it.indices.size() * k);
+    for (size_t c = 0; c < k; c++) {
+      const double dx = offsets[(start + c) * 2], dy = offsets[(start + c) * 2 + 1];
+      for (size_t i = 0; i + 1 < n; i += 2) {
+        d.vertices.push_back(float(double(it.vertices[i]) + dx));
+        d.vertices.push_back(float(double(it.vertices[i + 1]) + dy));
+      }
+      d.uvs.insert(d.uvs.end(), it.uvs.begin(), it.uvs.end());
+      for (uint16_t i : it.indices) d.indices.push_back(uint16_t(i + c * n / 2));
+    }
+    d.color = {rgb[0], rgb[1], rgb[2], alpha};
+    d.dark = RGBA{rgb[0], rgb[1], rgb[2], 1};
+    d.blend = o.slot->data->blend;
+    d.clip = it.clip;
+    out.push_back(std::move(d));
+  }
+}
+
+/** Put every outline's copies behind the items it covers, at the outline slot's place. */
+void insertOutlines(std::vector<DrawItem>& items, const std::vector<ActiveOutline>& outlines) {
+  std::vector<DrawItem> copies;
+  std::vector<std::pair<size_t, size_t>> at;  // item index to insert before, end of its copies
+  for (const ActiveOutline& o : outlines) {
+    const Affine& m = o.slot->bone->world;
+    const double scale = std::sqrt(std::abs(m.a * m.d - m.b * m.c));
+    const double width = std::max(0.0, o.att->width) * scale, glow = std::max(0.0, o.att->glow) * scale;
+    const size_t to = o.ended ? o.to : items.size();
+    for (int pass = 0; pass < 2; pass++) {
+      if (!((pass ? width : glow) > 0)) continue;
+      const RGBA c = mulColor(o.slot->color, parseHex(pass || !o.att->glowColor ? o.att->color : *o.att->glowColor));
+      for (size_t i = o.from; i < to; i++) {
+        const DrawItem& it = items[i];
+        if (it.blend != BlendMode::Normal || it.isParticles || it.text || !(it.color[3] > 0) || it.indices.empty()) continue;
+        if (o.att->hasGroup && std::find(o.att->group.begin(), o.att->group.end(), it.slot->data->id) == o.att->group.end()) continue;
+        // A shape's own stroke reaches past its edge: start from there.
+        const double w = width + (it.hasStroke && it.strokeWidth > 0 && it.strokeColor[3] > 0 ? it.strokeWidth / 2 : 0);
+        const double a = c[3] * o.fade * it.color[3];
+        std::vector<double> offsets;
+        if (pass) {
+          ring(offsets, w, 16, 0);
+          ring(offsets, w / 2, 8, 0.5);
+          outlineCopies(o, it, offsets, c, a >= 1 ? 1 : 1 - std::pow(1 - a, 1.0 / 5), copies);
+        } else {
+          for (int k = 1; k <= 4; k++) ring(offsets, w + (glow * k) / 4, 12, k % 2 ? 0 : 0.5);
+          outlineCopies(o, it, offsets, c, 1 - std::pow(1 - 0.8 * std::min(1.0, a), 1.0 / 24), copies);
+        }
+      }
+    }
+    at.emplace_back(o.from, copies.size());
+  }
+  std::vector<DrawItem> out;
+  out.reserve(items.size() + copies.size());
+  size_t done = 0, used = 0;
+  for (const auto& [before, end] : at) {
+    while (done < before) out.push_back(std::move(items[done++]));
+    while (used < end) out.push_back(std::move(copies[used++]));
+  }
+  while (done < items.size()) out.push_back(std::move(items[done++]));
+  items = std::move(out);
+}
 }  // namespace
 
 DrawList Skeleton::drawList() const {
@@ -1480,6 +1578,7 @@ DrawList Skeleton::drawList() const {
   items.reserve(drawOrder.size());
   int clip = -1;
   std::optional<Id> clipEnd;
+  std::vector<ActiveOutline> outlines;
   for (Slot* sp : drawOrder) {
     const Slot& slot = *sp;
     const Attachment* shown = slot.bone->active ? getAttachment(slot) : nullptr;
@@ -1515,6 +1614,7 @@ DrawList Skeleton::drawList() const {
           }
           break;
         }
+        case AttachmentType::Outline: outlines.push_back({&slot, att, fade, items.size(), false, 0}); break;
         case AttachmentType::Region:
         case AttachmentType::Mesh: {
           auto im = images.find(att->image);
@@ -1641,7 +1741,13 @@ DrawList Skeleton::drawList() const {
       clip = -1;
       clipEnd.reset();
     }
+    for (ActiveOutline& o : outlines)
+      if (!o.ended && o.slot != &slot && o.att->end && *o.att->end == slot.data->id) {
+        o.ended = true;
+        o.to = items.size();
+      }
   }
+  if (!outlines.empty()) insertOutlines(items, outlines);
   return list;
 }
 

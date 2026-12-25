@@ -1345,6 +1345,7 @@ namespace OpenBone
             {
                 case ShapeAttachment sh: local = Geometry.ShapeOutline(sh); break;
                 case ClippingAttachment cl: local = cl.Vertices; break;
+                case OutlineAttachment _: local = new double[0]; break;
                 case PointAttachment pt: local = new[] { pt.X, pt.Y }; break;
                 default: return new float[0];
             }
@@ -1380,6 +1381,7 @@ namespace OpenBone
             var items = new List<DrawItem>();
             ClipRegion clip = null;
             string clipEnd = null;
+            _outlines.Clear();
             foreach (var slot in DrawOrder)
             {
                 var shown = slot.Bone.Active ? GetAttachment(slot) : null;
@@ -1403,16 +1405,20 @@ namespace OpenBone
                     clip = null;
                     clipEnd = null;
                 }
+                foreach (var o in _outlines) if (o.To < 0 && o.Slot != slot && o.Att.End == slot.Data.Id) o.To = items.Count;
             }
-            return items;
+            return _outlines.Count > 0 ? Outlines.Insert(items, _outlines) : items;
         }
+
+        readonly List<Outlines.Active> _outlines = new List<Outlines.Active>();
 
         /// <summary>One side of an attachment fade: the attachment's items with their alpha multiplied by <paramref name="k"/>.</summary>
         void DrawFaded(Slot slot, Attachment att, double k, List<DrawItem> items, ref ClipRegion clip, ref string clipEnd)
         {
             if (att == null || k <= 0) return;
-            int start = items.Count;
+            int start = items.Count, outlines = _outlines.Count;
             DrawAttachment(slot, att, items, ref clip, ref clipEnd);
+            for (int i = outlines; i < _outlines.Count; i++) _outlines[i].Fade = k;
             if (k < 1) for (int i = start; i < items.Count; i++) FadeItem(items[i], k);
         }
 
@@ -1444,6 +1450,9 @@ namespace OpenBone
                         clip = new ClipRegion { Slot = slot, Polygon = AttachmentWorldVertices(slot, ca), Indices = Triangles(ca, ca.Vertices), Inverse = ca.Inverse };
                         clipEnd = ca.End;
                     }
+                    return;
+                case OutlineAttachment oa:
+                    _outlines.Add(new Outlines.Active { Slot = slot, Att = oa, From = items.Count });
                     return;
                 case RegionAttachment _:
                 case MeshAttachment _:

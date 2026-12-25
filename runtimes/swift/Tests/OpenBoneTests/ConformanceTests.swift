@@ -349,7 +349,7 @@ final class ConformanceTests: XCTestCase {
         "atlas-knight", "atlas-polygons", "atlas-walker", "bounds", "clipping", "constraints", "dynamics", "easedMix", "example-button",
         "example-campfire", "example-crash", "example-fox", "example-knight", "example-robot", "example-rocket",
         "example-starcaller", "example-tail", "example-walker", "example-windswept", "foldersAndCircles", "interactive", "layers", "mapping", "meshes", "mixing",
-        "nested", "paths", "rigging", "skinSets", "skinsAndFades", "transforms", "vertexColors",
+        "nested", "outlines", "paths", "rigging", "skinSets", "skinsAndFades", "transforms", "vertexColors",
     ]
 
     func testEveryFileIsListed() throws {
@@ -429,6 +429,7 @@ final class ConformanceTests: XCTestCase {
     func testMeshes() throws { try run("meshes") }
     func testMixing() throws { try run("mixing") }
     func testNested() throws { try run("nested") }
+    func testOutlines() throws { try run("outlines") }
     func testPaths() throws { try run("paths") }
     func testRigging() throws { try run("rigging") }
     func testSkinSets() throws { try run("skinSets") }

@@ -284,6 +284,27 @@ export interface ClippingAttachment extends AttachmentBase {
 }
 
 /**
+ * An outline and/or glow behind other slots. It has no picture of its own: at its slot's place in the draw order, it
+ * draws the shapes of the slots that come after it, up to and including `end`, grown and in one flat colour. Put its
+ * slot before the character's slots and the line goes around the whole character, not around each part.
+ */
+export interface OutlineAttachment extends AttachmentBase {
+  type: "outline";
+  /** Outline colour, multiplied with the slot colour (make it white to key the colour on the slot). */
+  color: Hex;
+  /** Thickness in slot-bone units (it grows with the bone's scale); 0 for a glow only. */
+  width: number;
+  /** How far a soft glow reaches past the outline, in the same units. Default 0: none. */
+  glow?: number;
+  /** Glow colour, multiplied with the slot colour. Default: `color`. */
+  glowColor?: Hex;
+  /** Last slot (id) that is outlined; null outlines every slot drawn after this one. */
+  end: Id | null;
+  /** Outline only these slots (ids) of that range, as one group. They need not be next to each other in the draw order. */
+  slots?: Id[];
+}
+
+/**
  * Cubic bezier spline used by path constraints. Every knot is three vertices
  * `[inHandle, anchor, outHandle]`, so `vertices` is flat `[inX, inY, x, y, outX, outY, ...]`
  * in slot-bone local space. Segment i runs from knot i's anchor (via its out handle and
@@ -459,6 +480,7 @@ export interface TextAttachment extends AttachmentBase {
 export type Attachment =
   | ParticlesAttachment
   | ClippingAttachment
+  | OutlineAttachment
   | SequenceAttachment
   | TextAttachment
   | RegionAttachment

@@ -61,7 +61,7 @@ fresh instance with `setSkin(name)` called right after construction.
 1. **JSON (`.obone`)**: parse; reject unless `format === "openbone"`; reject `version > 2`; reject when `requires`
    (a list of strings, version 2) names a feature not in the runtime's list (`core/requirements.ts:KNOWN_FEATURES`:
    `inverseClipping`, `vertexColors`, `skinKeys`, `attachmentFades`, `drawOrderFolders`, `boundingCircles`,
-   `nestedSkeletons`, `skinSets`). The error names the missing features and says to update the runtime ("…is too old for this
+   `nestedSkeletons`, `skinSets`, `outlines`). The error names the missing features and says to update the runtime ("…is too old for this
    file: it uses X. Update the OpenBone runtime."); never load such a file part-way. Then normalise.
 2. **Binary (`.obonb`)**: layout in [format.md § Binary](format.md#binary-documents-obonb). Decode to the same JSON
    value, then run step 1 on it. A `float32` value (tag 5) is widened and **rounded to 7 significant digits**:
@@ -625,6 +625,7 @@ For each slot in `drawOrder`, with its current attachment (none if the slot's bo
 | `particles` | §8.8 (`blend` = attachment blend) |
 | `text` | `color = slot.color` (attachment colour goes to the text record); skip if alpha ≤ 0; vertices = the unscaled box quad; uvs/indices as a region; `texture` null; record content (§8.9). |
 | `shape` | vertices = world outline; indices = earcut of the local outline; `color = slot.color × fill`; skip if alpha ≤ 0 unless it has a visible stroke (width > 0, stroke alpha × slot alpha > 0); texture = atlas white page with every uv at the white block's centre, else null with zero uvs. |
+| `outline` | emits nothing yet: remembers its place in the list, for the step "Outlines" below |
 | `boundingBox`, `point`, `path`, none | nothing |
 
 **Attachment fades.** When the slot's bone is active and `p = fadeProgress < 1`: the old attachment is the one named
@@ -641,6 +642,31 @@ a mask is active and this slot's id equals its `end`, the mask ends (also when t
 `clip` is the index of the mask among masks used in that sample, and items under an inverse mask also carry
 `clipInverse: true` (absent otherwise). Renderers draw items under a normal mask only inside its polygon and items under
 an inverse mask only outside it (stencil: test for "not written" instead of "written").
+
+**Outlines** (`runtime/outline.ts`). An `outline` attachment covers the items added after it, up to and including those
+of slot `end` when that slot comes later in the draw order (to the end of the list when it doesn't, or `end` is null).
+When the list is complete, each outline, in draw order, puts flat-coloured, moved copies of its covered items into the
+list at the place where it stood.
+
+- `s = √|det|` of the outline slot's bone world matrix, `width = max(0, att.width) · s`, `glow = max(0, att.glow) · s`,
+  `k` = the outline attachment's own fade factor (1 when not fading).
+- Skipped items: `blend` not `normal`, particles, text, `color[3] ≤ 0`, no indices, and, when the attachment has
+  `slots`, items of slots not in it. Items of other outlines are never covered.
+- First, if `glow > 0`, the glow copies of every covered item; then, if `width > 0`, the line copies of every covered item.
+- `w = width +` half the stroke width when the item is a shape with a visible stroke. `ring(r, n, start)` is the offsets
+  `(r·cos a, r·sin a)`, `a = 2π·((i + start) / n)`, `i = 0 … n−1`.
+  - Line: `ring(w, 16, 0)`, then `ring(w / 2, 8, 0.5)` (24 copies).
+  - Glow: for `j = 1 … 4`, `ring(w + glow · j / 4, 12, 0 if j is odd else 0.5)` (48 copies).
+- `rgb` = slot colour × attachment `color` (glow: `glowColor`, else `color`); `a` = that colour's alpha × `k` × the
+  item's `color[3]`. Each copy's alpha, chosen so overlapping copies add up to about `a`: line `1` if `a ≥ 1`, else
+  `1 − (1 − a)^(1/5)`; glow `1 − (1 − 0.8·min(1, a))^(1/24)`. No item when it is ≤ 0.
+- The copies of one item are one item of `type` `outline` (several when they would exceed 16384 vertices: at most
+  `max(1, ⌊16384 / vertices⌋)` copies each): its vertices plus each offset (float32), its uvs repeated, its indices shifted
+  per copy, its `texture` and `clip`; `slot`, `attachment` and `blend` of the outline; `color = [rgb, copy alpha]`,
+  `dark = rgb`; no `colors`, no stroke.
+
+With `dark` equal to `color` the two-colour tint gives a flat colour with the texture's alpha, so a renderer that has the
+tint needs nothing else. Draw such an item in a single pass: its copies overlap.
 
 ### 8.5 Shape outline (`core/geometry.ts:shapeOutline`, 32 segments)
 rect, `r = min(radius, hw, hh)`: `r ≤ 0` ⇒ `(−hw,−hh) (hw,−hh) (hw,hh) (−hw,hh)`; else 4 arcs of `seg = max(2, round(32/4)) = 8`

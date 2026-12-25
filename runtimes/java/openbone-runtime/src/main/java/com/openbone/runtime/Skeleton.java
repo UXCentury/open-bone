@@ -13,6 +13,7 @@ import com.openbone.runtime.data.Inherit;
 import com.openbone.runtime.data.MeshAttachment;
 import com.openbone.runtime.data.NestedSkeletonData;
 import com.openbone.runtime.data.OpenBoneDocument;
+import com.openbone.runtime.data.OutlineAttachment;
 import com.openbone.runtime.data.ParticlesAttachment;
 import com.openbone.runtime.data.PathAttachment;
 import com.openbone.runtime.data.PathConstraintData;
@@ -1576,6 +1577,7 @@ public final class Skeleton {
     double[] local;
     if (att instanceof ShapeAttachment) local = shapeOutline((ShapeAttachment) att);
     else if (att instanceof ClippingAttachment) local = ((ClippingAttachment) att).vertices;
+    else if (att instanceof OutlineAttachment) local = new double[0];
     else if (att instanceof PointAttachment) local = new double[] {((PointAttachment) att).x, ((PointAttachment) att).y};
     else if (att instanceof ParticlesAttachment) local = new double[] {((ParticlesAttachment) att).x, ((ParticlesAttachment) att).y};
     else local = new double[0];
@@ -1647,6 +1649,7 @@ public final class Skeleton {
     List<DrawItem> items = new ArrayList<>();
     DrawItem.ClipRegion clip = null;
     String clipEnd = null;
+    List<Outlines.Active> outlines = new ArrayList<>(0);
     for (Slot slot : drawOrder) {
       Attachment shown = slot.bone.active ? getAttachment(slot) : null;
       int first = items.size();
@@ -1675,6 +1678,8 @@ public final class Skeleton {
           clip = new DrawItem.ClipRegion(slot, attachmentWorldVertices(slot, att), (int[]) cached[1], ca.inverse);
           clipEnd = ca.end;
         }
+      } else if (att instanceof OutlineAttachment) {
+        outlines.add(new Outlines.Active(slot, (OutlineAttachment) att, fade, items.size()));
       } else if (att instanceof RegionAttachment || att instanceof MeshAttachment) {
         String imageId = att instanceof RegionAttachment ? ((RegionAttachment) att).image : ((MeshAttachment) att).image;
         String colorHex = att instanceof RegionAttachment ? ((RegionAttachment) att).color : ((MeshAttachment) att).color;
@@ -1787,8 +1792,9 @@ public final class Skeleton {
         clip = null;
         clipEnd = null;
       }
+      for (Outlines.Active o : outlines) if (o.to < 0 && o.slot != slot && slot.data.id.equals(o.att.end)) o.to = items.size();
     }
-    return items;
+    return outlines.isEmpty() ? items : Outlines.insert(items, outlines);
   }
 
   private DrawItem particleItem(Slot slot, ParticlesAttachment att) {

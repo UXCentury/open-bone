@@ -123,6 +123,11 @@ export function validate(d: OpenBoneDocument): Issue[] {
           if (a.vertices.length < 6 || a.vertices.length % 2) err(`clipping ${a.name}`, "needs at least 3 points", slotRef);
           if (a.end && !slotIds.has(a.end)) err(`clipping ${a.name}`, `end slot ${a.end} missing`, slotRef);
         }
+        if (a.type === "outline") {
+          if (!(a.width > 0) && !((a.glow ?? 0) > 0)) warn(`outline ${a.name}`, "needs a width or a glow above 0", slotRef);
+          if (a.end && !slotIds.has(a.end)) err(`outline ${a.name}`, `end slot ${a.end} missing`, slotRef);
+          for (const id of a.slots ?? []) if (!slotIds.has(id)) err(`outline ${a.name}`, `slot ${id} missing`, slotRef);
+        }
         if (a.type === "boundingBox" && a.circle) {
           if (!(a.circle.radius > 0)) warn(`bounding circle ${a.name}`, "needs a radius above 0", slotRef);
         } else if (a.type === "boundingBox") {

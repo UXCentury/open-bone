@@ -89,6 +89,24 @@ Order within the plan can change with feedback from [issues](https://github.com/
     frame, particles, live text and sounds.
   - *Large files*: load and parse time for a big project as JSON and as binary, and with one atlas per skin.
 
+### Weeks 12–14: effects
+Outlines and glows (the ink line of a cartoon game, a selected or powered-up character) come first and are already in
+[CHANGELOG.md](../CHANGELOG.md). Then, a few a week:
+
+- **Hit effects** (state machine, runtime API): *screen shake* with strength and falloff, and *hitstop*: a short freeze
+  on impact, with its sound. One action a listener, event or script can start.
+- **Screen effects** (format), drawn over the whole artboard, with keyable strength and a state-machine input:
+  *vignette* (tint and size), *bloom* on bright parts, *chromatic aberration*, and *depth of field* as a blur per layer.
+- **Live motion blur**: streaks behind fast parts while playing (image and video exports already have motion blur).
+- **Cartoon shading**: flat colour bands and shadows on a character's pictures, next to the outline.
+- **Mixing** (format): *ducking* (a bus turns down while another plays, such as music under a voice), *reverb* per bus
+  with room presets, and *Doppler* pitch for sounds that follow a moving bone.
+- **Footsteps and other movement sounds**: find foot contacts in an animation and place sound keys there, with small
+  random changes in pitch and volume.
+
+Particles (smoke, fire, sparks, rain, magic) are already in OpenBone. Screen effects need an extra drawing pass in each
+engine, so an engine may get them later than the web player; a renderer without one draws the file without the effect.
+
 ## Testing
 
 After week 11, in this order:

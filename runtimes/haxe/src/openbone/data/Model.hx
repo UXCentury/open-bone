@@ -761,6 +761,30 @@ class ClippingAttachment extends Attachment {
 	}
 }
 
+/** An outline and/or glow behind the slots after it in draw order, through `end` (null = all of them). */
+class OutlineAttachment extends Attachment {
+	/** Outline colour, multiplied with the slot colour. */
+	public var color:String = "#000000";
+
+	/** Thickness in slot-bone units; 0 for a glow only. */
+	public var width = 0.0;
+
+	/** How far the glow reaches past the outline; 0 = none. */
+	public var glow = 0.0;
+
+	/** Glow colour, or null for `color`. */
+	public var glowColor:String;
+
+	public var end:String;
+
+	/** Outline only these slots (ids), as one group; null = every slot in the range. */
+	public var slots:Array<String>;
+
+	public function new() {
+		super("outline");
+	}
+}
+
 class PathAttachment extends Attachment {
 	public var vertices:Array<Float> = [];
 	public var weights:Array<Array<VertexWeight>>;

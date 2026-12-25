@@ -195,7 +195,7 @@ export function View3D() {
         return x1 - x0 > docW0 * 0.8;
       };
       // Scenery (parts spanning the artboard) can be hidden, so orbiting round the character isn't blocked by it.
-      const items = [...sk.drawList()].filter((it) => eyeOpacity(it.slot.data.id) > 0 && it.vertices.length >= 6 && it.indices.length >= 3 && (scenery() || !wide(it.vertices)));
+      const items = [...sk.drawList()].filter((it) => !it.outline && eyeOpacity(it.slot.data.id) > 0 && it.vertices.length >= 6 && it.indices.length >= 3 && (scenery() || !wide(it.vertices)));
       // One depth step per drawn slot, in draw order (a slot with several items keeps one depth).
       const slotDepth = new Map<string, number>();
       for (const it of items) if (!slotDepth.has(it.slot.data.id)) slotDepth.set(it.slot.data.id, slotDepth.size);

@@ -92,7 +92,7 @@ public enum OpenBoneBlendMode: Int, Equatable, CaseIterable {
 }
 
 public enum OpenBoneItemKind: Int, Equatable, CaseIterable {
-    case region = 0, mesh = 1, sequence = 2, shape = 3, text = 4, particles = 5
+    case region = 0, mesh = 1, sequence = 2, shape = 3, text = 4, particles = 5, outline = 6
 
     init(_ k: ob_item_kind) { self = OpenBoneItemKind(rawValue: Int(k.rawValue)) ?? .region }
 
@@ -105,6 +105,7 @@ public enum OpenBoneItemKind: Int, Equatable, CaseIterable {
         case .shape: return "shape"
         case .text: return "text"
         case .particles: return "particles"
+        case .outline: return "outline"
         }
     }
 }

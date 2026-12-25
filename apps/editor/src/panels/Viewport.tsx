@@ -1961,6 +1961,7 @@ export function Viewport() {
   function pickSlot(x: number, y: number) {
     if (!sk) return null;
     for (const it of [...sk.drawList()].reverse()) {
+      if (it.outline) continue;
       // Hidden slots (Skeleton tree eye) and locked ones can't be clicked; dimmed ones still can.
       if (slotOpacity(it.slot.data.id) <= 0 || slotLocked(it.slot.data.id)) continue;
       const poly = partShape(sk, it.slot);
