@@ -67,17 +67,24 @@ The [OpenBone Lib workflow](../../.github/workflows/openbone-lib.yml) builds the
 Windows (x64), macOS (universal), Android (arm64-v8a, armeabi-v7a, x86_64, x86) and iOS (an XCFramework for devices and
 the simulator), and keeps each as a download on the workflow run.
 
+## WebAssembly
+
+`emcmake cmake -S runtimes/cpp -B build-wasm` builds the static library and `openbone_wasm`, a JavaScript module with the
+whole C API (`-DOPENBONE_WITH_SCRIPTS=OFF` halves it). [`@openbone/wasm`](../../packages/wasm) is that module with a
+JavaScript API.
+
 ## Benchmark
 
 `openbone_bench` advances many instances and builds their draw lists each frame, then prints the median and 95th
-percentile frame time in milliseconds. `scripts/bench-runtime.ts` does the same with the TypeScript runtime:
+percentile frame time in milliseconds. `scripts/bench-runtime.ts` does the same with the TypeScript runtime
+(run it with Node itself: `tsx` slows the code it runs, by up to 30% here):
 
 ```bash
 runtimes/cpp/build/openbone_bench --counts 1,100,1000 examples/knight.obone examples/windswept.obone
 ```
 
 ```bash
-npx tsx scripts/bench-runtime.ts --counts 1,100,1000 examples/knight.obone examples/windswept.obone
+node --experimental-transform-types scripts/bench-runtime.ts --counts 1,100,1000 examples/knight.obone examples/windswept.obone
 ```
 
 ## C++ API

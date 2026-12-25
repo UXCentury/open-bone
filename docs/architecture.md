@@ -29,6 +29,8 @@ flowchart TB
     runtime --> renderers["render-webgl · render-canvas<br/>pixi · phaser · three · canvaskit"]
     renderers --> player["player<br/>&lt;openbone-player&gt;"]
     renderers --> previews["CLI / MCP previews<br/>(PNG, GIF, video)"]
+    native -- "WebAssembly" --> wasm["@openbone/wasm"]
+    wasm --> renderers
     runtime -. "spec + conformance suite" .-> native["Native runtimes<br/>C++ · C# · Java · Swift · Flutter · Haxe"]
 ```
 

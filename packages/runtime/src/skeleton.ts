@@ -231,6 +231,22 @@ export interface DrawItem {
   text?: TextDraw;
 }
 
+/**
+ * What a renderer needs from a draw item: `DrawItem` without the runtime's live slot and attachment objects. Other
+ * engines that play the same documents (@openbone/wasm) produce these.
+ */
+export interface RenderItem extends Omit<DrawItem, "slot" | "attachment" | "image" | "clip"> {
+  slot: { data: { id: string }; name: string };
+  attachment: { name: string };
+  clip?: Omit<ClipRegion, "slot">;
+}
+
+/** Anything a renderer can draw: a `Skeleton`, or an instance of another engine. */
+export interface Drawable {
+  doc: OpenBoneDocument;
+  drawList(): RenderItem[];
+}
+
 /** Texture id of the built-in soft round particle sprite; renderers generate it (see `particleDotAlpha`). */
 export const PARTICLE_DOT_TEXTURE = "@openbone/particle-dot";
 export const PARTICLE_DOT_SIZE = 64;

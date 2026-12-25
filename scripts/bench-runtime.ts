@@ -1,7 +1,7 @@
 /**
  * Frame time of the TypeScript runtime, measured like runtimes/cpp/tests/bench.cpp: every instance advances 1/60 s and
  * builds its draw list each frame.
- *   node scripts/bench-runtime.ts [--seconds S] [--counts 1,100,1000] file.obone…
+ *   node --experimental-transform-types scripts/bench-runtime.ts [--seconds S] [--counts 1,100,1000] file.obone…
  */
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";

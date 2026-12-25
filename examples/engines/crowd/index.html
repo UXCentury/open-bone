@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>OpenBone crowd: TypeScript and WebAssembly</title><link rel="stylesheet" href="/style.css" /></head>
+<body>
+<header><h1>OpenBone crowd</h1><nav><a href="/">All engines</a></nav></header>
+<main>
+  <canvas id="stage" style="aspect-ratio: 16 / 9; background: linear-gradient(#141a3a, #33407a)"></canvas>
+  <div class="controls">
+    <label>Character <select id="character"><option value="starcaller">Starcaller</option><option value="knight">Knight</option></select></label>
+    <label>Engine <select id="engine"><option value="wasm">WebAssembly (C++)</option><option value="ts">TypeScript</option></select></label>
+    <label>Characters <select id="count"><option>1</option><option>25</option><option selected>100</option><option>300</option></select></label>
+    <span id="stats"></span>
+  </div>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

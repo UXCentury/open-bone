@@ -13,6 +13,13 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 - **Benchmark**: `openbone_bench` (C++) and `scripts/bench-runtime.ts` (TypeScript) measure frame time on the same scenes.
 - Builds with GCC 10 and older MinGW again.
 
+### WebAssembly
+- **`@openbone/wasm`**, a new optional package: the C++ runtime in the browser and Node, for scenes with many skeletons.
+  In Chrome, 100 characters with meshes and physics take about half the time or less; simple rigs that spend their time
+  in scripts gain little. The TypeScript runtime stays the default.
+- `WebGLRenderer.render` takes any `Drawable` (a document and a draw list), not only a `Skeleton`.
+- Demo: a crowd of 100 characters that switches between the two engines (`examples/engines/crowd`).
+
 ## 0.5.0 (2026-12-22)
 
 ### Format and runtimes

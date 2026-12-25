@@ -5,9 +5,9 @@ name: OpenBone Lib
 on:
   push:
     branches: [main]
-    paths: ["runtimes/cpp/CMakeLists.txt", "runtimes/cpp/cmake/**", "runtimes/cpp/include/**", "runtimes/cpp/src/**", "runtimes/cpp/third_party/**", ".github/workflows/openbone-lib.yml"]
+    paths: ["runtimes/cpp/CMakeLists.txt", "runtimes/cpp/cmake/**", "runtimes/cpp/include/**", "runtimes/cpp/src/**", "runtimes/cpp/third_party/**", "runtimes/cpp/wasm/**", "packages/wasm/**", ".github/workflows/openbone-lib.yml"]
   pull_request:
-    paths: ["runtimes/cpp/CMakeLists.txt", "runtimes/cpp/cmake/**", "runtimes/cpp/include/**", "runtimes/cpp/src/**", "runtimes/cpp/third_party/**", ".github/workflows/openbone-lib.yml"]
+    paths: ["runtimes/cpp/CMakeLists.txt", "runtimes/cpp/cmake/**", "runtimes/cpp/include/**", "runtimes/cpp/src/**", "runtimes/cpp/third_party/**", "runtimes/cpp/wasm/**", "packages/wasm/**", ".github/workflows/openbone-lib.yml"]
   workflow_dispatch:
 
 permissions:
@@ -52,6 +52,26 @@ jobs:
         with:
           name: openbone-lib-${{ matrix.name }}
           path: sdk
+
+  # @openbone/wasm: both WebAssembly builds, compared with the TypeScript runtime on every example.
+  wasm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @openbone/wasm build:native # with Docker (emscripten/emsdk)
+      - run: pnpm vitest run packages/wasm
+        env:
+          OPENBONE_WASM: required
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openbone-lib-wasm
+          path: packages/wasm/native
 
   android:
     runs-on: ubuntu-24.04

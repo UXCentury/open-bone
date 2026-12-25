@@ -121,6 +121,7 @@ pnpm test
 | TypeScript | `@openbone/runtime` | any | The reference runtime: posing, constraints, mixing, state machines, listeners, particles, text, audio commands, bounding-box queries |
 | Web player | `@openbone/player` | browser | `<openbone-player>` element and `Player` class, WebGL2 or Canvas2D, Web Audio |
 | Web renderers | `@openbone/render-webgl`, `@openbone/render-canvas` | browser, Node | Batched WebGL2 with stencil clipping; Canvas2D for the editor and headless PNG/GIF |
+| WebAssembly | [`@openbone/wasm`](packages/wasm) | browser, Node | The C++ runtime for scenes with many skeletons; same results, drawn by `@openbone/render-webgl` |
 | Web engines | [`@openbone/pixi`](packages/pixi), [`phaser`](packages/phaser), [`three`](packages/three), [`canvaskit`](packages/canvaskit) | PixiJS v8, Phaser 3.60+ and 4, Three.js r160+, CanvasKit 0.39–0.42 | Same batches as the WebGL renderer, checked frame for frame; engine pointer events |
 | C / C++ | [`runtimes/cpp`](runtimes/cpp) | Godot 4, SDL3, SDL2, SFML 3, GLFW/OpenGL, Cocos2d-x 4 (legacy), any; Unreal 5 plugin (source only, untested) | C++17 port with a stable C API (`openbone.h`); scripts in embedded QuickJS; plays sound in Godot, Cocos2d-x, SDL3, SDL2 and SFML. Cocos2d-x 4.0 is no longer maintained; Axmol (MIT fork) has a near-identical API |
 | C# / Unity / MonoGame | [`runtimes/csharp`](runtimes/csharp) | .NET Standard 2.1, Unity 2022.3+, MonoGame 3.8 | `OpenBone.Runtime` (scripts in Jint), the `com.openbone.runtime` package: importer, components, mesh, AudioSource bridge (tested in Unity 6), and `OpenBone.MonoGame`: renderer, player, SoundEffect bridge, DesktopGL sample |
@@ -331,6 +332,7 @@ every example running live, and the reference docs below. Its source is [apps/we
 | `packages/runtime` | The reference runtime: pose solver, constraints, animation mixing, state machines, listeners, particles, text, audio commands |
 | `packages/scripting` | QuickJS-WASM sandbox for document scripts |
 | `packages/render-webgl`, `packages/render-canvas` | WebGL2 and Canvas2D renderers |
+| `packages/wasm` | The C++ runtime compiled to WebAssembly, with a JavaScript API |
 | `packages/player` | `<openbone-player>`, the `Player` class, Web Audio playback, the WebView bundle |
 | `packages/pixi`, `phaser`, `three`, `canvaskit`, `engine-kit` | Web engine runtimes and their shared batching |
 | `packages/export` | Image, video, ZIP, sprite-sheet and engine-pack exporters |
@@ -356,6 +358,7 @@ OpenBone stands on the shoulders of these open-source projects. Thank you to eve
 | [Tauri](https://tauri.app) and its [dialog, fs and opener plugins](https://github.com/tauri-apps/plugins-workspace), [Serde](https://serde.rs) | The desktop app for Windows, macOS and Linux | MIT or Apache-2.0 |
 | [Model Context Protocol SDK](https://modelcontextprotocol.io) | The MCP server AI agents talk to | MIT |
 | [Zod](https://zod.dev) | Checking MCP tool inputs | MIT |
+| [Emscripten](https://emscripten.org) | Compiles the C++ runtime for `@openbone/wasm`; its system libraries are inside the `.wasm` files | MIT |
 | [quickjs-emscripten](https://github.com/justjake/quickjs-emscripten) | Sandboxed state-machine scripts on the web | MIT |
 | [earcut](https://github.com/mapbox/earcut) | Triangulating traced meshes | ISC |
 | [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) | Rendering frames in Node (CLI, MCP) | MIT |

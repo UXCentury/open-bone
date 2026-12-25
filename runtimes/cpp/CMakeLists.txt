@@ -15,6 +15,15 @@ set(OPENBONE_QUICKJS_DIR "" CACHE PATH "quickjs-ng source tree (empty = the vend
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 include(GNUInstallDirs)
 
+if(EMSCRIPTEN)
+  # WebAssembly: no shared libraries; the module for browsers and Node is the openbone_wasm target below.
+  set(OPENBONE_BUILD_SHARED OFF)
+  set(CMAKE_POSITION_INDEPENDENT_CODE OFF)
+  add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fwasm-exceptions>)
+  # The script sandbox allows itself 512 KB of stack; Emscripten's default is 64 KB for everything.
+  add_link_options(-fwasm-exceptions -sSTACK_SIZE=1MB -sALLOW_MEMORY_GROWTH=1)
+endif()
+
 if(OPENBONE_WITH_SCRIPTS)
   if(OPENBONE_QUICKJS_DIR STREQUAL "" AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/quickjs/quickjs.c)
     set(OPENBONE_QUICKJS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/quickjs)
@@ -114,6 +123,28 @@ if(OPENBONE_BUILD_SHARED)
   add_library(openbone::shared ALIAS openbone_shared)
 endif()
 
+if(EMSCRIPTEN)
+  # @openbone/wasm (packages/wasm): openbone.mjs + openbone.wasm, an ES module exporting the whole C API (_ob_*), for browsers, workers and Node.
+  file(STRINGS include/openbone.h OPENBONE_API_LINES REGEX "^OB_API ")
+  set(OPENBONE_EXPORTS _malloc _free)
+  foreach(line IN LISTS OPENBONE_API_LINES)
+    if(line MATCHES "(ob_[a-z0-9_]+)\\(")
+      list(APPEND OPENBONE_EXPORTS _${CMAKE_MATCH_1})
+    endif()
+  endforeach()
+  list(JOIN OPENBONE_EXPORTS "," OPENBONE_EXPORTS)
+  add_executable(openbone_wasm wasm/module.cpp)
+  target_link_libraries(openbone_wasm PRIVATE openbone)
+  target_link_options(openbone_wasm PRIVATE --no-entry -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createOpenBone
+    -sENVIRONMENT=web,worker,node -sFILESYSTEM=0 -sALLOW_TABLE_GROWTH=1 "-sEXPORTED_FUNCTIONS=${OPENBONE_EXPORTS}"
+    "-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU16,HEAP32,HEAPF32,HEAPF64,UTF8ToString,stringToNewUTF8,addFunction,removeFunction")
+  # The build without scripts is much smaller: openbone-lite.mjs + openbone-lite.wasm.
+  set_target_properties(openbone_wasm PROPERTIES SUFFIX .mjs OUTPUT_NAME openbone$<$<NOT:$<BOOL:${OPENBONE_WITH_SCRIPTS}>>:-lite>)
+endif()
+
+if(EMSCRIPTEN AND OPENBONE_BUILD_TESTS)
+  add_link_options(-sNODERAWFS=1)  # tests and the benchmark read files through Node
+endif()
 if(OPENBONE_BUILD_TESTS)
   enable_testing()
   add_executable(openbone_conformance tests/conformance.cpp)
