@@ -62,6 +62,7 @@ const bg = ex.background ?? "transparent";
       state-machine={animation ? undefined : (ex.stateMachine ?? undefined)}
       animation={animation}
       fit="contain"
+      fullscreen-fit="contain"
       aria-label={`${ex.title}, a live OpenBone animation`}></openbone-player>
     <div class="ob-live-loading" aria-hidden="true"><span></span></div>
     <button class="ob-live-play" type="button" aria-label={`Play ${ex.title}${ex.hasAudio ? " with sound" : ""}`}>
@@ -316,7 +317,8 @@ const bg = ex.background ?? "transparent";
   .ob-live-fs[aria-pressed="true"] .ob-fs-close {
     display: inline;
   }
-  /* Full screen: the player fills the screen above its controls. */
+  /* Full screen: the player gets the whole screen above its controls, and shows all of the scene (fullscreen-fit):
+     filling the space would crop buttons near the scene's edges. */
   .ob-live:fullscreen {
     display: flex;
     flex-direction: column;
@@ -329,22 +331,16 @@ const bg = ex.background ?? "transparent";
     flex: 1;
     aspect-ratio: auto;
     max-height: none;
+    min-height: 0;
     width: 100%;
+    background: none;
   }
   .ob-live:fullscreen .ob-live-controls {
     justify-content: center;
     border-color: rgb(255 255 255 / 0.1);
   }
-  /* Always dark around the art in full screen, whatever the site theme. */
   .ob-live:fullscreen .ob-live-head {
-    color: #c7c0d4;
-    border-color: rgb(255 255 255 / 0.1);
-  }
-  .ob-live:fullscreen .ob-live-head strong {
-    color: #fff;
-  }
-  .ob-live:fullscreen .ob-live-hint {
-    color: #9a90ab;
+    display: none;
   }
   .ob-live-sound .ob-wave {
     display: none;
