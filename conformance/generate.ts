@@ -478,12 +478,16 @@ function seeded<T>(seed: string, build: () => T): T {
   }
 }
 
+/** Examples without a reference file: Shapeshifter's big morphing meshes would add 25 MB, and fixtures/meshes covers deform keys. */
+export const NO_REFERENCE = new Set(["shapeshifter"]);
+
 /** Every fixture: the focused rigs (written to conformance/fixtures) and the examples. */
 export function documents(): { name: string; doc: OpenBoneDocument; path: string }[] {
   const out: { name: string; doc: OpenBoneDocument; path: string }[] = [];
   for (const [name, build] of Object.entries(FIXTURES)) out.push({ name, doc: seeded(name, build), path: `conformance/fixtures/${name}.obone` });
   for (const f of fs.readdirSync(path.join(root, "examples")).filter((x) => x.endsWith(".obone")).sort()) {
     const name = f.replace(/\.obone$/, "");
+    if (NO_REFERENCE.has(name)) continue;
     out.push({ name: `example-${name}`, doc: deserialize(fs.readFileSync(path.join(root, "examples", f), "utf8")), path: `examples/${f}` });
   }
   // Packed into a texture atlas (layout only; page pixels don't matter): uv remapping, trimming, shared pages.

@@ -138,7 +138,9 @@ void draw(SDL_Renderer* r, Textures& textures, const ob::Instance& inst, float o
     for (size_t i = 0; i < n; i++) {
       SDL_Vertex& v = verts[i];
       v.position = {ox + it.vertices[i * 2] * scale, oy - it.vertices[i * 2 + 1] * scale};
-      v.tex_coord = {i * 2 + 1 < it.uvs.size() ? it.uvs[i * 2] : 0.f, i * 2 + 1 < it.uvs.size() ? it.uvs[i * 2 + 1] : 0.f};
+      // SDL2 refuses the whole mesh when a coordinate is outside 0..1, which hand-made meshes can be by a hair.
+      auto uv = [&](size_t k) { return k < it.uvs.size() ? std::min(1.f, std::max(0.f, (float)it.uvs[k])) : 0.f; };
+      v.tex_coord = {uv(i * 2), uv(i * 2 + 1)};
       const float* c = i * 4 + 3 < it.colors.size() ? &it.colors[i * 4] : nullptr;  // particles, mesh vertex colours
       auto ch = [](double x) { return Uint8(x <= 0 ? 0 : x >= 1 ? 255 : x * 255 + 0.5); };
       v.color = c ? SDL_Color{ch(c[0]), ch(c[1]), ch(c[2]), ch(c[3])} : SDL_Color{ch(it.color[0]), ch(it.color[1]), ch(it.color[2]), ch(it.color[3])};

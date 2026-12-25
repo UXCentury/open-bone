@@ -288,6 +288,8 @@ export function renderWebGL4(
   const v = new Float64Array(12);
   const tint = new Uint32Array(3);
   const dark = new Uint32Array(3);
+  // Phaser's own contexts draw only where the stencil is 0, so a mask must not stay behind in the buffer.
+  const clearMask = () => contextFor(Phaser.BlendModes.NORMAL, "write").clear(gl.STENCIL_BUFFER_BIT);
   let clip: ClipRegion | undefined;
   for (const b of batches) {
     if (b.clip !== clip) {
@@ -310,7 +312,7 @@ export function renderWebGL4(
           }
           node.batchTriangle(w, white, v, tint, dark);
         }
-      }
+      } else clearMask();
     }
     const c = contextFor(modes[b.blend] ?? Phaser.BlendModes.NORMAL, clip ? (clip.inverse ? "testInverse" : "test") : "none");
     const tex = src.glTextureOf(b, r, ppu);
@@ -329,6 +331,7 @@ export function renderWebGL4(
       node.batchTriangle(c, tex, v, tint, dark);
     }
   }
+  if (clip) clearMask();
   r.renderNodes.finishBatch();
   if (ctx !== drawingContext) ctx.release();
   if (legacy && touchedStencil)

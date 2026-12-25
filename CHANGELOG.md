@@ -21,10 +21,18 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 - Demos: whole scenes with pointer and sound (`examples/engines/wasm`), and a crowd of 100 characters that switches
   between the two engines (`examples/engines/crowd`).
 
+### Examples
+- **Shapeshifter** (`examples/shapeshifter.obone`): an egg, dragon, phoenix, whale, wolf and sword that morph into each
+  other. All six share one mesh, so any form can turn into any other with an ordinary state transition. The body stays
+  solid while it changes, and streams of its own element swirl around it: lightning, fire, water, ice, crystal or leaves.
+  The background is alive too, with floating castles, a sky ship, clouds and lanterns. It has music and sound effects.
+
 ### Rendering
 - **Shape strokes are drawn everywhere.** The WebGL player and editor, `@openbone/wasm`, PixiJS, Phaser, Three.js and
   CanvasKit, and the Godot, Cocos2d-x, SDL2, SDL3, SFML and GLFW integrations left out the border of a shape. C++ renderers
   get the triangles from the new `expandStrokes`, TypeScript ones from `strokeItem`.
+- **Phaser 4.3: a clipping mask no longer cuts what is drawn after it.**
+- **SDL2 no longer drops a mesh** whose texture coordinates reach slightly outside the image.
 - **Screen blending** in Godot, SDL2, SDL3 and SFML is real screen blending instead of additive, which was too bright.
 - Godot: text outlines are as thick as in the other engines (they were half as thick).
 - Unity: the importer warns when Unity's import settings shrink an image, which makes it look soft.
