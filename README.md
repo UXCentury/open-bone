@@ -397,7 +397,7 @@ Building and testing use [TypeScript](https://www.typescriptlang.org), [Vite](ht
 | [nlohmann/json](https://github.com/nlohmann/json) | Reading `.obone` files in C/C++ (vendored) | MIT |
 | [godot-cpp](https://github.com/godotengine/godot-cpp) | The Godot 4 GDExtension | MIT |
 | [SDL3 and SDL2](https://www.libsdl.org), [SFML](https://www.sfml-dev.org), [GLFW](https://www.glfw.org) | The C++ sample renderers (downloaded at build time, not bundled). SFML 3 brings miniaudio, FreeType, HarfBuzz, SheenBidi, Ogg, Vorbis and FLAC when built from source | zlib (SFML's dependencies: MIT-0 / public domain, FreeType License, MIT, Apache-2.0, BSD) |
-| [stb_image](https://github.com/nothings/stb) | Loading images in the C++ samples | MIT or public domain |
+| [stb_image, stb_image_write and stb_truetype](https://github.com/nothings/stb) | Loading images, saving screenshots and drawing text in the C++ samples (vendored) | MIT or public domain |
 | [Jint](https://github.com/sebastienros/jint) | Scripts in the C# runtime | BSD-2-Clause |
 | [MonoGame](https://monogame.net) | The MonoGame renderer and sample | Ms-PL |
 | [FontStashSharp](https://github.com/FontStashSharp/FontStashSharp) | Text in the document's fonts in MonoGame | zlib |

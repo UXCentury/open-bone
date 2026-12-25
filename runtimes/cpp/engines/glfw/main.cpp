@@ -3,11 +3,11 @@
 // atlas pages, normal / additive / multiply / screen blending and stencil clipping masks. Mouse input goes to the
 // state machine.
 //
-//   openbone_glfw file.obone [--animation name] [--skin name]
+//   openbone_glfw file.obone [--animation name] [--skin name] [--font file.ttf]
 //   openbone_glfw file.obone --frames 60 --out frame.png      (renders into a hidden window and saves a PNG)
 //
-// Text items are not rasterised here (the Godot extension and the web renderers draw text), and sound commands are
-// printed rather than played (GLFW has no audio; see the SFML and SDL2 samples).
+// Text is rasterised with stb_truetype (engines/common/openbone_text.hpp) in the document's fonts, then --font file.ttf,
+// then a system font. Sound commands are printed rather than played (GLFW has no audio; see the SFML and SDL2 samples).
 // SPDX-License-Identifier: MIT
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -26,6 +26,8 @@
 #define STBI_ONLY_PNG
 #define STBI_ONLY_JPEG
 #include "stb_image.h"
+#define STB_TRUETYPE_IMPLEMENTATION
+#include "openbone_text.hpp"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
 
@@ -148,6 +150,7 @@ GLuint compile(GLenum type, const char* src) {
 struct Textures {
   std::string documentPath;
   bool pagesPremultiplied = false;
+  ob::text::Rasterizer texts;
   std::map<std::string, GLuint> cache;
   GLuint white = 0;
 
@@ -182,6 +185,9 @@ struct Textures {
     if (ref.id == ob::PARTICLE_DOT_TEXTURE) {
       auto px = ob::assets::particleDot();
       tex = upload(px, ob::PARTICLE_DOT_SIZE, ob::PARTICLE_DOT_SIZE, false);
+    } else if (const ob::text::Image* text = texts.image(ref.id)) {
+      auto px = text->rgba;
+      tex = upload(px, text->width, text->height, false);
     } else if (ref.src) {
       const auto bytes = ob::assets::readSource(*ref.src, documentPath);
       int w, h, n;
@@ -193,6 +199,16 @@ struct Textures {
     }
     cache[ref.id] = tex;
     return tex;
+  }
+
+  /** Call once per frame: frees the pictures of text that is no longer shown. */
+  void endFrame() {
+    texts.endFrame([this](const std::string& id) {
+      auto it = cache.find(id);
+      if (it == cache.end()) return;
+      if (it->second) glDeleteTextures(1, &it->second);
+      cache.erase(it);
+    });
   }
 };
 
@@ -284,8 +300,10 @@ struct Renderer {
     ob::DrawList list = inst.drawList();
     ob::expandStrokes(list);
     int clip = -1;
-    for (const ob::DrawItem& it : list.items) {
-      if (it.text) continue;
+    ob::DrawItem text;
+    for (const ob::DrawItem& source : list.items) {
+      if (source.text && !textures.texts.convert(source, scale, text)) continue;
+      const ob::DrawItem& it = source.text ? text : source;
       if (it.clip != clip) {
         clip = it.clip;
         setClip(clip >= 0 && clip < (int)list.clips.size() ? &list.clips[clip] : nullptr, textures);
@@ -312,6 +330,7 @@ struct Renderer {
       drawTriangles(tex);
     }
     glDisable(GL_STENCIL_TEST);
+    textures.endFrame();
   }
 };
 
@@ -319,15 +338,16 @@ struct Renderer {
 
 int main(int argc, char** argv) {
   if (argc < 2) {
-    std::fprintf(stderr, "usage: %s file.obone [--animation name] [--skin name] [--frames n --out frame.png]\n", argv[0]);
+    std::fprintf(stderr, "usage: %s file.obone [--animation name] [--skin name] [--font file.ttf] [--frames n --out frame.png]\n", argv[0]);
     return 2;
   }
-  std::string path = argv[1], animation, skin, out;
+  std::string path = argv[1], animation, skin, font, out;
   int frames = 0;
   for (int i = 2; i + 1 < argc; i += 2) {
     const std::string k = argv[i];
     if (k == "--animation") animation = argv[i + 1];
     else if (k == "--skin") skin = argv[i + 1];
+    else if (k == "--font") font = argv[i + 1];
     else if (k == "--frames") frames = std::atoi(argv[i + 1]);
     else if (k == "--out") out = argv[i + 1];
   }
@@ -373,7 +393,7 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "OpenGL setup failed\n");
     return 1;
   }
-  Textures textures{path, doc->atlas && doc->atlas->premultipliedAlpha};
+  Textures textures{path, doc->atlas && doc->atlas->premultipliedAlpha, ob::text::Rasterizer(*doc, path, font)};
   const float ox = (float)doc->originX, oy = (float)doc->originY;
 
   auto frame = [&](int fw, int fh) {

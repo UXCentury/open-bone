@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.18)
 project(openbone_sdl3 LANGUAGES C CXX)
 
 # SDL3 sample renderer. Uses an installed SDL3 (find_package) or builds SDL 3.4 from source
-# (-DOPENBONE_FETCH_SDL3=ON, the default when none is found). stb_image (third_party/stb) decodes PNG/JPEG textures.
+# (-DOPENBONE_FETCH_SDL3=ON, the default when none is found). stb_image and stb_truetype (third_party/stb) decode PNG/JPEG textures and draw text.
 
 option(OPENBONE_FETCH_SDL3 "Download and build SDL3 when it is not installed" ON)
 include(FetchContent)

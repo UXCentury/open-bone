@@ -3,7 +3,7 @@ project(openbone_glfw LANGUAGES C CXX)
 
 # GLFW + OpenGL 3.3 sample renderer. Uses an installed GLFW 3.3+ (find_package) or builds GLFW 3.5.1 from source
 # (-DOPENBONE_FETCH_GLFW=ON, the default when none is found). OpenGL functions are loaded through glfwGetProcAddress,
-# so no GL loader library is needed. stb_image (third_party/stb) decodes PNG/JPEG textures; stb_image_write saves --out screenshots.
+# so no GL loader library is needed. stb_image and stb_truetype (third_party/stb) decode PNG/JPEG textures and draw text; stb_image_write saves --out screenshots.
 
 option(OPENBONE_FETCH_GLFW "Download and build GLFW when it is not installed" ON)
 include(FetchContent)
