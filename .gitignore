@@ -17,3 +17,8 @@ apps/editor/dist
 /.build/
 /.swiftpm/
 /Package.resolved
+
+# WebAssembly engine: built by packages/wasm/build-native.mjs
+/packages/wasm/build/
+/packages/wasm/native/*.mjs
+/packages/wasm/native/*.wasm

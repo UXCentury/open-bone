@@ -654,4 +654,84 @@ bool clipDrawItem(const DrawItem& item, const ClipRegion& clip, DrawItem& out) {
   return !out.indices.empty();
 }
 
+/** The band around a closed outline; the same triangles as strokeTriangles in packages/runtime/src/stroke.ts. */
+static void strokeTriangles(const std::vector<float>& outline, double width, std::vector<float>& vertices, std::vector<uint16_t>& indices) {
+  vertices.clear();
+  indices.clear();
+  std::vector<double> pts;
+  for (size_t i = 0; i + 1 < outline.size(); i += 2) {
+    const size_t k = pts.size();
+    if (k && std::hypot(outline[i] - pts[k - 2], outline[i + 1] - pts[k - 1]) < 1e-6) continue;
+    pts.push_back(outline[i]);
+    pts.push_back(outline[i + 1]);
+  }
+  while (pts.size() > 2 && std::hypot(pts[0] - pts[pts.size() - 2], pts[1] - pts[pts.size() - 1]) < 1e-6) pts.resize(pts.size() - 2);
+  const size_t n = pts.size() / 2;
+  if (n < 2 || !(width > 0)) return;
+  const double h = width / 2;
+  struct Side {
+    double x, y, length;
+  };
+  std::vector<Side> sides(n);
+  for (size_t i = 0; i < n; i++) {
+    const size_t j = (i + 1) % n;
+    const double dx = pts[j * 2] - pts[i * 2], dy = pts[j * 2 + 1] - pts[i * 2 + 1], l = std::hypot(dx, dy);
+    sides[i] = {dx / l, dy / l, l};
+    // Vertices 4i..4i+3: side i's start left/right, end left/right.
+    for (size_t p : {i, j})
+      for (double s : {h, -h}) {
+        vertices.push_back(float(pts[p * 2] - sides[i].y * s));
+        vertices.push_back(float(pts[p * 2 + 1] + sides[i].x * s));
+      }
+    const uint16_t b = uint16_t(i * 4);
+    for (int k : {0, 1, 3, 0, 3, 2}) indices.push_back(uint16_t(b + k));
+  }
+  for (size_t i = 0; i < n; i++) {
+    const size_t before = (i + n - 1) % n;
+    const Side &a = sides[before], &b = sides[i];
+    const double cos = a.x * b.x + a.y * b.y, cross = a.x * b.y - a.y * b.x;
+    // tan of half the turn: how far along the sides the mitre's corners lie, in half widths.
+    const double t = cos > -1 + 1e-9 ? std::fabs(cross) / (1 + cos) : std::numeric_limits<double>::infinity();
+    const double x = pts[i * 2], y = pts[i * 2 + 1];
+    if (std::hypot(1.0, t) <= 10 && t * h <= std::min(a.length, b.length)) {
+      for (int k = 0; k < 2; k++) {
+        const double s = k ? -h : h, along = (cross > 0 ? -1 : 1) * t * s;
+        const float mx = float(x - a.y * s + a.x * along), my = float(y + a.x * s + a.y * along);
+        for (size_t at : {before * 4 + 2 + k, i * 4 + k}) {
+          vertices[at * 2] = mx;
+          vertices[at * 2 + 1] = my;
+        }
+      }
+    } else {
+      const size_t side = cross > 0 ? 1 : 0;  // the outer side of the turn
+      indices.push_back(uint16_t(vertices.size() / 2));
+      indices.push_back(uint16_t(before * 4 + 2 + side));
+      indices.push_back(uint16_t(i * 4 + side));
+      vertices.push_back(float(x));
+      vertices.push_back(float(y));
+    }
+  }
+}
+
+void expandStrokes(DrawList& list) {
+  for (size_t i = 0; i < list.items.size(); i++) {
+    if (!list.items[i].hasStroke) continue;
+    list.items[i].hasStroke = false;
+    if (!(list.items[i].strokeWidth > 0) || !(list.items[i].strokeColor[3] > 0)) continue;
+    DrawItem band = list.items[i];
+    strokeTriangles(list.items[i].vertices, band.strokeWidth, band.vertices, band.indices);
+    if (band.indices.empty()) continue;
+    band.color = band.strokeColor;
+    band.colors.clear();
+    band.dark.reset();
+    const float u = band.uvs.size() > 1 ? band.uvs[0] : 0.f, v = band.uvs.size() > 1 ? band.uvs[1] : 0.f;
+    band.uvs.resize(band.vertices.size());
+    for (size_t k = 0; k + 1 < band.uvs.size(); k += 2) {
+      band.uvs[k] = u;
+      band.uvs[k + 1] = v;
+    }
+    list.items.insert(list.items.begin() + std::ptrdiff_t(++i), std::move(band));
+  }
+}
+
 }  // namespace openbone

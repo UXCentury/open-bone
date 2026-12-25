@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>OpenBone + WebAssembly</title><link rel="stylesheet" href="/style.css" /></head>
+<body>
+<header><h1>OpenBone + WebAssembly</h1><nav><a href="/">All engines</a><a href="/crowd/">Crowd</a></nav></header>
+<main>
+  <canvas id="stage" style="max-width: 1280px; display: block; touch-action: none; cursor: pointer"></canvas>
+  <div class="controls">
+    <label>Scene <select id="scene"><option value="shapeshifter">Shapeshifter</option><option value="starcaller">Starcaller</option><option value="windswept">Windswept</option><option value="knight">Knight</option><option value="walker">Walker</option><option value="campfire">Campfire</option><option value="rocket">Rocket</option><option value="tail">Tail</option></select></label>
+    <span id="log"></span>
+  </div>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

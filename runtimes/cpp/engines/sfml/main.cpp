@@ -7,7 +7,7 @@
 // Clipping masks are cut on the CPU (ob::clipDrawItem: triangles clipped to the mask), which needs no stencil buffer.
 // Text uses sf::Text with the document's own fonts (the first family of a text's font list the document ships,
 // closest weight) and otherwise the --font path.ttf (SFML can't look up installed fonts); text without either is
-// skipped. Screen blending falls back to additive.
+// skipped, and screen blending falls back to additive.
 //
 // Sounds play through sf::SoundBuffer / sf::Sound (built with OPENBONE_SFML_AUDIO): volume × bus × master, rate as
 // pitch, looping and fades stepped every frame (engines/common/openbone_audio.hpp). --mute turns them off; the audio
@@ -42,10 +42,12 @@ const char* DARK_SHADER = R"(
 uniform sampler2D texture;
 uniform vec3 dark;
 uniform float premultiplied;
+uniform float multiply;
 void main() {
   vec4 tex = texture2D(texture, gl_TexCoord[0].xy);
   if (premultiplied > 0.5 && tex.a > 0.0) tex.rgb /= tex.a;
   gl_FragColor = vec4(dark + (gl_Color.rgb - dark) * tex.rgb, tex.a * gl_Color.a);
+  if (multiply > 0.5) gl_FragColor.rgb *= gl_FragColor.a;
 }
 )";
 
@@ -78,10 +80,14 @@ struct Textures {
   }
 };
 
+/** Screen: source + destination × (1 − source), for colours already multiplied by their alpha. */
+const sf::BlendMode SCREEN(sf::BlendMode::Factor::One, sf::BlendMode::Factor::OneMinusSrcColor, sf::BlendMode::Equation::Add,
+                           sf::BlendMode::Factor::One, sf::BlendMode::Factor::OneMinusSrcAlpha, sf::BlendMode::Equation::Add);
+
 sf::BlendMode blendOf(ob::BlendMode b) {
   switch (b) {
     case ob::BlendMode::Additive:
-    case ob::BlendMode::Screen: return sf::BlendAdd;
+    case ob::BlendMode::Screen: return sf::BlendAdd;  // without shaders (see draw)
     case ob::BlendMode::Multiply: return sf::BlendMultiply;
     default: return sf::BlendAlpha;
   }
@@ -135,7 +141,8 @@ class OpenBoneDrawable : public sf::Drawable, public sf::Transformable {
     // Skeleton space is y-up: flip into SFML's y-down space.
     states.transform *= getTransform();
     states.transform.scale({1, -1});
-    const ob::DrawList list = inst.drawList();
+    ob::DrawList list = inst.drawList();
+    ob::expandStrokes(list);
     const bool pma = inst.doc->atlas && inst.doc->atlas->premultipliedAlpha;
     ob::DrawItem cut;
     for (const ob::DrawItem& item : list.items) {
@@ -179,10 +186,20 @@ class OpenBoneDrawable : public sf::Drawable, public sf::Transformable {
       sf::RenderStates rs = states;
       rs.texture = tex;
       rs.blendMode = blendOf(it.blend);
-      if (tex && it.dark && darkShader) {
+      // Screen needs colour times alpha: the shader does it for images, the vertices for plain shapes.
+      const bool screen = it.blend == ob::BlendMode::Screen && (!tex || darkShader);
+      if (screen) rs.blendMode = SCREEN;
+      if (screen && !tex)
+        for (size_t k = 0; k < va.getVertexCount(); k++) {
+          sf::Color& c = va[k].color;
+          c = sf::Color(std::uint8_t(c.r * c.a / 255), std::uint8_t(c.g * c.a / 255), std::uint8_t(c.b * c.a / 255), c.a);
+        }
+      if (tex && (it.dark || screen) && darkShader) {
+        const ob::RGBA dark = it.dark ? *it.dark : ob::RGBA{};
         darkShader->setUniform("texture", sf::Shader::CurrentTexture);
-        darkShader->setUniform("dark", sf::Glsl::Vec3(float((*it.dark)[0]), float((*it.dark)[1]), float((*it.dark)[2])));
+        darkShader->setUniform("dark", sf::Glsl::Vec3(float(dark[0]), float(dark[1]), float(dark[2])));
         darkShader->setUniform("premultiplied", pma ? 1.f : 0.f);
+        darkShader->setUniform("multiply", screen ? 1.f : 0.f);
         rs.shader = darkShader;
       }
       target.draw(va, rs);

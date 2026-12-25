@@ -86,6 +86,8 @@ secrets: the npm, NuGet and Maven jobs run in it, so each publish waits for your
 
 - **Swift**: the manifest must not use `unsafeFlags` (SwiftPM refuses them in dependencies). Exact maths comes from
   `runtimes/cpp/src/exact_math.h` instead; the Swift workflow builds a consumer of the package by version to catch this.
+- **A new npm package** (`@openbone/wasm` is one until its first release) can't use trusted publishing before it exists:
+  publish it once with a token, then add its trusted publisher.
 - **Maven Central** and **npm** never accept the same version twice: fix a bad release with a new version. The other
   workflows skip what is already published, so re-running them is safe.
 - Locally: `pnpm build:packages` (npm), `dotnet pack` in `runtimes/csharp`,

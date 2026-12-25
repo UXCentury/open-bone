@@ -765,6 +765,47 @@ static void cpuClipping() {
   check(clipDrawItem(it, mask, outside) && std::fabs(area(outside) - 100) < 1e-3, "cpu clip inverse: disjoint keeps all");
 }
 
+// ---------- Shape strokes as triangles ----------
+
+static void strokes() {
+  auto area = [](const DrawItem& d) {
+    double a = 0;
+    for (size_t t = 0; t + 2 < d.indices.size(); t += 3) {
+      const float *p = &d.vertices[d.indices[t] * 2], *q = &d.vertices[d.indices[t + 1] * 2], *r = &d.vertices[d.indices[t + 2] * 2];
+      a += std::fabs((q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1])) / 2;
+    }
+    return a;
+  };
+  DrawList list;
+  DrawItem it;
+  it.vertices = {0, 0, 10, 0, 10, 10, 0, 10};
+  it.uvs = {.5f, .25f, .5f, .25f, .5f, .25f, .5f, .25f};
+  it.indices = {0, 1, 2, 0, 2, 3};
+  it.clip = 2;
+  it.hasStroke = true;
+  it.strokeColor = {1, 0, 0, .5};
+  it.strokeWidth = 2;
+  DrawItem plain = it;
+  plain.hasStroke = false;
+  list.items = {it, plain};
+  expandStrokes(list);
+  check(list.items.size() == 3 && !list.items[0].hasStroke && !list.items[1].hasStroke, "stroke: one item added after the shape");
+  const DrawItem& band = list.items[1];
+  // 12x12 outside minus 8x8 inside: mitred corners, nothing covered twice.
+  check(std::fabs(area(band) - 80) < 1e-4, "stroke: mitred band");
+  check(band.color[0] == 1 && band.color[3] == .5 && band.clip == 2, "stroke: colour and mask");
+  check(band.uvs.size() == band.vertices.size() && band.uvs[0] == .5f && band.uvs[1] == .25f, "stroke: uvs on the white block");
+  expandStrokes(list);
+  check(list.items.size() == 3, "stroke: expanding twice changes nothing");
+  // A needle's tip is bevelled instead of reaching far out.
+  it.vertices = {0, 0, 100, 1, 0, 2};
+  list.items = {it};
+  expandStrokes(list);
+  float maxX = 0;
+  for (size_t i = 0; i < list.items[1].vertices.size(); i += 2) maxX = std::max(maxX, list.items[1].vertices[i]);
+  check(maxX < 101.1f, "stroke: sharp corners are bevelled");
+}
+
 // ---------- Additive animation tracks (spec §6) ----------
 
 static void additiveTracks() {
@@ -933,6 +974,48 @@ static void skinSets() {
   ob_document_free(cd);
 }
 
+/** Script calls reuse one compiled caller per function; they must act like a fresh `fn(...args)` each time. */
+static void scriptCalls() {
+  auto host = createQuickJsHost();
+  if (!host) return;  // built without scripts
+  std::string log;
+  auto load = [&](const std::string& code) {
+    ScriptData s;
+    s.name = "t";
+    s.code = code;
+    return host->load(s, [&](const std::string& method, const std::string& args) -> std::optional<std::string> {
+      log += method + args + ";";
+      return std::nullopt;
+    });
+  };
+  auto error = [](ScriptHandle& h, const std::string& fn, const std::string& args) -> std::string {
+    try {
+      h.call(fn, args);
+    } catch (const std::exception& e) {
+      return e.what();
+    }
+    return "";
+  };
+  auto h = load("let n = 0; const add = (a, b) => { n += a + b; ob.log(n, typeof __args); };"
+                "function swap() { ob.log('one'); swap = () => ob.log('two'); }"
+                "function bad(x) { if (x) throw new TypeError('no'); ob.log('fine'); } function spin() { for (;;); }");
+  h->call("add", "[1,2]");
+  h->call("add", "[3,4]");
+  expect(log, "log[3,\"undefined\"];log[10,\"undefined\"];", "const functions, state between calls");
+  log.clear();
+  h->call("swap", "[]");
+  h->call("swap", "[]");
+  expect(log, "log[\"one\"];log[\"two\"];", "a function replaced by the script");
+  log.clear();
+  expect(error(*h, "bad", "[true]"), "[script t.bad] TypeError: no", "script error");
+  expect(error(*h, "bad", "[false]"), "", "call after an error");
+  expect(error(*h, "missing", "[]"), "[script t.missing] ReferenceError: missing is not defined", "missing function");
+  check(!error(*h, "spin", "[]").empty(), "endless loop is stopped");
+  check(!error(*h, "spin", "[]").empty(), "endless loop is stopped again");
+  expect(error(*h, "bad", "[false]"), "", "call after a timeout");
+  expect(log, "log[\"fine\"];log[\"fine\"];", "calls still run after errors");
+}
+
 int main(int argc, char** argv) {
   if (argc >= 3) {
     // openbone_unit <a.obonb> <a.decoded.obone>...: binary decoding matches the TypeScript decoder.
@@ -975,8 +1058,10 @@ int main(int argc, char** argv) {
   versionCheck();
   rootMotion();
   cpuClipping();
+  strokes();
   additiveTracks();
   skinSets();
+  scriptCalls();
   expect(jsNumberToString(0.1), "0.1", "String(0.1)");
   expect(jsNumberToString(1e21), "1e+21", "String(1e21)");
   expect(jsNumberToString(123456789012345680000.0), "123456789012345680000", "String(1.2e20)");

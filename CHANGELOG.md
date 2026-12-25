@@ -2,6 +2,42 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
+## Unreleased
+
+### OpenBone Lib (the C++ runtime)
+- **Installable**: `cmake --install` now writes a CMake package, so a project can use `find_package(openbone)` and link
+  `openbone::openbone` (static, C++ and C API) or `openbone::shared` (C API).
+- **Prebuilt libraries**: a CI workflow builds it for Linux, Windows, macOS, Android and iOS.
+- **Faster playback**: bones are looked up once instead of every frame, and script calls are compiled once. Results are
+  unchanged.
+- **Benchmark**: `openbone_bench` (C++) and `scripts/bench-runtime.ts` (TypeScript) measure frame time on the same scenes.
+- Builds with GCC 10 and older MinGW again.
+
+### WebAssembly
+- **`@openbone/wasm`**, a new optional package: the C++ runtime in the browser and Node, for scenes with many skeletons.
+  In Chrome, 100 characters with meshes and physics take about half the time or less; simple rigs that spend their time
+  in scripts gain little. The TypeScript runtime stays the default.
+- `WebGLRenderer.render` takes any `Drawable` (a document and a draw list), not only a `Skeleton`.
+- Demos: whole scenes with pointer and sound (`examples/engines/wasm`), and a crowd of 100 characters that switches
+  between the two engines (`examples/engines/crowd`).
+
+### Examples
+- **Shapeshifter** (`examples/shapeshifter.obone`): an egg, dragon, phoenix, whale, wolf and sword that morph into each
+  other. All six share one mesh, so any form can turn into any other with an ordinary state transition. The body stays
+  solid while it changes, and streams of its own element swirl around it: lightning, fire, water, ice, crystal or leaves.
+  The background is alive too, with floating castles, a sky ship, clouds and lanterns. It has music and sound effects.
+
+### Rendering
+- **Shape strokes are drawn everywhere.** The WebGL player and editor, `@openbone/wasm`, PixiJS, Phaser, Three.js and
+  CanvasKit, and the Godot, Cocos2d-x, SDL2, SDL3, SFML and GLFW integrations left out the border of a shape. C++ renderers
+  get the triangles from the new `expandStrokes`, TypeScript ones from `strokeItem`.
+- **Phaser 4.3: a clipping mask no longer cuts what is drawn after it.**
+- **SDL2 no longer drops a mesh** whose texture coordinates reach slightly outside the image.
+- **Screen blending** in Godot, SDL2, SDL3 and SFML is real screen blending instead of additive, which was too bright.
+- Godot: text outlines are as thick as in the other engines (they were half as thick).
+- Unity: the importer warns when Unity's import settings shrink an image, which makes it look soft.
+- MonoGame sample: `--screenshot` stops at the requested frame.
+
 ## 0.5.0 (2026-12-22)
 
 ### Format and runtimes

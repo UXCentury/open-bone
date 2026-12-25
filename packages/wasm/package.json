@@ -1,0 +1,55 @@
+{
+  "name": "@openbone/wasm",
+  "version": "0.5.0",
+  "description": "The OpenBone C++ engine as WebAssembly: faster playback for scenes with many skeletons",
+  "keywords": [
+    "openbone",
+    "skeletal-animation",
+    "2d-animation",
+    "animation",
+    "webassembly",
+    "wasm"
+  ],
+  "homepage": "https://github.com/UXCentury/open-bone/tree/main/packages/wasm#readme",
+  "bugs": {
+    "url": "https://github.com/UXCentury/open-bone/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UXCentury/open-bone.git",
+    "directory": "packages/wasm"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist",
+    "native"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "node ../build.mjs",
+    "build:native": "node build-native.mjs",
+    "prepack": "node build-native.mjs --check && node ../build.mjs"
+  },
+  "dependencies": {
+    "@openbone/core": "workspace:*",
+    "@openbone/runtime": "workspace:*"
+  },
+  "devDependencies": {
+    "@openbone/scripting": "workspace:*"
+  }
+}

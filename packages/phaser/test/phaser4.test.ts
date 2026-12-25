@@ -236,6 +236,11 @@ describe("Phaser 4 object", () => {
     expect(masked.length).toBeGreaterThan(0);
     for (const v of masked) expect(v.ctx.state.stencil).toMatchObject({ func: { func: GL.EQUAL, ref: 1 } });
     expect(f.glWrapperUpdates).toEqual([]);
+    // Phaser 4.3's own contexts draw only where the stencil is 0: the mask is cleared again when it ends.
+    const lastMasked = f.log.contexts.indexOf(masked.at(-1)!.ctx as never);
+    const drawnInto = new Set<unknown>(f.verts.map((v) => v.ctx));
+    const clearing = f.log.contexts.findIndex((c, i) => i > lastMasked && c.clears.length > 0 && !drawnInto.has(c));
+    expect(clearing).toBe(lastMasked + 1);
   });
 
   it("undoes its stencil state by hand on Phaser 4.0 (contexts without stencil state)", () => {

@@ -102,10 +102,19 @@ class QuickJsHandle final : public ScriptHandle {
 
   void call(const std::string& fn, const std::string& argsJson) override {
     if (!ctx || !isIdent(fn)) return;
-    JSValue global = JS_GetGlobalObject(ctx);
-    JS_SetPropertyStr(ctx, global, "__args", JS_NewStringLen(ctx, argsJson.data(), argsJson.size()));
-    JS_FreeValue(ctx, global);
-    run(fn + "(...JSON.parse(__args))", "call.js", timeout, "." + fn);
+    // One small caller per function, compiled once. It looks `fn` up on every call, so a script may replace it.
+    auto it = callers.find(fn);
+    if (it == callers.end()) {
+      JSValue caller = eval("(a) => " + fn + "(...JSON.parse(a))", "call.js", timeout);
+      check(caller, "." + fn);
+      it = callers.emplace(fn, caller).first;
+    }
+    JSValue arg = JS_NewStringLen(ctx, argsJson.data(), argsJson.size());
+    setDeadline(timeout);
+    JSValue v = JS_Call(ctx, it->second, JS_UNDEFINED, 1, &arg);
+    JS_FreeValue(ctx, arg);
+    check(v, "." + fn);
+    JS_FreeValue(ctx, v);
   }
 
  private:
@@ -116,8 +125,11 @@ class QuickJsHandle final : public ScriptHandle {
   JSContext* ctx = nullptr;
   Clock::time_point deadline;
   std::unordered_map<std::string, bool> known;
+  std::unordered_map<std::string, JSValue> callers;
 
   void destroy() {
+    for (auto& c : callers) JS_FreeValue(ctx, c.second);
+    callers.clear();
     if (ctx) JS_FreeContext(ctx);
     if (rt) JS_FreeRuntime(rt);
     ctx = nullptr;
@@ -129,8 +141,10 @@ class QuickJsHandle final : public ScriptHandle {
     return Clock::now() > self->deadline ? 1 : 0;
   }
 
+  void setDeadline(double ms) { deadline = Clock::now() + std::chrono::microseconds((long long)(ms * 1000)); }
+
   JSValue eval(const std::string& code, const std::string& file, double ms) {
-    deadline = Clock::now() + std::chrono::microseconds((long long)(ms * 1000));
+    setDeadline(ms);
     return JS_Eval(ctx, code.c_str(), code.size(), file.c_str(), JS_EVAL_TYPE_GLOBAL);
   }
 
@@ -156,6 +170,12 @@ class QuickJsHandle final : public ScriptHandle {
 
   void run(const std::string& code, const std::string& file, double ms, const std::string& what) {
     JSValue v = eval(code, file, ms);
+    check(v, what);
+    JS_FreeValue(ctx, v);
+  }
+
+  /** Throws the script's error when `v` is an exception. */
+  void check(JSValue v, const std::string& what) {
     if (JS_IsException(v)) {
       JSValue exc = JS_GetException(ctx);
       const std::string msg = describe(exc);
@@ -163,7 +183,6 @@ class QuickJsHandle final : public ScriptHandle {
       JS_FreeValue(ctx, v);
       throw std::runtime_error("[script " + name + what + "] " + msg);
     }
-    JS_FreeValue(ctx, v);
   }
 
   static JSValue bridge(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {

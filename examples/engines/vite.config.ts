@@ -39,6 +39,8 @@ export default defineConfig({
   // QuickJS (the script sandbox) finds its .wasm next to its own module; pre-bundling would move it.
   optimizeDeps: { exclude: ["quickjs-emscripten"] },
   build: {
+    // The crowd demo loads its files with top-level await.
+    target: "es2022",
     outDir: path.resolve(here, "dist"),
     rollupOptions: {
       input: {
@@ -47,6 +49,8 @@ export default defineConfig({
         phaser: path.resolve(here, "phaser/index.html"),
         three: path.resolve(here, "three/index.html"),
         canvaskit: path.resolve(here, "canvaskit/index.html"),
+        wasm: path.resolve(here, "wasm/index.html"),
+        crowd: path.resolve(here, "crowd/index.html"),
       },
     },
   },

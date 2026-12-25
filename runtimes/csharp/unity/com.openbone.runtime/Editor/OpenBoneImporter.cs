@@ -202,7 +202,14 @@ namespace OpenBone.Unity.Editor
                     if (!string.IsNullOrEmpty(t.Src)) ctx.LogImportWarning($"OpenBone: texture \"{t.Name}\" ({t.Src}) not found in the project");
                     return;
                 }
-                // A project texture keeps its own import settings; say so when they don't match pixel art.
+                // A project texture keeps its own import settings; say so when they shrink it (Unity's default "Non-Power of 2:
+                // ToNearest" squeezes a 1280x720 background to 1024x512) or don't match pixel art.
+                if (AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(tex)) is TextureImporter importer)
+                {
+                    importer.GetSourceTextureWidthAndHeight(out int w, out int h);
+                    if (tex.width < w || tex.height < h)
+                        ctx.LogImportWarning($"OpenBone: Unity imports texture \"{t.Name}\" at {tex.width}x{tex.height} instead of {w}x{h}, so it looks soft; set its Non-Power of 2 to None (or its Texture Type to Sprite) and check Max Size");
+                }
                 if (sampling.Nearest && tex.filterMode != FilterMode.Point)
                     ctx.LogImportWarning($"OpenBone: {asset.name} is pixel art (textureFilter \"nearest\"); set Filter Mode to Point on texture \"{t.Name}\"");
             }

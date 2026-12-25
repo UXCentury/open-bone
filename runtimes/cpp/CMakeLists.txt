@@ -15,6 +15,15 @@ set(OPENBONE_QUICKJS_DIR "" CACHE PATH "quickjs-ng source tree (empty = the vend
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 include(GNUInstallDirs)
 
+if(EMSCRIPTEN)
+  # WebAssembly: no shared libraries; the module for browsers and Node is the openbone_wasm target below.
+  set(OPENBONE_BUILD_SHARED OFF)
+  set(CMAKE_POSITION_INDEPENDENT_CODE OFF)
+  add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fwasm-exceptions>)
+  # The script sandbox allows itself 512 KB of stack; Emscripten's default is 64 KB for everything.
+  add_link_options(-fwasm-exceptions -sSTACK_SIZE=1MB -sALLOW_MEMORY_GROWTH=1)
+endif()
+
 if(OPENBONE_WITH_SCRIPTS)
   if(OPENBONE_QUICKJS_DIR STREQUAL "" AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/quickjs/quickjs.c)
     set(OPENBONE_QUICKJS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/quickjs)
@@ -39,7 +48,8 @@ if(OPENBONE_WITH_SCRIPTS)
     ${OPENBONE_QUICKJS_DIR}/libunicode.c
     ${OPENBONE_QUICKJS_DIR}/quickjs.c)
   # SYSTEM: warnings inside quickjs.h are QuickJS's, not ours (GCC/Clang -isystem, MSVC /external:I).
-  target_include_directories(openbone_quickjs SYSTEM PUBLIC ${OPENBONE_QUICKJS_DIR})
+  # Build tree only: an installed OpenBone doesn't expose QuickJS's headers.
+  target_include_directories(openbone_quickjs SYSTEM PUBLIC $<BUILD_INTERFACE:${OPENBONE_QUICKJS_DIR}>)
   target_compile_definitions(openbone_quickjs PRIVATE _GNU_SOURCE)
   if(WIN32)
     target_compile_definitions(openbone_quickjs PRIVATE WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0601)
@@ -53,7 +63,7 @@ if(OPENBONE_WITH_SCRIPTS)
     target_link_libraries(openbone_quickjs PUBLIC ${CMAKE_THREAD_LIBS_INIT} ${CMAKE_DL_LIBS})
     find_library(M_LIBRARY m)
     if(M_LIBRARY)
-      target_link_libraries(openbone_quickjs PUBLIC ${M_LIBRARY})
+      target_link_libraries(openbone_quickjs PUBLIC m)  # by name: the found path would end up in the installed package
     endif()
   endif()
 endif()
@@ -74,7 +84,7 @@ function(openbone_configure target)
   target_compile_features(${target} PUBLIC cxx_std_17)
   target_include_directories(${target} PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<INSTALL_INTERFACE:include>)
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
   target_include_directories(${target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party ${CMAKE_CURRENT_SOURCE_DIR}/src)
   # Bit-for-bit parity with the reference needs plain IEEE double arithmetic: no fused multiply-add contraction.
   if(MSVC)
@@ -113,6 +123,28 @@ if(OPENBONE_BUILD_SHARED)
   add_library(openbone::shared ALIAS openbone_shared)
 endif()
 
+if(EMSCRIPTEN)
+  # @openbone/wasm (packages/wasm): openbone.mjs + openbone.wasm, an ES module exporting the whole C API (_ob_*), for browsers, workers and Node.
+  file(STRINGS include/openbone.h OPENBONE_API_LINES REGEX "^OB_API ")
+  set(OPENBONE_EXPORTS _malloc _free)
+  foreach(line IN LISTS OPENBONE_API_LINES)
+    if(line MATCHES "(ob_[a-z0-9_]+)\\(")
+      list(APPEND OPENBONE_EXPORTS _${CMAKE_MATCH_1})
+    endif()
+  endforeach()
+  list(JOIN OPENBONE_EXPORTS "," OPENBONE_EXPORTS)
+  add_executable(openbone_wasm wasm/module.cpp)
+  target_link_libraries(openbone_wasm PRIVATE openbone)
+  target_link_options(openbone_wasm PRIVATE --no-entry -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createOpenBone
+    -sENVIRONMENT=web,worker,node -sFILESYSTEM=0 -sALLOW_TABLE_GROWTH=1 "-sEXPORTED_FUNCTIONS=${OPENBONE_EXPORTS}"
+    "-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU16,HEAP32,HEAPF32,HEAPF64,UTF8ToString,stringToNewUTF8,addFunction,removeFunction")
+  # The build without scripts is much smaller: openbone-lite.mjs + openbone-lite.wasm.
+  set_target_properties(openbone_wasm PROPERTIES SUFFIX .mjs OUTPUT_NAME openbone$<$<NOT:$<BOOL:${OPENBONE_WITH_SCRIPTS}>>:-lite>)
+endif()
+
+if(EMSCRIPTEN AND OPENBONE_BUILD_TESTS)
+  add_link_options(-sNODERAWFS=1)  # tests and the benchmark read files through Node
+endif()
 if(OPENBONE_BUILD_TESTS)
   enable_testing()
   add_executable(openbone_conformance tests/conformance.cpp)
@@ -138,6 +170,9 @@ if(OPENBONE_BUILD_TESTS)
   add_executable(openbone_engine_audio tests/engine_audio.cpp)
   target_link_libraries(openbone_engine_audio PRIVATE openbone)
   add_test(NAME engine_audio COMMAND openbone_engine_audio ${OPENBONE_REPO_ROOT}/examples/button.obone)
+  # Frame-time benchmark (not a test): openbone_bench examples/knight.obone
+  add_executable(openbone_bench tests/bench.cpp)
+  target_link_libraries(openbone_bench PRIVATE openbone)
   set(OB_DATA ${CMAKE_CURRENT_SOURCE_DIR}/tests/data)
   add_test(NAME binary COMMAND openbone_unit ${OB_DATA}/interactive.obonb ${OB_DATA}/interactive.decoded.obone
     ${OB_DATA}/dynamics.obonb ${OB_DATA}/dynamics.decoded.obone)
@@ -159,11 +194,23 @@ endif()
 
 if(OPENBONE_INSTALL)
   if(OPENBONE_WITH_SCRIPTS)
-    install(TARGETS openbone_quickjs ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+    install(TARGETS openbone_quickjs EXPORT openboneTargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
   endif()
   if(OPENBONE_BUILD_SHARED)
-    install(TARGETS openbone_shared LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    install(TARGETS openbone_shared EXPORT openboneTargets LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
       ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
   endif()
   install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+  # find_package(openbone) → openbone::openbone (static, C++ and C API) and openbone::shared (C API).
+  include(CMakePackageConfigHelpers)
+  set(OPENBONE_CMAKE_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/openbone)
+  if(TARGET openbone_shared)
+    set_target_properties(openbone_shared PROPERTIES EXPORT_NAME shared)
+  endif()
+  install(EXPORT openboneTargets NAMESPACE openbone:: DESTINATION ${OPENBONE_CMAKE_DIR})
+  configure_package_config_file(cmake/openboneConfig.cmake.in ${CMAKE_CURRENT_BINARY_DIR}/openboneConfig.cmake
+    INSTALL_DESTINATION ${OPENBONE_CMAKE_DIR})
+  write_basic_package_version_file(${CMAKE_CURRENT_BINARY_DIR}/openboneConfigVersion.cmake COMPATIBILITY SameMinorVersion)
+  install(FILES ${CMAKE_CURRENT_BINARY_DIR}/openboneConfig.cmake ${CMAKE_CURRENT_BINARY_DIR}/openboneConfigVersion.cmake
+    DESTINATION ${OPENBONE_CMAKE_DIR})
 endif()

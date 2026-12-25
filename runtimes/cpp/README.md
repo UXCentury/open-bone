@@ -1,4 +1,4 @@
-# OpenBone C++ runtime
+# OpenBone Lib (C++ runtime)
 
 A native port of the TypeScript runtime (`packages/runtime`) in C++17, with a stable C API for FFI (Swift, Dart, C#,
 Python…) and integrations for Godot 4, SDL3, SDL2, SFML 3, GLFW (OpenGL) and Cocos2d-x (legacy), plus an Unreal Engine 5
@@ -48,6 +48,44 @@ Options: `OPENBONE_WITH_SCRIPTS` (ON; OFF builds without QuickJS, scripts are th
 `OPENBONE_QUICKJS_DIR` (use a local quickjs-ng tree instead of downloading). Embedders such as the Flutter plugin
 ([`runtimes/flutter/openbone`](../flutter/openbone)) build only `openbone_shared` with static and install off.
 The library is compiled with `-ffp-contract=off` (no fused multiply-add) so results match the reference on ARM64 too.
+
+## Use it in your project
+
+Install it once, then find it from any CMake project:
+
+```bash
+cmake --install runtimes/cpp/build --prefix /path/to/openbone
+```
+
+```cmake
+find_package(openbone REQUIRED)                          # -DCMAKE_PREFIX_PATH=/path/to/openbone
+target_link_libraries(game PRIVATE openbone::openbone)   # static: C++ and C API
+# or openbone::shared                                    # libopenbone: C API only
+```
+
+The [OpenBone Lib workflow](../../.github/workflows/openbone-lib.yml) builds the same package for Linux (x64, arm64),
+Windows (x64), macOS (universal), Android (arm64-v8a, armeabi-v7a, x86_64, x86) and iOS (an XCFramework for devices and
+the simulator), and keeps each as a download on the workflow run.
+
+## WebAssembly
+
+`emcmake cmake -S runtimes/cpp -B build-wasm` builds the static library and `openbone_wasm`, a JavaScript module with the
+whole C API (`-DOPENBONE_WITH_SCRIPTS=OFF` halves it). [`@openbone/wasm`](../../packages/wasm) is that module with a
+JavaScript API.
+
+## Benchmark
+
+`openbone_bench` advances many instances and builds their draw lists each frame, then prints the median and 95th
+percentile frame time in milliseconds. `scripts/bench-runtime.ts` does the same with the TypeScript runtime
+(run it with Node itself: `tsx` slows the code it runs, by up to 30% here):
+
+```bash
+runtimes/cpp/build/openbone_bench --counts 1,100,1000 examples/knight.obone examples/windswept.obone
+```
+
+```bash
+node --experimental-transform-types scripts/bench-runtime.ts --counts 1,100,1000 examples/knight.obone examples/windswept.obone
+```
 
 ## C++ API
 
@@ -234,7 +272,7 @@ Root motion: `knight.root_motion = true` moves the node by what the animations k
 addon README).
 
 Headless check: `godot --headless --path runtimes/cpp/engines/godot/demo -s test_headless.gd -- <file.obone>`.
-Screen blending falls back to additive (Godot canvas materials have no screen mode).
+Screen blending takes two draws per item (Godot canvas materials have no screen mode).
 
 ### GLFW (OpenGL 3.3)
 

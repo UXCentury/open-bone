@@ -127,14 +127,14 @@ class OpenBoneSprite : public Node2D {
   Ref<Font> document_font(const openbone::FontAsset& asset);
   std::unordered_map<std::string, bool> premultiplied;
   std::vector<RID> items;  // pooled canvas items (children of this node's canvas item)
-  std::map<std::tuple<int, bool, float, float, float, bool>, RID> materials;
+  std::map<std::tuple<int, bool, float, float, float, bool, bool>, RID> materials;
   std::map<std::string, RID> shaders;
   bool dirty = true;
 
   void start();
   void redraw();
   RID canvas_item(size_t index);
-  RID material_for(openbone::BlendMode blend, const std::optional<openbone::RGBA>& dark, bool pma);
+  RID material_for(openbone::BlendMode blend, const std::optional<openbone::RGBA>& dark, bool pma, bool screen_cut);
   Ref<Texture2D> texture_for(const std::string& id, const std::string& src, bool page);
   Ref<Image> with_mipmaps(const Ref<Image>& img, const std::string& id) const;
   void apply_sampling(RID ci, const std::string& texture);

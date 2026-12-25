@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { deserialize } from "@openbone/core";
 import { createQuickJsHost } from "@openbone/scripting";
 import { describe, expect, it } from "vitest";
-import { type Expected, FORMAT, expectedFor, stringify } from "./generate.ts";
+import { type Expected, FORMAT, NO_REFERENCE, expectedFor, stringify } from "./generate.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
@@ -12,7 +12,7 @@ const files = fs.readdirSync(path.join(here, "expected")).filter((f) => f.endsWi
 
 describe("conformance suite (the TypeScript runtime is the reference)", () => {
   it("has a reference file for every fixture and example", () => {
-    const examples = fs.readdirSync(path.join(root, "examples")).filter((f) => f.endsWith(".obone")).map((f) => `example-${f.replace(/\.obone$/, "")}.json`);
+    const examples = fs.readdirSync(path.join(root, "examples")).filter((f) => f.endsWith(".obone")).map((f) => f.replace(/\.obone$/, "")).filter((n) => !NO_REFERENCE.has(n)).map((n) => `example-${n}.json`);
     expect(files).toEqual(expect.arrayContaining(examples));
     expect(files.length).toBeGreaterThanOrEqual(examples.length + 5);
   });

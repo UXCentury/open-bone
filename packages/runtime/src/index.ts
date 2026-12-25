@@ -9,6 +9,7 @@ export * from "./emitter.ts";
 export * from "./audio.ts";
 export * from "./particles.ts";
 export * from "./text.ts";
+export * from "./stroke.ts";
 export * from "./fonts.ts";
 export * from "./pose.ts";
 export * from "./bake.ts";

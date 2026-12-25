@@ -59,7 +59,7 @@ export const DOCS: DocSource[] = [
   { src: "runtimes/flutter/openbone/README.md", slug: "runtimes/flutter", label: "Flutter", description: "The dart:ffi Flutter plugin and OpenBoneWidget." },
   { src: "runtimes/haxe/README.md", slug: "runtimes/haxe", label: "Haxe", description: "The pure Haxe runtime." },
 
-  ...["runtime", "player", "core", "render-webgl", "render-canvas", "pixi", "phaser", "three", "canvaskit", "engine-kit", "scripting", "export", "mcp", "cli", "openbone"].map(
+  ...["runtime", "player", "core", "render-webgl", "render-canvas", "wasm", "pixi", "phaser", "three", "canvaskit", "engine-kit", "scripting", "export", "mcp", "cli", "openbone"].map(
     (p): DocSource => ({ src: `packages/${p}/README.md`, slug: `packages/${p}`, label: p === "openbone" ? "openbone" : `@openbone/${p}` }),
   ),
 ];

@@ -1,4 +1,4 @@
-import { type ClipRegion, type DrawItem, type TextDraw, textOverflow } from "@openbone/runtime";
+import { type ClipRegion, type DrawItem, type TextDraw, strokeItem, textOverflow } from "@openbone/runtime";
 
 export type BlendMode = DrawItem["blend"];
 
@@ -137,7 +137,7 @@ export function buildBatches(items: DrawItem[], opts: BatchOptions = {}): Batch[
     if (b) out.push(b);
     cur = null;
   };
-  for (const it of items) {
+  const push = (it: DrawItem) => {
     if (it.clip !== clip) {
       close();
       clip = it.clip;
@@ -147,7 +147,7 @@ export function buildBatches(items: DrawItem[], opts: BatchOptions = {}): Batch[
       cur = new Builder(null, it.blend, clip, { id: textId(it), draw: it.text, item: it });
       cur.push(it, textQuad(it.text));
       close();
-      continue;
+      return;
     }
     const tex = it.texture && has(it.texture.id) ? it.texture.id : null;
     const builder: Builder | null = cur;
@@ -159,6 +159,11 @@ export function buildBatches(items: DrawItem[], opts: BatchOptions = {}): Batch[
       cur = new Builder(tex, it.blend, clip);
     }
     cur!.push(it, it.vertices);
+  };
+  for (const it of items) {
+    push(it);
+    const stroke = strokeItem(it);
+    if (stroke) push(stroke);
   }
   close();
   return out;

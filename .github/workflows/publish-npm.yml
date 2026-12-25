@@ -69,8 +69,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm version:check
+      - run: pnpm --filter @openbone/wasm build:native # the .wasm files, with Docker (emscripten/emsdk)
       - run: pnpm typecheck
       - run: pnpm test
+        env:
+          OPENBONE_WASM: required
       - run: pnpm build:packages
 
       # Asks npm for a publish token the way the npm CLI does (GitHub ID token → npm token exchange) and prints npm's

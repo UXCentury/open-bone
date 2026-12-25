@@ -1,5 +1,5 @@
 import { type OpenBoneDocument, type TextureSampling, filterParts, premultipliedTextures, textureSamplings } from "@openbone/core";
-import { type ClipRegion, type DrawItem, PARTICLE_DOT_SIZE, PARTICLE_DOT_TEXTURE, type Skeleton, type TextContext, type TextDraw, cssFont, drawTextBox, fontGeneration, particleDotAlpha, textOverflow } from "@openbone/runtime";
+import { type Drawable, PARTICLE_DOT_SIZE, PARTICLE_DOT_TEXTURE, type RenderItem, type TextContext, type TextDraw, cssFont, drawTextBox, fontGeneration, particleDotAlpha, strokeItem, textOverflow } from "@openbone/runtime";
 
 /** One rasterised text item: re-drawn only when its content, style or pixel scale changes. */
 interface TextTexture {
@@ -61,7 +61,7 @@ export class WebGLRenderer {
   private ni = 0;
   private curTex: WebGLTexture | null = null;
   private curBlend = "";
-  private curClip: ClipRegion | undefined;
+  private curClip: RenderItem["clip"];
   private texts = new Map<string, TextTexture>();
   private zoom = 1;
   private frame = 0;
@@ -156,7 +156,8 @@ export class WebGLRenderer {
     }
   }
 
-  render(sk: Skeleton, view = { x: 0, y: 0, zoom: 1 }, clearColor: [number, number, number, number] | null = [0, 0, 0, 0]) {
+  /** Draw a `Skeleton`, or any other `Drawable` (e.g. an instance from @openbone/wasm). */
+  render(sk: Drawable, view = { x: 0, y: 0, zoom: 1 }, clearColor: [number, number, number, number] | null = [0, 0, 0, 0]) {
     const gl = this.gl;
     // The texture filter is a setting edited in place, so it is part of the key.
     if (this.pmaDoc !== sk.doc || this.pmaFilter !== sk.doc.textureFilter) {
@@ -189,7 +190,11 @@ export class WebGLRenderer {
     this.curClip = undefined;
     this.drawCalls = 0;
     gl.disable(gl.STENCIL_TEST);
-    for (const it of sk.drawList()) this.push(it);
+    for (const it of sk.drawList()) {
+      this.push(it);
+      const stroke = strokeItem(it);
+      if (stroke) this.push(stroke);
+    }
     this.flush();
     gl.disable(gl.STENCIL_TEST);
     // Drop text textures of slots that stopped showing text.
@@ -201,7 +206,7 @@ export class WebGLRenderer {
   }
 
   /** Rasterise a text item into its texture (cached per slot and attachment). */
-  private textTexture(it: DrawItem & { text: TextDraw }): TextTexture | null {
+  private textTexture(it: RenderItem & { text: TextDraw }): TextTexture | null {
     const t = it.text;
     const m = t.matrix;
     // Pixels per skeleton unit on screen, in powers of two so zooming does not re-rasterise every frame.
@@ -267,7 +272,7 @@ export class WebGLRenderer {
   }
 
   /** Switch the stencil mask: write the clip polygon into the stencil buffer, then draw only where it is set (unset for an inverse mask). */
-  private setClip(clip: ClipRegion | undefined) {
+  private setClip(clip: RenderItem["clip"]) {
     const gl = this.gl;
     this.flush();
     this.curClip = clip;
@@ -302,11 +307,11 @@ export class WebGLRenderer {
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
   }
 
-  private push(it: DrawItem) {
+  private push(it: RenderItem) {
     if (it.clip !== this.curClip) this.setClip(it.clip);
     if (it.text) {
       this.flush();
-      const tt = this.textTexture(it as DrawItem & { text: TextDraw });
+      const tt = this.textTexture(it as RenderItem & { text: TextDraw });
       if (!tt) return;
       it = { ...it, vertices: WebGLRenderer.textQuad(it.text, tt.pad, tt.padX), texture: null };
       this.curTex = tt.tex;
@@ -322,7 +327,7 @@ export class WebGLRenderer {
     this.pushGeometry(it);
   }
 
-  private pushGeometry(it: DrawItem) {
+  private pushGeometry(it: RenderItem) {
     const n = it.vertices.length / 2;
     if (this.nv + n > this.verts.length / STRIDE || this.ni + it.indices.length > this.idx.length) this.flush();
     const base = this.nv;
