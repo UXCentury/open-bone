@@ -18,13 +18,13 @@ The posing, constraints, particles, text templates, state machines and audio com
 
 ```
 https://github.com/UXCentury/open-bone.git#upm            # latest release
-https://github.com/UXCentury/open-bone.git#upm/v0.5.0     # a specific version
+https://github.com/UXCentury/open-bone.git#upm/v0.6.0     # a specific version
 ```
 
 or add it to `Packages/manifest.json`:
 
 ```json
-"com.openbone.runtime": "https://github.com/UXCentury/open-bone.git#upm/v0.5.0"
+"com.openbone.runtime": "https://github.com/UXCentury/open-bone.git#upm/v0.6.0"
 ```
 
 The `upm` branch holds the released package with its prebuilt DLLs (CI builds it from `runtimes/csharp` for every

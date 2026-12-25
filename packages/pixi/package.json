@@ -1,6 +1,6 @@
 {
   "name": "@openbone/pixi",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "OpenBone runtime for PixiJS v8: a Container that plays OpenBone documents",
   "keywords": [
     "openbone",

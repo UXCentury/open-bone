@@ -1,3 +1,10 @@
+## 0.6.0
+
+- Draws outlines and glows around a whole character or a group of its parts (files that use the new `outline`
+  attachment).
+- Two-colour tint shows the right colours with Flutter's Impeller renderer; tinted parts came out too bright.
+- Faster playback: bones are looked up once instead of every frame, and script calls are compiled once.
+
 ## 0.5.0
 
 - Plays everything new in OpenBone 0.5.0: inverse clipping masks, eased and interrupted cross-fades, vertex colours,
