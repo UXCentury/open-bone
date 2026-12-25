@@ -8,6 +8,8 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
   clipping masks. `--font file.ttf` names a font for documents that ship none. The drawing is one header you can use in
   your own engine: `runtimes/cpp/engines/common/openbone_text.hpp`.
 - SDL2 and SDL3 samples: the multiply blend mode no longer brightens the transparent parts of a picture.
+- **Smooth text outlines in Unity, MonoGame and libGDX.** They were drawn as shifted copies of the text, which left
+  notches around large letters. Each letter now gets a real outline, round and even at any width.
 
 ## 0.6.0 (2026-12-26)
 

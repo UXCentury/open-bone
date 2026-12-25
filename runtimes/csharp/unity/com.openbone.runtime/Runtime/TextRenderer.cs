@@ -13,23 +13,24 @@ namespace OpenBone.Unity
     /// come first for their families: walking the list in order, a family the document has a font for uses it (the one
     /// closest to the text's weight), else the installed families from there on. Set <see cref="Font"/> to use one font
     /// for every text instead.
-    /// TextMesh has no outline, so an outlined text gets a ring of outline-coloured copies, offset by the outline width,
-    /// drawn just under the fill (like the MonoGame renderer).
+    /// TextMesh has no outline, so an outlined text gets a mesh of the same glyphs drawn just under the fill, from
+    /// a texture of outlined glyphs made as they are first needed (<see cref="OutlineGlyphs"/>).
     /// For TextMesh Pro or your own text, turn this off on the component and handle <see cref="OpenBoneBehaviour.DrawListReady"/>.
     /// </summary>
     public sealed class TextRenderer
     {
         readonly Transform _parent;
         readonly List<TextMesh> _pool = new List<TextMesh>();
-        /// <summary>Outline copies of each pooled text (children of it).</summary>
-        readonly List<List<TextMesh>> _rings = new List<List<TextMesh>>();
+        /// <summary>The outline of each pooled text (a child of it), or null when it never had one.</summary>
+        readonly List<TextOutline> _outlines = new List<TextOutline>();
+        readonly OutlineGlyphs _glyphs = new OutlineGlyphs();
         Font _font, _userFont;
         List<OpenBoneAsset.FontEntry> _docFonts;
         readonly Dictionary<string, Font> _fonts = new Dictionary<string, Font>();
         static HashSet<string> _installed;
 
         /// <summary>Font size TextMesh rasterises at; characterSize scales it to the attachment's size.</summary>
-        const int RasterSize = 64;
+        internal const int RasterSize = 64;
 
         public TextRenderer(Transform parent)
         {
@@ -163,41 +164,25 @@ namespace OpenBone.Unity
                 tm.color = new Color((float)(t.Fill[0] * c[0]), (float)(t.Fill[1] * c[1]), (float)(t.Fill[2] * c[2]), (float)(t.Fill[3] * c[3]));
                 Style(tm, sortingOrder + 1);
 
-                // Outline: copies in the outline colour around the fill, in its own (scaled) frame.
-                var ring = _rings[used - 1];
-                int copies = 0;
-                if (t.Outline != null && t.OutlineWidth > 0 && t.Outline[3] > 0 && sx > 1e-9 && sy > 1e-9)
+                // Outline: one mesh under the fill, in the fill's own (scaled) frame.
+                var outline = _outlines[used - 1];
+                bool outlined = t.Outline != null && t.OutlineWidth > 0 && t.Outline[3] > 0 && sx > 1e-9 && sy > 1e-9;
+                if (outlined)
                 {
-                    double ow = t.OutlineWidth * s;
-                    // 8 directions for thin outlines, more for thick ones so the corners stay round.
-                    copies = t.OutlineWidth > 3 ? 16 : 8;
+                    if (outline == null) _outlines[used - 1] = outline = new TextOutline(tm.transform);
                     var oc = new Color((float)(t.Outline[0] * c[0]), (float)(t.Outline[1] * c[1]), (float)(t.Outline[2] * c[2]), (float)(t.Outline[3] * c[3]));
-                    for (int k = 0; k < copies; k++)
-                    {
-                        while (ring.Count <= k)
-                        {
-                            var go = new GameObject("OpenBone Text Outline") { hideFlags = HideFlags.DontSave };
-                            go.transform.SetParent(tm.transform, false);
-                            ring.Add(go.AddComponent<TextMesh>());
-                        }
-                        var o = ring[k];
-                        o.gameObject.SetActive(true);
-                        double ang = k * 2 * Math.PI / copies;
-                        o.transform.localPosition = new Vector3((float)(Math.Cos(ang) * ow / sx), (float)(Math.Sin(ang) * ow / sy), 0);
-                        o.transform.localRotation = Quaternion.Euler(0, 0, 0);
-                        o.transform.localScale = new Vector3(1, 1, 1);
-                        o.text = tm.text;
-                        o.font = tm.font;
-                        o.fontSize = tm.fontSize;
-                        o.characterSize = tm.characterSize;
-                        o.anchor = tm.anchor;
-                        o.alignment = tm.alignment;
-                        o.color = oc;
-                        Style(o, sortingOrder);
-                    }
+                    outline.Set(tm, (float)(t.OutlineWidth * s), oc, sortingOrder);
                 }
-                for (int k = copies; k < ring.Count; k++) if (ring[k] != null) ring[k].gameObject.SetActive(false);
+                outline?.Show(outlined);
             }
+            // Glyphs that no longer fit start a new texture, which moves the ones placed before them: then go once more.
+            for (int pass = 0; pass < 2; pass++)
+            {
+                int generation = _glyphs.Generation;
+                for (int i = 0; i < used; i++) _outlines[i]?.Build(_glyphs);
+                if (generation == _glyphs.Generation) break;
+            }
+            _glyphs.Apply();
             for (int i = used; i < _pool.Count; i++) if (_pool[i] != null) _pool[i].gameObject.SetActive(false);
         }
 
@@ -216,7 +201,7 @@ namespace OpenBone.Unity
                 var go = new GameObject("OpenBone Text") { hideFlags = HideFlags.DontSave };
                 go.transform.SetParent(_parent, false);
                 _pool.Add(go.AddComponent<TextMesh>());
-                _rings.Add(new List<TextMesh>());
+                _outlines.Add(null);
             }
             return _pool[i];
         }
@@ -229,14 +214,17 @@ namespace OpenBone.Unity
                     if (Application.isPlaying) UnityEngine.Object.Destroy(t.gameObject);
                     else UnityEngine.Object.DestroyImmediate(t.gameObject);
                 }
+            foreach (var o in _outlines) o?.Dispose();
             _pool.Clear();
-            _rings.Clear();
+            _outlines.Clear();
             ForgetFonts();
+            _glyphs.Dispose();
         }
 
         /// <summary>Destroys the OS fonts this renderer made (never the built-in, yours or the document's assets).</summary>
         void ForgetFonts()
         {
+            _glyphs.Clear();
             foreach (var f in _fonts.Values)
                 if (f != null && f != _font && f != _userFont && (f.hideFlags & HideFlags.DontSave) == HideFlags.DontSave)
                 {

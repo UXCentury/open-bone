@@ -156,7 +156,7 @@ public class OpenBoneFonts implements Disposable {
     Face face = faceFor(families, text, weight);
     if (face == null) return null;
     int px = Math.max(4, Math.round(size * oversample));
-    float border = outline * oversample;
+    float border = Math.round(outline * oversample * 4) / 4f; // quarter pixels: an animated width reuses fonts
     String key = face.key() + "|" + px + "|" + border;
     BitmapFont f = fonts.get(key);
     if (f != null) return f;
