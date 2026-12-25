@@ -1,5 +1,5 @@
 import { type OpenBoneDocument, type TextureSampling, filterParts, premultipliedTextures, textureSamplings } from "@openbone/core";
-import { type Drawable, PARTICLE_DOT_SIZE, PARTICLE_DOT_TEXTURE, type RenderItem, type TextContext, type TextDraw, cssFont, drawTextBox, fontGeneration, particleDotAlpha, textOverflow } from "@openbone/runtime";
+import { type Drawable, PARTICLE_DOT_SIZE, PARTICLE_DOT_TEXTURE, type RenderItem, type TextContext, type TextDraw, cssFont, drawTextBox, fontGeneration, particleDotAlpha, strokeItem, textOverflow } from "@openbone/runtime";
 
 /** One rasterised text item: re-drawn only when its content, style or pixel scale changes. */
 interface TextTexture {
@@ -190,7 +190,11 @@ export class WebGLRenderer {
     this.curClip = undefined;
     this.drawCalls = 0;
     gl.disable(gl.STENCIL_TEST);
-    for (const it of sk.drawList()) this.push(it);
+    for (const it of sk.drawList()) {
+      this.push(it);
+      const stroke = strokeItem(it);
+      if (stroke) this.push(stroke);
+    }
     this.flush();
     gl.disable(gl.STENCIL_TEST);
     // Drop text textures of slots that stopped showing text.

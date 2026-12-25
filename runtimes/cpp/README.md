@@ -272,7 +272,7 @@ Root motion: `knight.root_motion = true` moves the node by what the animations k
 addon README).
 
 Headless check: `godot --headless --path runtimes/cpp/engines/godot/demo -s test_headless.gd -- <file.obone>`.
-Screen blending falls back to additive (Godot canvas materials have no screen mode).
+Screen blending takes two draws per item (Godot canvas materials have no screen mode).
 
 ### GLFW (OpenGL 3.3)
 

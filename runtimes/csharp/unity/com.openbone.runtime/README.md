@@ -118,6 +118,9 @@ component.asset = asset;
 component.Initialize();
 ```
 
+Images keep their Unity import settings. In 3D projects Unity resizes images to a power of two by default, which makes
+them soft: set **Non-Power of 2** to **None**, or **Texture Type** to **Sprite**. The importer warns when an image was shrunk.
+
 Texture keys are image ids, or atlas page ids for packed documents.
 
 ## Rendering notes

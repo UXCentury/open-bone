@@ -21,6 +21,15 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 - Demos: whole scenes with pointer and sound (`examples/engines/wasm`), and a crowd of 100 characters that switches
   between the two engines (`examples/engines/crowd`).
 
+### Rendering
+- **Shape strokes are drawn everywhere.** The WebGL player and editor, `@openbone/wasm`, PixiJS, Phaser, Three.js and
+  CanvasKit, and the Godot, Cocos2d-x, SDL2, SDL3, SFML and GLFW integrations left out the border of a shape. C++ renderers
+  get the triangles from the new `expandStrokes`, TypeScript ones from `strokeItem`.
+- **Screen blending** in Godot, SDL2, SDL3 and SFML is real screen blending instead of additive, which was too bright.
+- Godot: text outlines are as thick as in the other engines (they were half as thick).
+- Unity: the importer warns when Unity's import settings shrink an image, which makes it look soft.
+- MonoGame sample: `--screenshot` stops at the requested frame.
+
 ## 0.5.0 (2026-12-22)
 
 ### Format and runtimes

@@ -106,7 +106,8 @@ namespace OpenBone.MonoGame.Sample
                     _player.Pointer("down", c.Position);
                     _player.Pointer("up", c.Position);
                 }
-                _player.Update(1 / 60.0);
+                // A slow frame runs several updates before the next draw: stop at the requested one.
+                if (_frame < _options.Frames) _player.Update(1 / 60.0);
             }
             else _player.Update(gameTime);
             _frame++;

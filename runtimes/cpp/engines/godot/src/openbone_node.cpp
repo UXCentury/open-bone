@@ -57,12 +57,14 @@ render_mode %s;
 uniform vec3 dark = vec3(0.0);
 uniform bool has_dark = false;
 uniform bool premultiplied = false;
+uniform bool screen_cut = false;
 varying vec4 tint;
 void vertex() { tint = COLOR; }
 void fragment() {
   vec4 tex = texture(TEXTURE, UV);
   if (premultiplied && tex.a > 0.0) tex.rgb /= tex.a;
   COLOR = has_dark ? vec4(dark + (tint.rgb - dark) * tex.rgb, tex.a * tint.a) : tint * tex;
+  if (screen_cut) COLOR = vec4(1.0 - COLOR.rgb * COLOR.a, 1.0);
 }
 )";
 
@@ -789,14 +791,14 @@ Ref<Texture2D> OpenBoneSprite::texture_for(const std::string& id, const std::str
   return tex;
 }
 
-RID OpenBoneSprite::material_for(ob::BlendMode blend, const std::optional<ob::RGBA>& dark, bool pma) {
+RID OpenBoneSprite::material_for(ob::BlendMode blend, const std::optional<ob::RGBA>& dark, bool pma, bool screen_cut) {
   RenderingServer* rs = RenderingServer::get_singleton();
   const auto key = std::make_tuple((int)blend, dark.has_value(), dark ? (float)(*dark)[0] : 0.f, dark ? (float)(*dark)[1] : 0.f,
-                                   dark ? (float)(*dark)[2] : 0.f, pma);
+                                   dark ? (float)(*dark)[2] : 0.f, pma, screen_cut);
   auto it = materials.find(key);
   if (it != materials.end()) return it->second;
-  // Screen has no built-in canvas blend mode; it falls back to additive.
-  const char* mode = blend == ob::BlendMode::Additive || blend == ob::BlendMode::Screen ? "blend_add" : blend == ob::BlendMode::Multiply ? "blend_mul" : "blend_mix";
+  // Screen has no built-in canvas blend mode: update draws it as destination × (1 − source) (`screen_cut`), then + source.
+  const char* mode = screen_cut ? "blend_mul" : blend == ob::BlendMode::Additive || blend == ob::BlendMode::Screen ? "blend_add" : blend == ob::BlendMode::Multiply ? "blend_mul" : "blend_mix";
   RID sh;
   auto s = shaders.find(mode);
   if (s == shaders.end()) {
@@ -812,6 +814,7 @@ RID OpenBoneSprite::material_for(ob::BlendMode blend, const std::optional<ob::RG
   rs->material_set_param(mat, "has_dark", dark.has_value());
   if (dark) rs->material_set_param(mat, "dark", Vector3((*dark)[0], (*dark)[1], (*dark)[2]));
   rs->material_set_param(mat, "premultiplied", pma);
+  rs->material_set_param(mat, "screen_cut", screen_cut);
   materials[key] = mat;
   return mat;
 }
@@ -852,7 +855,8 @@ void OpenBoneSprite::redraw() {
   dirty = false;
   if (!instance) return;
   RenderingServer* rs = RenderingServer::get_singleton();
-  const ob::DrawList list = instance->drawList();
+  ob::DrawList list = instance->drawList();
+  ob::expandStrokes(list);
   const RID parent = get_canvas_item();
   size_t used = 0;
   int clipItem = -1;  // index in `items` of the open clip group
@@ -918,11 +922,12 @@ void OpenBoneSprite::redraw() {
         const PackedStringArray lines = S(t.content).split("\n");
         const double lh = t.size * 1.2;
         const double y0 = -(lines.size() - 1) * lh / 2;
-        // Outline under the fill, as wide as the web renderer's canvas stroke (outlineWidth × 2, half of it outside).
+        // Outline under the fill, outlineWidth outside the glyphs like the web renderer's canvas stroke. Godot's outline
+        // size is four times the width it adds on each side.
         if (t.outline && t.outlineWidth > 0) {
           const ob::RGBA& o = *t.outline;
           const Color stroke(o[0] * it.color[0], o[1] * it.color[1], o[2] * it.color[2], o[3] * it.color[3]);
-          const int outline = std::max(1, (int)std::lround(t.outlineWidth * 2));
+          const int outline = std::max(1, (int)std::lround(t.outlineWidth * 4));
           for (int64_t i = 0; i < lines.size(); i++)
             font->draw_string_outline(ci, Vector2(-t.width / 2, y0 + i * lh + (asc - desc) / 2), lines[i], align, t.width, size, outline, stroke);
         }
@@ -952,8 +957,19 @@ void OpenBoneSprite::redraw() {
       auto p = premultiplied.find(it.texture->id);
       pma = p != premultiplied.end() && p->second;
     }
-    rs->canvas_item_set_material(ci, material_for(it.blend, it.dark, pma));
+    const bool screen = it.blend == ob::BlendMode::Screen;
+    rs->canvas_item_set_material(ci, material_for(it.blend, it.dark, pma, screen));
     rs->canvas_item_add_triangle_array(ci, idx, pts, colors, uvs, PackedInt32Array(), PackedFloat32Array(), tex);
+    if (screen) {
+      const RID add = canvas_item(used++);
+      rs->canvas_item_clear(add);
+      rs->canvas_item_set_canvas_group_mode(add, RenderingServer::CANVAS_GROUP_MODE_DISABLED);
+      rs->canvas_item_set_parent(add, clipItem >= 0 ? items[clipItem] : parent);
+      rs->canvas_item_set_draw_index(add, order++);
+      apply_sampling(add, it.texture ? it.texture->id : std::string());
+      rs->canvas_item_set_material(add, material_for(it.blend, it.dark, pma, false));
+      rs->canvas_item_add_triangle_array(add, idx, pts, colors, uvs, PackedInt32Array(), PackedFloat32Array(), tex);
+    }
   }
   for (size_t i = used; i < items.size(); i++) rs->canvas_item_clear(items[i]);
 }

@@ -6,7 +6,8 @@
 //                                                            SDL's software renderer when there is no display)
 //
 // SDL's renderer has no stencil or shaders: clipping masks are cut on the CPU (ob::clipDrawItem), two-colour tint is
-// not applied and text is not rasterised (the Godot extension does all three). Screen blending falls back to additive.
+// not applied and text is not rasterised (the Godot extension does all three).
+// Screen blending needs a renderer with custom blend modes (the GPU ones); SDL's software renderer draws it as additive.
 //
 // Sounds play through SDL's own audio: WAV files (SDL_LoadWAV_RW, converted to the device format once) mixed in the
 // audio callback with per-voice gain (volume × bus × master), looping and rate (linear-interpolation resampling);
@@ -43,6 +44,11 @@ struct Textures {
   std::map<std::string, SDL_Texture*> cache;
   bool premultiplied = false;
 
+  static void multiplyAlpha(uint8_t* px, int count) {
+    for (int i = 0; i < count; i++, px += 4)
+      for (int k = 0; k < 3; k++) px[k] = uint8_t((px[k] * px[3] + 127) / 255);
+  }
+
   SDL_Texture* fromRgba(const uint8_t* px, int w, int h) {
     SDL_Texture* t = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, w, h);
     if (!t) return nullptr;
@@ -54,18 +60,21 @@ struct Textures {
     return t;
   }
 
-  SDL_Texture* get(const ob::TextureRef& ref) {
-    auto it = cache.find(ref.id);
+  /** `multiplied`: colour times alpha, which the screen blend mode needs. */
+  SDL_Texture* get(const ob::TextureRef& ref, bool multiplied = false) {
+    const std::string key = multiplied ? ref.id + "\nmultiplied" : ref.id;
+    auto it = cache.find(key);
     if (it != cache.end()) return it->second;
     SDL_Texture* tex = nullptr;
     if (ref.id == ob::PARTICLE_DOT_TEXTURE) {
-      const auto px = ob::assets::particleDot();
+      auto px = ob::assets::particleDot();
+      if (multiplied) multiplyAlpha(px.data(), ob::PARTICLE_DOT_SIZE * ob::PARTICLE_DOT_SIZE);
       tex = fromRgba(px.data(), ob::PARTICLE_DOT_SIZE, ob::PARTICLE_DOT_SIZE);
     } else if (ref.src) {
       const auto bytes = ob::assets::readSource(*ref.src, documentPath);
       int w, h, n;
       if (unsigned char* px = bytes.empty() ? nullptr : stbi_load_from_memory(bytes.data(), (int)bytes.size(), &w, &h, &n, 4)) {
-        if (premultiplied)  // straight alpha for SDL's blend modes
+        if (premultiplied && !multiplied)  // straight alpha for SDL's blend modes
           for (int i = 0; i < w * h; i++) {
             unsigned char* p = px + i * 4;
             if (p[3] && p[3] < 255)
@@ -73,12 +82,13 @@ struct Textures {
           }
         // SDL's renderer filters and blends straight alpha: without this, the black of transparent pixels darkens
         // every edge (a dark rim around hair, faces and mouth frames).
-        ob::assets::bleedTransparentEdges(px, w, h);
+        if (!multiplied) ob::assets::bleedTransparentEdges(px, w, h);
+        else if (!premultiplied) multiplyAlpha(px, w * h);
         tex = fromRgba(px, w, h);
         stbi_image_free(px);
       }
     }
-    cache[ref.id] = tex;
+    cache[key] = tex;
     return tex;
   }
 
@@ -88,10 +98,16 @@ struct Textures {
   }
 };
 
+/** Screen: source + destination × (1 − source), for colours already multiplied by their alpha. */
+SDL_BlendMode screenBlend() {
+  return SDL_ComposeCustomBlendMode(SDL_BLENDFACTOR_ONE, SDL_BLENDFACTOR_ONE_MINUS_SRC_COLOR, SDL_BLENDOPERATION_ADD,
+                                    SDL_BLENDFACTOR_ONE, SDL_BLENDFACTOR_ONE_MINUS_SRC_ALPHA, SDL_BLENDOPERATION_ADD);
+}
+
 SDL_BlendMode blendOf(ob::BlendMode b) {
   switch (b) {
     case ob::BlendMode::Additive:
-    case ob::BlendMode::Screen: return SDL_BLENDMODE_ADD;
+    case ob::BlendMode::Screen: return SDL_BLENDMODE_ADD;  // renderers without custom blend modes (see draw)
     case ob::BlendMode::Multiply: return SDL_BLENDMODE_MUL;
     default: return SDL_BLENDMODE_BLEND;
   }
@@ -99,16 +115,24 @@ SDL_BlendMode blendOf(ob::BlendMode b) {
 
 /** Draw the instance with the skeleton origin at (ox, oy) in window pixels, y up. */
 void draw(SDL_Renderer* r, Textures& textures, const ob::Instance& inst, float ox, float oy, float scale) {
-  const ob::DrawList list = inst.drawList();
+  ob::DrawList list = inst.drawList();
+  ob::expandStrokes(list);
   std::vector<SDL_Vertex> verts;
   std::vector<int> indices;
   ob::DrawItem cut;
+  static bool screenOk = true;  // false once the renderer turns the custom blend mode down
   for (const ob::DrawItem& item : list.items) {
     if (item.text) continue;
     // Clipping masks: no stencil here, so the item's triangles are cut to the mask on the CPU.
     if (item.clip >= 0 && item.clip < (int)list.clips.size() && !ob::clipDrawItem(item, list.clips[item.clip], cut)) continue;
     const ob::DrawItem& it = item.clip >= 0 && item.clip < (int)list.clips.size() ? cut : item;
-    SDL_Texture* tex = it.texture ? textures.get(*it.texture) : nullptr;
+    SDL_Texture* tex = nullptr;
+    bool screen = it.blend == ob::BlendMode::Screen && screenOk;
+    if (screen && it.texture) {
+      tex = textures.get(*it.texture, true);
+      if (tex && SDL_SetTextureBlendMode(tex, screenBlend()) != 0) screen = screenOk = false;
+    }
+    if (!screen) tex = it.texture ? textures.get(*it.texture) : nullptr;
     const size_t n = it.vertices.size() / 2;
     verts.resize(n);
     for (size_t i = 0; i < n; i++) {
@@ -120,8 +144,14 @@ void draw(SDL_Renderer* r, Textures& textures, const ob::Instance& inst, float o
       v.color = c ? SDL_Color{ch(c[0]), ch(c[1]), ch(c[2]), ch(c[3])} : SDL_Color{ch(it.color[0]), ch(it.color[1]), ch(it.color[2]), ch(it.color[3])};
     }
     indices.assign(it.indices.begin(), it.indices.end());
-    if (tex) SDL_SetTextureBlendMode(tex, blendOf(it.blend));
-    else SDL_SetRenderDrawBlendMode(r, blendOf(it.blend));
+    if (screen)
+      for (SDL_Vertex& v : verts) {
+        v.color.r = Uint8((v.color.r * v.color.a + 127) / 255);
+        v.color.g = Uint8((v.color.g * v.color.a + 127) / 255);
+        v.color.b = Uint8((v.color.b * v.color.a + 127) / 255);
+      }
+    if (tex) SDL_SetTextureBlendMode(tex, screen ? screenBlend() : blendOf(it.blend));
+    else SDL_SetRenderDrawBlendMode(r, screen ? screenBlend() : blendOf(it.blend));
     SDL_RenderGeometry(r, tex, verts.data(), (int)verts.size(), indices.data(), (int)indices.size());
   }
 }

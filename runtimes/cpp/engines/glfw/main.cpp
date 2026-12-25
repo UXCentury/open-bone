@@ -281,7 +281,8 @@ struct Renderer {
     glUniform2f(uScale, 2 * scale / w, 2 * scale / h);
     glUniform2f(uOffset, 2 * ox / w - 1, 1 - 2 * oy / h);
     glEnable(GL_BLEND);
-    const ob::DrawList list = inst.drawList();
+    ob::DrawList list = inst.drawList();
+    ob::expandStrokes(list);
     int clip = -1;
     for (const ob::DrawItem& it : list.items) {
       if (it.text) continue;

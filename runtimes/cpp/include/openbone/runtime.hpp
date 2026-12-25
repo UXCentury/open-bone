@@ -157,6 +157,13 @@ struct DrawList {
  */
 bool clipDrawItem(const DrawItem& item, const ClipRegion& clip, DrawItem& out);
 
+/**
+ * Turn the strokes of shapes into items of their own: each shape with a visible stroke is followed by a solid item with
+ * the stroke's triangles (mitred corners), in the same texture, blend mode and mask, and its `hasStroke` is cleared.
+ * For renderers that only draw triangles: call it on the draw list first.
+ */
+void expandStrokes(DrawList& list);
+
 struct FiredEvent {
   std::string name;
   Id id;

@@ -544,7 +544,8 @@ void OpenBoneNode::draw(Renderer* renderer, const Mat4& transform, uint32_t flag
     _white->initWithData(px, 4, backend::PixelFormat::RGBA8888, 1, 1, Size(1, 1));
     _textures["@white"] = _white;
   }
-  const ob::DrawList list = _instance->drawList();
+  ob::DrawList list = _instance->drawList();
+  ob::expandStrokes(list);
   const Mat4& projection = Director::getInstance()->getMatrix(MATRIX_STACK_TYPE::MATRIX_STACK_PROJECTION);
   size_t used = 0;
   ob::DrawItem cut;
