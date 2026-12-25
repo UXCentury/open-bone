@@ -44,6 +44,13 @@ interface Copy {
 }
 
 const COPY: Record<string, Copy> = {
+  shapeshifter: {
+    title: "Shapeshifter",
+    blurb: "An egg, dragon, phoenix, whale, wolf and sword that morph into each other. All six share one mesh, so any form can turn into any other with an ordinary state transition, in a swirl of its own element.",
+    tags: ["Morphing", "Mesh", "Particles", "Audio"],
+    hint: "Click it for the next form, or pick one below it",
+    hide: ["goto", "pulse", "element", "form"],
+  },
   windswept: {
     title: "Windswept",
     blurb: "Physics hair and skirt, a wind-blown tree and grass, fog, petals and gulls, two Japanese lines lip-synced with subtitles, music and ambience.",
@@ -93,7 +100,7 @@ const COPY: Record<string, Copy> = {
 };
 
 /** Gallery order. */
-export const EXAMPLE_IDS = ["windswept", "starcaller", "knight", "walker", "crash", "rocket", "tail", "fox", "robot", "button", "campfire"];
+export const EXAMPLE_IDS = ["shapeshifter", "windswept", "starcaller", "knight", "walker", "crash", "rocket", "tail", "fox", "robot", "button", "campfire"];
 
 interface Doc {
   width: number;

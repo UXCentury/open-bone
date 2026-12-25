@@ -263,6 +263,15 @@ export const SHOTS: Shot[] = [
     },
   },
   {
+    name: "anim-morph",
+    about: "Morphing: Shapeshifter halfway from the egg to the dragon",
+    example: "shapeshifter",
+    steps: async (ed) => {
+      await animate(ed, "showcase", 2.52);
+      await ed.select("slot", "dragon");
+    },
+  },
+  {
     name: "anim-onion",
     about: "Onion skin on the walk cycle",
     example: "walker",

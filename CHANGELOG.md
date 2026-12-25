@@ -12,6 +12,7 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
   unchanged.
 - **Benchmark**: `openbone_bench` (C++) and `scripts/bench-runtime.ts` (TypeScript) measure frame time on the same scenes.
 - Builds with GCC 10 and older MinGW again.
+- The SDL2, SDL3 and GLFW samples no longer download stb: it is in `third_party/stb`.
 
 ### WebAssembly
 - **`@openbone/wasm`**, a new optional package: the C++ runtime in the browser and Node, for scenes with many skeletons.

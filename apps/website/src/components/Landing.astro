@@ -48,14 +48,14 @@ const features = [
 
 /** Where the same file plays, and how to get each runtime. */
 const runtimes = [
-  { name: "Web", also: "WebGL, Canvas 2D, PixiJS, Phaser, Three.js, CanvasKit", install: "npm install @openbone/player", href: "engines/web/" },
+  { name: "Web", also: "WebGL, Canvas 2D, WebAssembly, PixiJS, Phaser, Three.js, CanvasKit", install: "npm install @openbone/player", href: "engines/web/" },
   { name: "Unity", also: "Unity 2022.3 or newer", install: "https://github.com/UXCentury/open-bone.git#upm", href: "engines/unity/" },
   { name: "Godot", also: "Godot 4.4+ (GDExtension)", install: "AssetLib → OpenBone", href: "engines/godot/" },
   { name: "Flutter", also: "Android, iOS, macOS, Windows, Linux", install: "flutter pub add openbone", href: "engines/flutter/" },
   { name: "Swift", also: "SwiftUI, UIKit, AppKit", install: "Swift Package · github.com/UXCentury/open-bone", href: "engines/swift/" },
   { name: "Android and JVM", also: "Android views, Jetpack Compose, libGDX", install: `io.openbone:openbone-runtime:${version}`, href: "engines/android-libgdx/" },
   { name: ".NET", also: "MonoGame, any C# engine", install: "dotnet add package OpenBone.Runtime", href: "engines/monogame/" },
-  { name: "C and C++", also: "SDL3, SDL2, SFML, OpenGL, Cocos2d-x (legacy); Unreal plugin untested", install: "add_subdirectory(runtimes/cpp)", href: "engines/cpp/" },
+  { name: "C and C++", also: "SDL3, SDL2, SFML, OpenGL, Cocos2d-x (legacy); Unreal plugin untested", install: "find_package(openbone)", href: "engines/cpp/" },
   { name: "Haxe", also: "Pure Haxe, drawn with Heaps, OpenFL, Kha…", install: "-cp runtimes/haxe/src", href: "runtimes/haxe/" },
 ];
 
@@ -92,10 +92,10 @@ openbone autorig parts.obone --out rigged.obone`;
       <p class="platforms">Windows, macOS and Linux, or in the browser.</p>
     </div>
     <figure class="hero-stage">
-      <LivePlayer example="windswept" eager class="hero-player" />
+      <LivePlayer example="shapeshifter" eager class="hero-player" />
       <figcaption>
-        <em>Windswept</em>, a single <code>.obone</code> file in the OpenBone web player. Press play, then try the buttons on
-        the left of the picture. It was built by an AI agent through the MCP server.
+        <em>Shapeshifter</em>, a single <code>.obone</code> file in the OpenBone web player: six painted forms on one mesh,
+        morphing through ordinary state transitions. Press play, then pick a form with the buttons in the picture.
       </figcaption>
     </figure>
   </section>
@@ -131,9 +131,9 @@ openbone autorig parts.obone --out rigged.obone`;
       <p>These are the example projects in the web player, not recordings. Their buttons are the state machines' inputs.</p>
     </header>
     <div class="examples">
+      <LivePlayer example="windswept" />
       <LivePlayer example="starcaller" />
       <LivePlayer example="knight" />
-      <LivePlayer example="crash" />
     </div>
     <p class="after"><a class="text-link" href={url("examples/")}>All {EXAMPLE_IDS.length} examples →</a></p>
   </section>

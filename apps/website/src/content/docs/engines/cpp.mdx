@@ -8,7 +8,7 @@ sidebar:
 import { Tabs, TabItem, Aside } from "@astrojs/starlight/components";
 import Shot from "../../../components/Shot.astro";
 
-The C++17 runtime is the base of the Godot addon and of the Swift and Flutter runtimes. It has a stable C API
+The C++17 runtime, OpenBone Lib, is the base of the Godot addon, of [`@openbone/wasm`](/packages/wasm/) and of the Swift and Flutter runtimes. It has a stable C API
 (`openbone.h`) for other languages, runs document scripts in an embedded QuickJS, and ships integrations for Godot,
 SDL3, SDL2, SFML 3, GLFW/OpenGL and Cocos2d-x (legacy). An Unreal Engine 5 plugin is included as source only: it has
 never been compiled or tested. The runtime passes the same [conformance suite](/reference/conformance/) as every
@@ -21,6 +21,20 @@ From a checkout (QuickJS and nlohmann/json are vendored, so there is nothing els
 ```cmake
 add_subdirectory(path/to/open-bone/runtimes/cpp)
 target_link_libraries(my_game PRIVATE openbone)
+```
+
+Or build and install it once, then find it from any CMake project:
+
+```bash
+cmake -S runtimes/cpp -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+cmake --install build --prefix /path/to/openbone
+```
+
+```cmake
+find_package(openbone REQUIRED)                       # -DCMAKE_PREFIX_PATH=/path/to/openbone
+target_link_libraries(my_game PRIVATE openbone::openbone)   # static, C++ and C API
+# target_link_libraries(my_game PRIVATE openbone::shared)   # shared library, C API
 ```
 
 ## Export from the editor
