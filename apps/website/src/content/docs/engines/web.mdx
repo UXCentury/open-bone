@@ -95,6 +95,13 @@ the knight in each:
   </TabItem>
 </Tabs>
 
+## Many characters at once
+
+[`@openbone/wasm`](/packages/wasm/) is the C++ runtime compiled to WebAssembly, for scenes where posing many skeletons
+takes too much of the frame. It gives the same results as the TypeScript runtime and is drawn by
+`@openbone/render-webgl`. With meshes and physics, 100 characters take about half the time or less; simple rigs that
+spend their time in scripts gain little. It is new and comes to npm with the next release.
+
 ## Just the runtime
 
 [`@openbone/runtime`](/packages/runtime/) is the reference runtime with no rendering: posing, constraints, mixing,

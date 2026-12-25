@@ -45,9 +45,15 @@
 </p>
 
 <p align="center">
-  <img src="docs/windswept.webp" alt="Windswept, an OpenBone example: a girl with long silver hair on a windy clifftop says a Japanese line with lip sync and subtitles, while her hair, skirt, the tree, the grass and the clouds move in the wind" width="640" />
+  <img src="docs/shapeshifter.webp" alt="Shapeshifter, an OpenBone example: an egg above a stone altar morphs into a dragon, a phoenix, a whale, a wolf and a sword, each change wrapped in lightning, fire, water, ice, crystal or leaves, with floating castles behind" width="640" />
   <br />
-  <sub><i>Windswept</i>: one <code>.obone</code> file with physics-driven hair, mesh grass and tree, drifting fog and petals, a lip-synced Japanese voice, music and buttons. An AI agent built it with the OpenBone MCP server.</sub>
+  <sub><i>Shapeshifter</i>: six painted forms on one shared mesh, morphing through ordinary state transitions. One <code>.obone</code> file with music and sound, and it plays the same in every engine. <a href="https://openbone.io/examples/#shapeshifter">Play it live</a>.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/outlines.webp" alt="Three OpenBone characters with outlines: Walker walking with a black cartoon line, the Knight attacking while his outline flashes red, and the star-keeper with a glow that changes from blue to violet to green" width="640" />
+  <br />
+  <sub><i>Outlines and glows</i>: one line around the whole character, never around each part. Key its colour to flash or pulse. <a href="https://openbone.io/guides/first-rig/#outlines-and-glows">How it works</a>.</sub>
 </p>
 
 ![The OpenBone editor in Animate mode on Windswept: the girl mid-sentence with her mouth open, the Japanese subtitle, the skeleton tree, physics constraints in the Inspector, and the dopesheet with the voice line's waveform and the lip-sync mouth keys](docs/editor.webp)
@@ -96,6 +102,7 @@ The editor opens at http://localhost:5180 with the *Walker* example. **Menu → 
 
 | Example | What it shows |
 |---|---|
+| **Shapeshifter** | An egg, dragon, phoenix, whale, wolf and sword that morph into each other on one shared mesh, with swirling elements, an animated background, music and sound (click it for the next form, or pick one with the buttons) |
 | **Windswept** | A girl on a windy cliff: physics hair and skirt, a wind-blown tree and grass, drifting fog, clouds, petals and gulls, two Japanese lines lip-synced with subtitles, music and ambience, and buttons: Talk, Gulls and Gust, plus mute buttons for the music and the sound effects |
 | **Starcaller** | A star-keeper above a sleeping village: her staff and gaze follow the pointer through IK and a script, and a click casts a shooting star along a path, with a spoken wish, sparkles, rising sky lanterns, a physics scarf under an aurora and a title in an embedded font |
 | **Walker** | IK legs, a scarf mesh, an idle/walk blend eased by a script, a jump, a forest scrolling in parallax (click the path to walk, click him to jump) |
@@ -108,7 +115,13 @@ The editor opens at http://localhost:5180 with the *Walker* example. **Menu → 
 | **Button** | A state machine with a clipping mask, hover and click sounds |
 | **Campfire** | Sprite-sequence flames, flickering firelight, a bending flame mesh, a crackle loop |
 
-The characters, backgrounds, sounds and voices were made with ElevenLabs ([licence](examples/assets/eleven/LICENSE.md)); the button and the explosion frames with Canva ([licence](examples/assets/canva/LICENSE.md)). The player demo is at http://localhost:5180/player.html. To host the examples elsewhere (a GitHub Release, a CDN), build with `VITE_OPENBONE_EXAMPLES_URL=https://…/`.
+<p align="center">
+  <img src="docs/windswept.webp" alt="Windswept, an OpenBone example: a girl with long silver hair on a windy clifftop says a Japanese line with lip sync and subtitles, while her hair, skirt, the tree, the grass and the clouds move in the wind" width="640" />
+  <br />
+  <sub><i>Windswept</i>: one <code>.obone</code> file with physics-driven hair, mesh grass and tree, drifting fog and petals, a lip-synced Japanese voice, music and buttons. An AI agent built it with the OpenBone MCP server.</sub>
+</p>
+
+The characters, backgrounds, sounds and voices were made with ElevenLabs ([licence](examples/assets/eleven/LICENSE.md), [Shapeshifter](examples/assets/shapeshifter/LICENSE.md)); the button and the explosion frames with Canva ([licence](examples/assets/canva/LICENSE.md)). The player demo is at http://localhost:5180/player.html. To host the examples elsewhere (a GitHub Release, a CDN), build with `VITE_OPENBONE_EXAMPLES_URL=https://…/`.
 
 ```bash
 pnpm test
@@ -396,7 +409,7 @@ The engines themselves ([Unity](https://unity.com), [Unreal Engine](https://www.
 
 ### Art and sound in the examples
 
-The example characters, backgrounds, sounds, music and voices were made with [ElevenLabs](https://elevenlabs.io) ([licence](examples/assets/eleven/LICENSE.md)); the button and the explosion frames with [Canva](https://www.canva.com) ([licence](examples/assets/canva/LICENSE.md)).
+The example characters, backgrounds, sounds, music and voices were made with [ElevenLabs](https://elevenlabs.io) ([licence](examples/assets/eleven/LICENSE.md), [Shapeshifter](examples/assets/shapeshifter/LICENSE.md)); the button and the explosion frames with [Canva](https://www.canva.com) ([licence](examples/assets/canva/LICENSE.md)).
 
 ## Versions
 

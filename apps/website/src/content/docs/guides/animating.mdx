@@ -64,6 +64,34 @@ a falloff.
 
 <Shot name="anim-ffd" alt="The Tail's tail mesh in Animate mode during the curl animation, with the Mesh tool's deform help: dragging vertices keys a deform" caption="Deforming the tail in the curl animation. Delete resets the selected vertices back to the key." />
 
+### Morph one drawing into another
+
+A state transition blends deform keys like any other key, so two meshes can flow into each other. The
+[Shapeshifter](/examples/) example turns six drawings into one another this way:
+
+1. Give each drawing its own slot and a mesh, and build every mesh with the same vertices in the same order (one grid or
+   disc fitted to each outline).
+2. Make one animation per form. In it, key a deform on **every** mesh that moves its vertices onto that form's outline, so
+   all the drawings always have the same shape.
+3. Key the slot colours so the new drawing appears over the old one, which stays opaque until it is covered. The body never
+   turns see-through.
+4. Put each form in a state and give the transitions a duration with an ease curve.
+
+<Shot name="anim-morph" alt="Shapeshifter in Animate mode, halfway from the egg to the dragon, with the lightning streams around it and the deform and colour keys in the dopesheet" caption="Shapeshifter halfway from egg to dragon. The shape comes from deform keys, the drawing from slot colours." />
+
+Matching the vertices by hand is slow for detailed drawings. Shapeshifter's meshes and keys were written by a script.
+
+### Flash or pulse an outline
+
+An [outline](/guides/first-rig/#outlines-and-glows) takes its colour from two places, multiplied: its own **Color** and
+**Glow color**, and the **Color** of its slot. Only the slot's colour can be keyed, so to change colour over time:
+
+1. Select the outline's slot and set the outline's **Color** and **Glow color** to white.
+2. In Animate mode, key the slot's **Color** with the diamond next to it: black, then red on the hit, then black again.
+3. Key the slot's opacity to fade the outline in or out.
+
+<Shot name="anim-outline" alt="The Knight mid-attack with a red line and glow around him; the dopesheet shows the outline slot with four color keys and the playhead on the red one" caption="A red flash on the hit: four colour keys on the outline's slot." />
+
 ## Onion skin
 
 **Onion** in the viewport corner (<kbd>O</kbd>) shows ghost poses before (red) and after (green) the current frame. The

@@ -30,6 +30,19 @@ export interface Shot {
   settle?: number;
 }
 
+/** Add an outline slot behind the part `first`, around the parts through `end` or only those in `slots`. */
+async function outline(ed: Ed, o: { first: string; end?: string; slots?: string[]; color: string; width: number; glow?: number; glowColor?: string }) {
+  await ed.state(
+    `const { first, ...props } = arg;
+     const root = d.skeleton.bones.find((b) => !b.parent);
+     s.transaction("Add outline", () => {
+       s.apply("addSlot", { bone: root.id, name: "outline", index: d.skeleton.slots.findIndex((x) => x.name === first) });
+       s.apply("addOutline", { slot: "outline", ...props });
+     });`,
+    o,
+  );
+}
+
 /** Make the bottom dock (timeline, state machine, scripts) taller and re-fit the artboard. */
 async function tallBottom(ed: Ed, size = 430) {
   await ed.state(`(await m("layout")).setDockSize("bottom", ${size}, false)`);
@@ -203,6 +216,43 @@ export const SHOTS: Shot[] = [
     },
   },
   {
+    name: "rig-outline",
+    about: "A line and glow around the whole Knight, with the outline's settings in the Inspector",
+    example: "knight",
+    steps: async (ed) => {
+      await outline(ed, { first: "drape", end: "shield", color: "#fff3d6", width: 4, glow: 26, glowColor: "#ff7a1a" });
+      await ed.select("slot", "outline");
+    },
+  },
+  {
+    name: "rig-outline-group",
+    about: "One line around a group of parts: the Knight's front arm and shield",
+    example: "knight",
+    steps: async (ed) => {
+      await outline(ed, { first: "front-upper", slots: ["front-upper", "front-fore", "front-fist", "shield"], color: "#ffffff", width: 5, glow: 12, glowColor: "#38c8ff" });
+      await ed.select("slot", "outline");
+    },
+  },
+  {
+    name: "anim-outline",
+    about: "The outline slot's colour keyed over the Knight's attack: black, a red flash, black again",
+    example: "knight",
+    steps: async (ed) => {
+      await outline(ed, { first: "drape", end: "shield", color: "#ffffff", width: 5, glow: 20 });
+      await ed.state(
+        `const a = d.animations.find((a) => a.name === "attack");
+         const slot = d.skeleton.slots.find((x) => x.name === "outline").id;
+         s.apply("setKeys", { animation: a.id, target: "slot", id: slot, property: "color", keys: [
+           { time: 0, value: "#101018ff" }, { time: 0.3, value: "#101018ff" }, { time: 0.45, value: "#ff3b1fff" }, { time: 0.8, value: "#101018ff" },
+         ] });`,
+      );
+      await animate(ed, "attack", 0.45);
+      await ed.select("slot", "outline");
+      // Bring the outline's own keys into view.
+      await ed.page.locator(".group-label[title=\"outline\"]").first().evaluate((el) => el.scrollIntoView({ block: "start" }));
+    },
+  },
+  {
     name: "rig-mesh",
     about: "Editing the tail mesh's vertices with the Mesh tool",
     example: "tail",
@@ -260,6 +310,15 @@ export const SHOTS: Shot[] = [
       await animate(ed, "curl", 0.6);
       await ed.select("slot", "tail");
       await ed.click("Edit mesh vertices");
+    },
+  },
+  {
+    name: "anim-morph",
+    about: "Morphing: Shapeshifter halfway from the egg to the dragon",
+    example: "shapeshifter",
+    steps: async (ed) => {
+      await animate(ed, "showcase", 2.52);
+      await ed.select("slot", "dragon");
     },
   },
   {
