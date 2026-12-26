@@ -46,10 +46,6 @@ jobs:
           cache: pnpm
           registry-url: https://registry.npmjs.org
 
-      # Trusted publishing needs npm 11.5.1 or newer (pnpm hands the upload to npm).
-      - name: Update npm
-        run: npm install -g npm@^11.5.1 && npm --version
-
       - name: Check credentials and version
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -117,7 +113,8 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then
             pnpm -r --filter "./packages/*" publish --access public --no-git-checks --dry-run
           else
-            NPM_CONFIG_PROVENANCE=true pnpm -r --filter "./packages/*" publish --access public --no-git-checks --report-summary
+            # A flag, not NPM_CONFIG_PROVENANCE: pnpm 11 and newer ignore that variable.
+            pnpm -r --filter "./packages/*" publish --access public --no-git-checks --provenance --report-summary
             node -e '
               const s = require("./pnpm-publish-summary.json").publishedPackages ?? [];
               const lines = s.length ? s.map((p) => `- ${p.name}@${p.version}`) : ["Nothing new to publish: every version is already on npm."];

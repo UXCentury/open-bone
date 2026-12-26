@@ -61,7 +61,7 @@ These are not negotiable; a pull request that breaks one cannot be merged.
 
 ## Setting up
 
-You need Node.js 22 or later and [pnpm](https://pnpm.io) 10.
+You need Node.js 22 or later and [pnpm](https://pnpm.io) 12 (`corepack enable` picks the right version).
 
 ```bash
 git clone https://github.com/UXCentury/open-bone.git
