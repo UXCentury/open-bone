@@ -182,6 +182,23 @@ open class OpenBoneView: MTKView, MTKViewDelegate {
         try? inst.pointer(type, x: p.x, y: p.y)
     }
 
+    /// The pointer is gone (finger lifted, mouse outside the view): ends hovers, so listeners' exit actions run.
+    public func sendPointerLeave() {
+        sendAway(.move)
+    }
+
+    /// The system took the touch over: ends the hover and the press without a click.
+    private func cancelPointer() {
+        sendPointerLeave()
+        sendAway(.up)
+    }
+
+    /// An event far from everything, so it hits no slot.
+    private func sendAway(_ type: OpenBonePointerType) {
+        guard isPointerEnabled, let inst = instance, inst.isRunningStateMachine else { return }
+        try? inst.pointer(type, x: -1e9, y: -1e9)
+    }
+
     // Leaving the window silences the view (like a game node leaving the scene tree).
     #if canImport(UIKit)
     override open func didMoveToWindow() {
@@ -207,12 +224,15 @@ open class OpenBoneView: MTKView, MTKViewDelegate {
     }
 
     override open func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if let t = touches.first { sendPointer(.up, at: t.location(in: self)) }
+        if let t = touches.first {
+            sendPointer(.up, at: t.location(in: self))
+            sendPointerLeave() // a lifted finger hovers over nothing
+        }
         super.touchesEnded(touches, with: event)
     }
 
     override open func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if let t = touches.first { sendPointer(.up, at: t.location(in: self)) }
+        if !touches.isEmpty { cancelPointer() }
         super.touchesCancelled(touches, with: event)
     }
     #else
@@ -221,7 +241,7 @@ open class OpenBoneView: MTKView, MTKViewDelegate {
     override open func updateTrackingAreas() {
         super.updateTrackingAreas()
         if let t = trackingArea { removeTrackingArea(t) }
-        let t = NSTrackingArea(rect: bounds, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self, userInfo: nil)
+        let t = NSTrackingArea(rect: bounds, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self, userInfo: nil)
         addTrackingArea(t)
         trackingArea = t
     }
@@ -236,6 +256,7 @@ open class OpenBoneView: MTKView, MTKViewDelegate {
     override open func mouseDragged(with event: NSEvent) { sendPointer(.move, at: viewPoint(event)) }
     override open func mouseUp(with event: NSEvent) { sendPointer(.up, at: viewPoint(event)) }
     override open func mouseMoved(with event: NSEvent) { sendPointer(.move, at: viewPoint(event)) }
+    override open func mouseExited(with event: NSEvent) { sendPointerLeave() }
     override open var acceptsFirstResponder: Bool { true }
     override open func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     #endif

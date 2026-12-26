@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -296,6 +297,28 @@ class _OpenBoneWidgetState extends State<OpenBoneWidget> with SingleTickerProvid
     inst.pointer(type, x, y);
   }
 
+  /// An event far from everything, so it hits no slot.
+  void _pointerAway(OpenBonePointerType type) {
+    final inst = _instance;
+    if (!widget.interactive || inst == null || inst.isDisposed || inst.stateMachine == null) return;
+    inst.pointer(type, -1e9, -1e9);
+  }
+
+  /// The pointer is gone (finger lifted, mouse outside the widget): ends hovers, so listeners' exit actions run.
+  void _pointerLeave() => _pointerAway(OpenBonePointerType.move);
+
+  void _pointerUp(PointerUpEvent e) {
+    _pointer(OpenBonePointerType.up, e.localPosition);
+    // A lifted finger hovers over nothing; a mouse is still where it clicked.
+    if (e.kind != PointerDeviceKind.mouse) _pointerLeave();
+  }
+
+  /// The system took the touch over: ends the hover and the press without a click.
+  void _pointerCancel() {
+    _pointerLeave();
+    _pointerAway(OpenBonePointerType.up);
+  }
+
   void _release() {
     _ticker.stop();
     _controller.attach(null);
@@ -339,8 +362,9 @@ class _OpenBoneWidgetState extends State<OpenBoneWidget> with SingleTickerProvid
       onPointerDown: (e) => _pointer(OpenBonePointerType.down, e.localPosition),
       onPointerMove: (e) => _pointer(OpenBonePointerType.move, e.localPosition),
       onPointerHover: (e) => _pointer(OpenBonePointerType.move, e.localPosition),
-      onPointerUp: (e) => _pointer(OpenBonePointerType.up, e.localPosition),
-      child: paint,
+      onPointerUp: _pointerUp,
+      onPointerCancel: (_) => _pointerCancel(),
+      child: MouseRegion(opaque: false, onExit: (_) => _pointerLeave(), child: paint),
     );
   }
 }

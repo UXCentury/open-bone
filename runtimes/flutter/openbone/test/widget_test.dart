@@ -119,6 +119,84 @@ void main() {
     controller.dispose();
   });
 
+  group('hover', () {
+    Future<OpenBoneController> show(WidgetTester tester, String path) async {
+      final controller = OpenBoneController();
+      await tester.pumpWidget(Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(width: 400, height: 400, child: OpenBoneWidget.file('$repoRoot/$path', controller: controller)),
+        ),
+      ));
+      await _pumpUntilLoaded(tester, controller);
+      return controller;
+    }
+
+    Offset at(WidgetTester tester, OpenBoneController c, double x, double y) =>
+        tester.getTopLeft(find.byType(OpenBoneWidget)) +
+        OpenBoneViewTransform(c.instance!.document, const Size(400, 400)).toLocal(x, y);
+
+    Offset centre(WidgetTester tester, OpenBoneController c) {
+      final (minX, minY, maxX, maxY) = c.instance!.bounds;
+      return at(tester, c, (minX + maxX) / 2, (minY + maxY) / 2);
+    }
+
+    Future<void> frames(WidgetTester tester) async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    Future<void> close(WidgetTester tester, OpenBoneController c) async {
+      await tester.pumpWidget(const SizedBox());
+      c.dispose();
+    }
+
+    testWidgets('ends when a finger lifts', (tester) async {
+      final c = await show(tester, 'examples/button.obone');
+      final finger = await tester.startGesture(centre(tester, c));
+      await frames(tester);
+      expect(c.instance!.getInput('hover'), true);
+      await finger.up();
+      await frames(tester);
+      expect(c.instance!.getInput('hover'), false);
+      await close(tester, c);
+    });
+
+    testWidgets('stays after a mouse click and ends when the mouse leaves', (tester) async {
+      final c = await show(tester, 'examples/button.obone');
+      final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(centre(tester, c));
+      await mouse.down(centre(tester, c));
+      await frames(tester);
+      await mouse.up();
+      await frames(tester);
+      expect(c.instance!.getInput('hover'), true);
+      await mouse.moveTo(Offset.zero);
+      await frames(tester);
+      expect(c.instance!.getInput('hover'), false);
+      await mouse.removePointer();
+      await close(tester, c);
+    });
+
+    testWidgets('a cancelled touch is not a click', (tester) async {
+      final c = await show(tester, 'examples/walker.obone');
+      // Clicking the button at (0, -30) toggles "walk".
+      final cancelled = await tester.startGesture(at(tester, c, 0, -30));
+      await frames(tester);
+      await cancelled.cancel();
+      await frames(tester);
+      expect(c.instance!.getInput('walk'), false);
+      final finger = await tester.startGesture(at(tester, c, 0, -30));
+      await frames(tester);
+      await finger.up();
+      await frames(tester);
+      expect(c.instance!.getInput('walk'), true);
+      await close(tester, c);
+    });
+  });
+
   testWidgets('text draws with the document\'s embedded font', (tester) async {
     // Any TrueType file will do: it is registered under a family nothing has installed.
     final ttf = File('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf');

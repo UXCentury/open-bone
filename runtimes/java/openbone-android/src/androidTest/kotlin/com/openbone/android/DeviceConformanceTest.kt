@@ -79,4 +79,46 @@ class DeviceConformanceTest {
     assertTrue("something was drawn ($painted samples)", painted > 20)
     view.release()
   }
+
+  /** A 400 x 400 view of a bundled document running its state machine. */
+  private fun touchView(path: String): OpenBoneView {
+    val view = OpenBoneView(instrumentation.targetContext)
+    view.isPlaying = false
+    view.load(bytes(path))
+    view.useStateMachine()
+    view.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY))
+    view.layout(0, 0, 400, 400)
+    return view
+  }
+
+  /** A touch event at a skeleton point, then a few frames. */
+  private fun OpenBoneView.touch(action: Int, x: Float, y: Float) {
+    val p = skeletonToView(x, y)
+    val t = SystemClock.uptimeMillis()
+    dispatchTouchEvent(MotionEvent.obtain(t, t, action, p[0], p[1], 0))
+    for (i in 0 until 3) advance(1 / 60.0)
+  }
+
+  @Test
+  fun hoverEndsWhenTheFingerLifts() = instrumentation.runOnMainSync {
+    val view = touchView("examples/button.obone")
+    view.touch(MotionEvent.ACTION_DOWN, 0f, 0f)
+    assertEquals(true, view.stateMachine!!.getInput("hover"))
+    view.touch(MotionEvent.ACTION_UP, 0f, 0f)
+    assertEquals(false, view.stateMachine!!.getInput("hover"))
+    view.release()
+  }
+
+  @Test
+  fun aCancelledTouchIsNotAClick() = instrumentation.runOnMainSync {
+    val view = touchView("examples/walker.obone")
+    // Clicking the button at (0, -30) toggles "walk".
+    view.touch(MotionEvent.ACTION_DOWN, 0f, -30f)
+    view.touch(MotionEvent.ACTION_CANCEL, 0f, -30f)
+    assertEquals(false, view.stateMachine!!.getInput("walk"))
+    view.touch(MotionEvent.ACTION_DOWN, 0f, -30f)
+    view.touch(MotionEvent.ACTION_UP, 0f, -30f)
+    assertEquals(true, view.stateMachine!!.getInput("walk"))
+    view.release()
+  }
 }

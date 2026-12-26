@@ -19,6 +19,9 @@ import com.openbone.scripting.QuickJsScriptHost
 import kotlin.math.max
 import kotlin.math.min
 
+/** A skeleton coordinate far from everything: a pointer there hits no slot. */
+private const val AWAY = -1e9
+
 /**
  * Plays an OpenBone document: a state machine (inputs, pointer listeners from touch, scripts) or plain animations,
  * drawn with [CanvasRenderer] and advanced on the display's frame clock while attached and [isPlaying], with its
@@ -288,18 +291,31 @@ open class OpenBoneView @JvmOverloads constructor(
   override fun onTouchEvent(event: MotionEvent): Boolean {
     val inst = instance ?: return false
     if (inst.stateMachine == null) return super.onTouchEvent(event)
+    if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+      // Something else took the touch over (a scrolling parent, a system gesture): end the hover and the press, no click.
+      pointerLeave(inst)
+      inst.pointer("up", AWAY, AWAY)
+      return true
+    }
     val type = when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> "down"
-      MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> "up"
+      MotionEvent.ACTION_UP -> "up"
       MotionEvent.ACTION_MOVE -> "move"
       else -> return true
     }
     val p = viewToSkeleton(event.x, event.y)
     if (type == "down") inst.pointer("move", p[0].toDouble(), p[1].toDouble()) // enter listeners see the pointer arrive
     inst.pointer(type, p[0].toDouble(), p[1].toDouble())
-    if (type == "up") performClick()
+    if (type == "up") {
+      // A lifted finger hovers over nothing; a mouse is still where it clicked.
+      if (event.getToolType(0) != MotionEvent.TOOL_TYPE_MOUSE) pointerLeave(inst)
+      performClick()
+    }
     return true
   }
+
+  /** The pointer is gone: a move far from everything ends hovers, so listeners' exit actions run. */
+  private fun pointerLeave(inst: OpenBoneInstance) = inst.pointer("move", AWAY, AWAY)
 
   override fun performClick(): Boolean = super.performClick()
 
@@ -310,6 +326,10 @@ open class OpenBoneView @JvmOverloads constructor(
       val p = viewToSkeleton(event.x, event.y)
       inst.pointer("move", p[0].toDouble(), p[1].toDouble())
       return true
+    }
+    // A mouse button press also ends the hover, with the mouse still inside the view: that is not leaving.
+    if (event.actionMasked == MotionEvent.ACTION_HOVER_EXIT && (event.x < 0 || event.y < 0 || event.x >= width || event.y >= height)) {
+      instance?.let { pointerLeave(it) }
     }
     return super.onGenericMotionEvent(event)
   }
