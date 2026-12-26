@@ -1,6 +1,6 @@
 {
   "name": "@openbone/phaser",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "OpenBone runtime for Phaser 3.60+ and Phaser 4: a scene plugin, a loader file type and a GameObject",
   "keywords": [
     "openbone",

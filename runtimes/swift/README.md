@@ -24,7 +24,7 @@ The package manifest is at the **repository root** (`Package.swift`), so add the
 - `Package.swift`:
 
   ```swift
-  dependencies: [.package(url: "https://github.com/UXCentury/open-bone", from: "0.6.0")],
+  dependencies: [.package(url: "https://github.com/UXCentury/open-bone", from: "0.6.1")],
   targets: [.target(name: "MyApp", dependencies: [.product(name: "OpenBone", package: "open-bone")])]
   ```
 

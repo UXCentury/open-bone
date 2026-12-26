@@ -1,6 +1,6 @@
 {
   "name": "@openbone/wasm",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "The OpenBone C++ engine as WebAssembly: faster playback for scenes with many skeletons",
   "keywords": [
     "openbone",

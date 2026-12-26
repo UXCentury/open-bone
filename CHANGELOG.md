@@ -2,7 +2,7 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
-## Unreleased
+## 0.6.1 (2026-12-26)
 
 - **The SDL2, SDL3 and GLFW samples draw text**, in the document's own fonts, with outlines, tint, blend modes and
   clipping masks. `--font file.ttf` names a font for documents that ship none. The drawing is one header you can use in

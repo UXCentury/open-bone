@@ -1,3 +1,7 @@
+## 0.6.1
+
+- No changes to the plugin; released with the other OpenBone packages.
+
 ## 0.6.0
 
 - Draws outlines and glows around a whole character or a group of its parts (files that use the new `outline`
