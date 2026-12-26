@@ -18,13 +18,13 @@ The posing, constraints, particles, text templates, state machines and audio com
 
 ```
 https://github.com/UXCentury/open-bone.git#upm            # latest release
-https://github.com/UXCentury/open-bone.git#upm/v0.6.1     # a specific version
+https://github.com/UXCentury/open-bone.git#upm/v0.6.2     # a specific version
 ```
 
 or add it to `Packages/manifest.json`:
 
 ```json
-"com.openbone.runtime": "https://github.com/UXCentury/open-bone.git#upm/v0.6.1"
+"com.openbone.runtime": "https://github.com/UXCentury/open-bone.git#upm/v0.6.2"
 ```
 
 The `upm` branch holds the released package with its prebuilt DLLs (CI builds it from `runtimes/csharp` for every
@@ -107,7 +107,7 @@ plain runtime too (MonoGame).
 
 ### Pointer input
 
-With **Pointer Source = EventSystem** (default) the component receives `IPointerDown/Up/Enter/Exit/MoveHandler` callbacks: the scene needs an **EventSystem**, the camera a **Physics 2D Raycaster** (or Physics Raycaster with a 3D collider), and the object a collider; a `BoxCollider2D` around the skeleton is added at start if it has none. The runtime then hit-tests the listeners' slots itself (bounding boxes, else the attachment's outline), exactly like the other runtimes. **MousePolling** reads the legacy Input manager's mouse instead (no EventSystem; not available when only the new Input System is enabled). **None** leaves it to you: `machine.Pointer("down", worldPosition)`.
+With **Pointer Source = EventSystem** (default) the component receives `IPointerDown/Up/Enter/Exit/MoveHandler` callbacks: the scene needs an **EventSystem**, the camera a **Physics 2D Raycaster** (or Physics Raycaster with a 3D collider), and the object a collider; a `BoxCollider2D` around the skeleton is added at start if it has none. The runtime then hit-tests the listeners' slots itself (bounding boxes, else the attachment's outline), exactly like the other runtimes. **MousePolling** reads the legacy Input manager's mouse instead (no EventSystem; not available when only the new Input System is enabled). **None** leaves it to you: `machine.Pointer("down", worldPosition)`, and `machine.PointerLeave()` when a finger lifts or the mouse leaves.
 
 ### Loading at runtime
 
