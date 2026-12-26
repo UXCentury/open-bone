@@ -14,8 +14,8 @@ namespace OpenBone.MonoGame
     /// pipeline). A text's font is a CSS family list ("Noto Serif JP, Georgia, serif"): each family is looked up in the
     /// files you <see cref="Register(string, byte[], int, bool)"/>, then among installed fonts (fontconfig on Linux, the font folders on Windows and
     /// macOS), and every family found joins one font system in list order, so characters the first font lacks (Japanese
-    /// in a Latin font) come from the next. Glyphs are rasterised on demand. Outlines are drawn under the fill as a ring
-    /// of offset copies, matching the web player's stroke. When a family has several registered fonts (a document's
+    /// in a Latin font) come from the next. Glyphs are rasterised on demand. Outlines are drawn under the fill
+    /// from glyphs of their own (<see cref="OutlineFontLoader"/>), matching the web player's stroke. When a family has several registered fonts (a document's
     /// regular and bold, say), the one whose weight is closest to the text's is used; installed fonts ignore weight.
     /// </summary>
     public sealed class FontStashTextRenderer : IOpenBoneTextRenderer, IDisposable
@@ -23,6 +23,8 @@ namespace OpenBone.MonoGame
         readonly SpriteBatch _batch;
         int _version;
         readonly Dictionary<string, FontSystem> _systems = new Dictionary<string, FontSystem>();
+        /// <summary>The same fonts with outlines for glyphs, per family list, weight and outline width.</summary>
+        readonly Dictionary<string, FontSystem> _outlines = new Dictionary<string, FontSystem>();
         /// <summary>Per family list: FontStashSharp's size unit (ascent to descent) per em of its first font.</summary>
         readonly Dictionary<string, float> _emScale = new Dictionary<string, float>();
 
@@ -76,6 +78,7 @@ namespace OpenBone.MonoGame
             float halfBox = (float)(t.Width / 2 / k);
             float first = -(lines.Length - 1) * lineHeight / 2f;
             bool outlined = t.OutlineWidth > 0 && t.Outline != null && t.Outline[3] > 0;
+            var outlineFont = outlined ? OutlineSystemFor(t.Font, weight, key, (float)(t.OutlineWidth / k)).GetFont(font.FontSize) : null;
             var mb = font.TextBounds("Mg", Vector2.Zero);
             float middle = (mb.Y + mb.Y2) / 2f;
 
@@ -84,7 +87,6 @@ namespace OpenBone.MonoGame
             {
                 bool outline = pass == 0;
                 var color = outline ? DrawListMesher.Premultiply(t.Outline[0] * c[0], t.Outline[1] * c[1], t.Outline[2] * c[2], t.Outline[3] * c[3]) : fillColor;
-                float ow = (float)(t.OutlineWidth / k);
                 for (int i = 0; i < lines.Length; i++)
                 {
                     if (lines[i].Length == 0) continue;
@@ -93,18 +95,7 @@ namespace OpenBone.MonoGame
                     float x = t.Align == "left" ? -halfBox : t.Align == "right" ? halfBox - w : -w / 2;
                     // Every line of a font shares one middle (that of "Mg"), like the canvas's "middle" baseline.
                     var pos = new Vector2(x - b.X, first + i * lineHeight - middle);
-                    if (!outline)
-                    {
-                        font.DrawText(_batch, lines[i], pos, color);
-                        continue;
-                    }
-                    int rings = ow > 4 ? 2 : 1;
-                    for (int r = 1; r <= rings; r++)
-                        for (int a = 0; a < 16; a++)
-                        {
-                            double ang = a * Math.PI / 8, rad = ow * r / rings;
-                            font.DrawText(_batch, lines[i], pos + new Vector2((float)(Math.Cos(ang) * rad), (float)(Math.Sin(ang) * rad)), color);
-                        }
+                    (outline ? outlineFont : font).DrawText(_batch, lines[i], pos, color);
                 }
             }
             _batch.End();
@@ -121,22 +112,48 @@ namespace OpenBone.MonoGame
                 foreach (var s in _systems.Values) s?.Dispose();
                 _systems.Clear();
                 _emScale.Clear();
+                ForgetOutlines();
                 _version = Fonts.Version;
             }
-            sys = null;
+            sys = Load(families, weight, () => new FontSystem(), key);
+            _systems[key] = sys;
+            return sys;
+        }
+
+        FontSystem Load(string families, int weight, Func<FontSystem> create, string emKey)
+        {
+            FontSystem sys = null;
             foreach (var bytes in Fonts.FontDataFor(families, weight))
             {
                 try
                 {
-                    var next = sys ?? new FontSystem();
+                    var next = sys ?? create();
                     next.AddFont(bytes);
-                    if (sys == null) _emScale[key] = FontFiles.HeightPerEm(bytes);
+                    if (sys == null && emKey != null) _emScale[emKey] = FontFiles.HeightPerEm(bytes);
                     sys = next;
                 }
                 catch (Exception) { /* unsupported font data */ }
             }
-            _systems[key] = sys;
             return sys;
+        }
+
+        /// <summary>The outlines of <see cref="SystemFor"/>'s fonts, <paramref name="radius"/> glyph pixels to each side.</summary>
+        FontSystem OutlineSystemFor(string families, int weight, string key, float radius)
+        {
+            radius = Math.Max(0.25f, (float)Math.Round(radius * 4) / 4);
+            key += "\u0000" + radius.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (_outlines.TryGetValue(key, out var sys)) return sys;
+            // An animated outline width asks for many: start over rather than keep a texture for each.
+            if (_outlines.Count >= MaxOutlines) ForgetOutlines();
+            return _outlines[key] = Load(families, weight, () => new FontSystem(new FontSystemSettings { FontLoader = new OutlineFontLoader(radius) }), null);
+        }
+
+        const int MaxOutlines = 16;
+
+        void ForgetOutlines()
+        {
+            foreach (var s in _outlines.Values) s?.Dispose();
+            _outlines.Clear();
         }
 
         /// <summary>A CSS font-family list as names, without quotes.</summary>
@@ -146,6 +163,7 @@ namespace OpenBone.MonoGame
         {
             foreach (var s in _systems.Values) s?.Dispose();
             _systems.Clear();
+            ForgetOutlines();
         }
     }
 

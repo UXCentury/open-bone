@@ -16,4 +16,11 @@
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- GlyphOutline is shared by the engine integrations, not public API. -->
+    <InternalsVisibleTo Include="OpenBone.MonoGame" />
+    <InternalsVisibleTo Include="OpenBone.Unity" />
+    <InternalsVisibleTo Include="OpenBone.Unity.CompileCheck" />
+    <InternalsVisibleTo Include="OpenBone.Runtime.Tests" />
+  </ItemGroup>
 </Project>

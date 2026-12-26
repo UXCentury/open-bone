@@ -276,9 +276,9 @@ public class OpenBoneRenderer implements Disposable {
   }
 
   /**
-   * Text with the document's fonts: the outline under the fill, then the fill. The outline stamps the same glyphs
-   * around a ring of the outline width (16 directions, plus an inner ring for wide outlines), so it lines up with the
-   * fill exactly and matches the web renderer's canvas stroke (outlineWidth × 2, half of it outside the glyphs).
+   * Text with the document's fonts: the outline under the fill, then the fill. The outline is
+   * FreeType's own stroke of the same glyphs, placed with the fill's advances so the two line up, and matches the web
+   * renderer's canvas stroke (outlineWidth × 2, half of it outside the glyphs).
    */
   private boolean drawFreeType(OpenBoneFonts ft, DrawItem it) {
     DrawItem.Text t = it.text;
@@ -305,31 +305,33 @@ public class OpenBoneRenderer implements Disposable {
     fill.getData().setScale(1f / ft.oversample);
     // Centre each line on the cap height, like the canvas's "middle" baseline.
     float cap = fill.getCapHeight();
-    float w = (float) t.outlineWidth;
+    BitmapFont stroke = outlined ? ft.font(t.font, t.content, (float) t.size, t.weight, (float) t.outlineWidth) : null;
+    if (stroke != null) stroke.getData().setScale(1f / ft.oversample);
     for (int pass = outlined ? 0 : 1; pass < 2; pass++) {
       double[] col = pass == 0 ? t.outline : t.fill;
-      if (col == null) continue;
+      if (col == null || pass == 0 && stroke == null) continue;
       fill.setColor((float) (col[0] * tint[0]), (float) (col[1] * tint[1]), (float) (col[2] * tint[2]), (float) (col[3] * tint[3]));
       for (int i = 0; i < lines.length; i++) {
+        // First, so that the stroke's glyphs exist and its textures are up to date.
+        if (pass == 0) layout.setText(stroke, lines[i]);
         layout.setText(fill, lines[i], fill.getColor(), (float) t.width, halign, false);
-        float x = (float) (-t.width / 2), y = y0 - i * lh + cap / 2;
-        if (pass == 1) {
-          fill.draw(textBatch, layout, x, y);
-          continue;
-        }
-        int rings = w > 2 ? 2 : 1;
-        for (int r = 1; r <= rings; r++) {
-          float rad = w * r / rings;
-          for (int k = 0; k < 16; k++) {
-            double a = k * Math.PI / 8;
-            fill.draw(textBatch, layout, x + (float) Math.cos(a) * rad, y + (float) Math.sin(a) * rad);
-          }
-        }
+        if (pass == 0) useGlyphs(layout, stroke.getData());
+        (pass == 0 ? stroke : fill).draw(textBatch, layout, (float) (-t.width / 2), y0 - i * lh + cap / 2);
       }
     }
     textBatch.end();
     batch.begin();
     return true;
+  }
+
+  /** Swaps a layout's glyphs for another font's, keeping the advances. */
+  private static void useGlyphs(GlyphLayout layout, BitmapFont.BitmapFontData font) {
+    for (GlyphLayout.GlyphRun run : layout.runs) {
+      for (int i = 0; i < run.glyphs.size; i++) {
+        BitmapFont.Glyph g = font.getGlyph((char) run.glyphs.get(i).id);
+        if (g != null) run.glyphs.set(i, g);
+      }
+    }
   }
 
   @Override

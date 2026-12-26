@@ -113,6 +113,12 @@ namespace UnityEngine
         public float r, g, b, a;
         public Color(float r, float g, float b, float a) { this.r = r; this.g = g; this.b = b; this.a = a; }
         public static Color white => default;
+        public static Color clear => default;
+    }
+
+    public struct Rect
+    {
+        public Rect(float x, float y, float width, float height) { }
     }
 
     public struct Color32
@@ -170,6 +176,8 @@ namespace UnityEngine
     public class Material : Object
     {
         public Material(Shader shader) { }
+        public Material(Material source) { }
+        public bool SetPass(int pass) => true;
         public Texture mainTexture { get; set; }
         public void SetFloat(string name, float value) { }
     }
@@ -184,16 +192,45 @@ namespace UnityEngine
         public FilterMode filterMode { get; set; }
     }
 
-    public enum TextureFormat { RGBA32 = 4 }
+    public enum TextureFormat { Alpha8 = 1, RGBA32 = 4 }
     public enum TextureWrapMode { Repeat = 0, Clamp = 1, Mirror = 2, MirrorOnce = 3 }
     public enum FilterMode { Point = 0, Bilinear = 1, Trilinear = 2 }
 
     public sealed class Texture2D : Texture
     {
         public Texture2D(int width, int height, TextureFormat format, bool mipChain) { }
+        public Texture2D(int width, int height, TextureFormat format, bool mipChain, bool linear) { }
+        public void ReadPixels(Rect source, int destX, int destY) { }
+        public Color32[] GetPixels32() => new Color32[0];
+        public void SetPixelData<T>(T[] data, int mipLevel, int sourceDataStartIndex = 0) { }
+        public void Apply(bool updateMipmaps) { }
         public static Texture2D whiteTexture => null;
         public void SetPixels32(Color32[] colors) { }
         public void Apply() { }
+    }
+
+    public enum RenderTextureFormat { ARGB32 = 0 }
+    public enum RenderTextureReadWrite { Default = 0, Linear = 1, sRGB = 2 }
+
+    public sealed class RenderTexture : Texture
+    {
+        public static RenderTexture active { get; set; }
+        public static RenderTexture GetTemporary(int width, int height, int depthBuffer, RenderTextureFormat format, RenderTextureReadWrite readWrite) => null;
+        public static void ReleaseTemporary(RenderTexture temp) { }
+    }
+
+    public static class GL
+    {
+        public const int QUADS = 7;
+        public static void PushMatrix() { }
+        public static void PopMatrix() { }
+        public static void LoadPixelMatrix(float left, float right, float bottom, float top) { }
+        public static void Clear(bool clearDepth, bool clearColor, Color backgroundColor) { }
+        public static void Begin(int mode) { }
+        public static void End() { }
+        public static void Color(Color c) { }
+        public static void TexCoord2(float x, float y) { }
+        public static void Vertex3(float x, float y, float z) { }
     }
 
     public static class ImageConversion
@@ -226,6 +263,7 @@ namespace UnityEngine
         public Material[] sharedMaterials { get; set; }
         public int sortingOrder { get; set; }
         public Bounds bounds => default;
+        public Bounds localBounds => default;
     }
 
     public sealed class MeshRenderer : Renderer { }
@@ -233,8 +271,51 @@ namespace UnityEngine
     public sealed class Font : Object
     {
         public Material material => null;
+        public int fontSize => 0;
+        public int ascent => 0;
+        public void RequestCharactersInTexture(string characters, int size) { }
+        public bool GetCharacterInfo(char ch, out CharacterInfo info, int size) { info = default; return false; }
         public static string[] GetOSInstalledFontNames() => new string[0];
         public static Font CreateDynamicFontFromOSFont(string[] fontnames, int size) => null;
+    }
+
+    public struct CharacterInfo
+    {
+        public int advance => 0;
+        public int minX => 0;
+        public int maxX => 0;
+        public int minY => 0;
+        public int maxY => 0;
+        public Vector2 uvBottomLeft => default;
+        public Vector2 uvBottomRight => default;
+        public Vector2 uvTopLeft => default;
+        public Vector2 uvTopRight => default;
+    }
+
+    public enum HorizontalWrapMode { Wrap, Overflow }
+    public enum VerticalWrapMode { Truncate, Overflow }
+
+    public struct TextGenerationSettings
+    {
+        public Font font;
+        public Color color;
+        public int fontSize;
+        public float lineSpacing, scaleFactor;
+        public TextAnchor textAnchor;
+        public Vector2 generationExtents, pivot;
+        public HorizontalWrapMode horizontalOverflow;
+        public VerticalWrapMode verticalOverflow;
+    }
+
+    public struct UIVertex
+    {
+        public Vector3 position;
+    }
+
+    public sealed class TextGenerator
+    {
+        public bool Populate(string str, TextGenerationSettings settings) => true;
+        public IList<UIVertex> verts => new List<UIVertex>();
     }
 
     public enum TextAnchor { UpperLeft, UpperCenter, UpperRight, MiddleLeft, MiddleCenter, MiddleRight, LowerLeft, LowerCenter, LowerRight }
