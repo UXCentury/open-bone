@@ -3,6 +3,6 @@ packages:
   - "apps/*"
   - "examples"
   - "conformance"
-onlyBuiltDependencies:
-  - esbuild
-  - "@napi-rs/canvas"
+allowBuilds:
+  esbuild: true
+  "@napi-rs/canvas": true

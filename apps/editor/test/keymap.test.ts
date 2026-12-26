@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   STORAGE_KEY,
   ShortcutRegistry,
@@ -44,7 +44,18 @@ describe("platform", () => {
     expect(detectPlatform({ platform: "Win32" })).toBe("other");
     expect(detectPlatform({ platform: "Linux x86_64" })).toBe("other");
     expect(detectPlatform({ userAgent: "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)" })).toBe("mac");
-    expect(detectPlatform(undefined)).toBe("other");
+    expect(detectPlatform({})).toBe("other");
+  });
+
+  it("reads the browser's navigator by default, and copes without one", () => {
+    try {
+      vi.stubGlobal("navigator", { platform: "MacIntel" });
+      expect(detectPlatform()).toBe("mac");
+      vi.stubGlobal("navigator", undefined);
+      expect(detectPlatform()).toBe("other");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
