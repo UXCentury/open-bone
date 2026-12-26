@@ -2,6 +2,13 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
+## Unreleased
+
+- **Buttons no longer stay in their hover state after a tap** in the iOS, Android and Flutter views, and hovers end when
+  the mouse leaves the view on macOS, Android and Flutter.
+- iOS and Android: a touch the system cancels (a system gesture, a scrolling parent) no longer counts as a click. In
+  Flutter it no longer leaves the button pressed.
+
 ## 0.6.1 (2026-12-26)
 
 - **The SDL2, SDL3 and GLFW samples draw text**, in the document's own fonts, with outlines, tint, blend modes and
