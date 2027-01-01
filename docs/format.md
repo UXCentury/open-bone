@@ -204,6 +204,9 @@ machines, scripts, sounds and events are not brought in. Games can switch what i
 | `outline` | A line and/or glow around other slots, drawn as one shape behind them, at this slot's place in the draw order. `color`, `width` (thickness, slot-bone units), optional `glow` (how far a soft edge reaches past the line, default 0) and `glowColor` (default `color`). It goes around the slots after it, through the `end` slot (or to the end when `null`); with `slots` (optional, a list of slot ids) only around those of them, as a group. The slot's colour multiplies both colours, so keying it changes or fades the line. Slots with an additive, multiply or screen blend, particles and text get no outline |
 | `path` | A cubic bezier spline: `vertices` flat, three points per knot `[inX, inY, x, y, outX, outY]`, optional `weights` like a mesh, `closed`, `color` |
 
+The 3.8–4.2 skeleton JSON importer maps a clipping attachment that names its own slot as its end to `end: null`.
+This keeps the mask active for all following slots.
+
 ### Text
 
 ```jsonc

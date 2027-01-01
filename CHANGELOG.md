@@ -28,6 +28,7 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 - Skeleton JSON import now preserves the solve order when the first constraint omits `order`. This fixes poses
   where IK ran before another constraint moved its target.
 - Importing 3.8 skeleton JSON no longer makes bones spin the long way when rotations cross 180 degrees.
+- Skeleton JSON masks that name their own slot as the end now clip the remaining slots after import.
 
 ## 0.6.3 (2026-12-31)
 

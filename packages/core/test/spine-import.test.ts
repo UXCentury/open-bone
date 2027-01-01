@@ -331,6 +331,29 @@ describe("skeleton JSON import", () => {
     expect(validate(doc).filter((i) => i.level === "error")).toEqual([]);
   });
 
+  it.each([
+    { end: "mask", clipped: [true, true] },
+    { end: "first", clipped: [true, false] },
+  ])("clips the right draw items with a mask ending at $end", ({ end, clipped }) => {
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      slots: ["mask", "first", "last"].map((name) => ({ name, bone: "root", attachment: name })),
+      skins: [{
+        name: "default",
+        attachments: {
+          mask: { mask: { type: "clipping", end, vertexCount: 3, vertices: [0, 0, 10, 0, 0, 10] } },
+          first: { first: { path: "body" } },
+          last: { last: { path: "body" } },
+        },
+      }],
+    }, IMAGES);
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    sk.updateWorldTransform();
+    expect(sk.drawList().map((item) => !!item.clip)).toEqual(clipped);
+  });
+
   it("keeps attachments whose images are missing, drawn empty, and lists them", () => {
     const { doc, missingImages } = importSpine(v41, {});
     expect(missingImages).toContain("body");

@@ -326,7 +326,8 @@ function readAttachment(ctx: Ctx, slot: SlotData, key: string, a: J, linked: Lin
       return { type: "point", name, x: a.x ?? 0, y: a.y ?? 0, rotation: a.rotation ?? 0 };
     case "clipping": {
       const v = readVertices(ctx, a.vertices ?? [], a.vertexCount ?? (a.vertices?.length ?? 0) / 2);
-      const end = a.end ? (ctx.slotByName.get(a.end)?.id ?? null) : null;
+      // A mask cannot encounter its own slot again later in the draw order.
+      const end = a.end && a.end !== slot.name ? (ctx.slotByName.get(a.end)?.id ?? null) : null;
       return { type: "clipping", name, vertices: v.weights ? weightedToLocalSafe(ctx, v.weights, slot.bone) : v.vertices, end, ...(a.inverse ? { inverse: true } : {}) };
     }
     default:
