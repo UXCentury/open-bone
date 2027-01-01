@@ -24,6 +24,8 @@ export interface AtlasCrop {
   name: string;
   /** Page file name as written in the atlas ("hero.png"). */
   page: string;
+  /** The source page stores premultiplied RGB. Restore straight alpha when cutting out a loose image. */
+  pma?: boolean;
   x: number;
   y: number;
   width: number;

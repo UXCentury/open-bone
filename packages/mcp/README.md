@@ -58,6 +58,9 @@ To watch the agent work, open the OpenBone editor and click **Connect MCP** in t
   the log of states, events, inputs and audio commands, read bone world positions, get size and draw-call statistics.
 - Export everything the editor's Export dialog makes (see [Tools](#tools)).
 
+When importing a skeleton from disk, atlas pages marked `pma: true` are converted to straight alpha as each
+region is cut out. This keeps translucent edges from darkening when drawn.
+
 ## Options
 
 | Flag | Default | What it does |

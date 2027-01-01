@@ -2,7 +2,7 @@ import { existsSync, statSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { createCanvas } from "@napi-rs/canvas";
-import { type AtlasCrop, type Id, type ImportResult, type PartMask, type SourceImage, importDragonBones, importSpine, isDragonBones, isSpineJson, parseDragonBonesAtlas, parseSpineAtlas } from "@openbone/core";
+import { type AtlasCrop, type Id, type ImportResult, type PartMask, type SourceImage, importDragonBones, importSpine, isDragonBones, isSpineJson, parseDragonBonesAtlas, parseSpineAtlas, unpremultiplyPixels } from "@openbone/core";
 import { decodeImage } from "./image-load.ts";
 
 /**
@@ -49,6 +49,12 @@ export async function cutAtlasFromDisk(crops: AtlasCrop[], atlasDir: string): Pr
     g.translate(c.offsetX + c.width / 2, c.offsetY + c.height / 2);
     g.rotate((-c.rotate * Math.PI) / 180);
     g.drawImage(page, c.x, c.y, pw, ph, -pw / 2, -ph / 2, pw, ph);
+    if (c.pma) {
+      const pixels = g.getImageData(0, 0, canvas.width, canvas.height);
+      unpremultiplyPixels(pixels.data);
+      g.resetTransform();
+      g.putImageData(pixels, 0, 0);
+    }
     images.set(c.name, { src: `data:image/png;base64,${canvas.toBuffer("image/png").toString("base64")}`, width: canvas.width, height: canvas.height });
   }
   return { images, missingPages: [...missing] };

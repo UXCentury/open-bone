@@ -198,6 +198,21 @@ Skeleton JSON in the 3.8–4.2 layout (with its `.atlas` or loose images) and Dr
 next to the JSON, cuts the atlas regions back into images and embeds them; the CLI does the same with
 `openbone import hero.json`.
 
+For the 3.8–4.2 layout, the importer fills in a missing constraint `order` with `0`. This keeps a constraint that
+moves an IK target ahead of an IK constraint with `order: 1`.
+The importer unwraps 3.8 rotation keys along the shortest arc. It preserves full turns in 4.x files.
+When a clipping attachment names its own slot as the end, the importer keeps the mask active through the last slot.
+Atlas region names keep trailing spaces. If the exact image path is missing, the importer also tries the path
+without trailing whitespace. Missing images keep their dimensions and use a transparent placeholder.
+`parseSpineAtlas` marks crops from premultiplied pages with `pma: true`. When extracting standalone images,
+call `unpremultiplyPixels` on the RGBA bytes of those crops before encoding.
+The importer preserves slot colour easing. When channels have separate curves, it uses the channel that
+changes most for each light or dark colour key.
+When a 4.x numeric curve leaves a value and returns to it, the importer can add one intermediate key to keep the motion.
+For 4.x skeleton JSON, time handles can lie outside the key span if time stays monotone. The importer warns
+when a curve reverses in time and clamps its time handles; handles that miss the span only by rounding are clamped silently.
+The importer keeps key and event times at the precision supplied in skeleton JSON.
+
 ```ts
 import { writeFileSync } from "node:fs";
 import { serialize } from "@openbone/core";

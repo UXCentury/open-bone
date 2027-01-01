@@ -1,7 +1,7 @@
 import { influenceValues } from "../deform-layout.ts";
 import { createDocument, newId, normalizeDocument } from "../document.ts";
 import { syncLinkedMeshes } from "../linked.ts";
-import { apply as applyM, invert } from "../math.ts";
+import { apply as applyM, invert, lerp, parseHex, wrapDeg } from "../math.ts";
 import { setupWorld } from "../setup.ts";
 import type {
   AnimationData,
@@ -41,7 +41,7 @@ import { type AtlasCrop, type ImportResult, type SourceImage, findSourceImage, h
 // biome-ignore lint: source JSON is untyped
 type J = any;
 
-const TRANSPARENT_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+const TRANSPARENT_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
 /** True for JSON that looks like this skeleton format (not an OpenBone document, not DragonBones). */
 export function isSpineJson(j: unknown): boolean {
@@ -93,6 +93,7 @@ export function parseSpineAtlas(text: string): ParsedSpineAtlas {
     out.crops.push({
       name,
       page: page.name,
+      ...(page.pma ? { pma: true } : {}),
       x,
       y,
       width: w,
@@ -122,7 +123,8 @@ export function parseSpineAtlas(text: string): ParsedSpineAtlas {
         out.pages.push(page);
         expectPage = false;
       } else {
-        regionName = line;
+        // A trailing space can be part of the attachment path in the skeleton JSON.
+        regionName = raw.trimStart();
         region = {};
       }
       continue;
@@ -176,6 +178,7 @@ interface Ctx {
   warnings: Set<string>;
   missing: Set<string>;
   images: Map<string, SourceImage> | Record<string, SourceImage>;
+  paddedImages: Map<string, SourceImage>;
   imageIds: Map<string, Id>;
   boneByName: Map<string, BoneData>;
   bonesByIndex: BoneData[];
@@ -197,7 +200,10 @@ function imageFor(ctx: Ctx, path: string, w: number, h: number): Id {
   const key = imageKey(path);
   const known = ctx.imageIds.get(key);
   if (known) return known;
-  const src = findSourceImage(ctx.images, path);
+  const trimmed = path.trimEnd();
+  const src = findSourceImage(ctx.images, path)
+    ?? (trimmed !== path ? findSourceImage(ctx.images, trimmed) : undefined)
+    ?? findSourceImage(ctx.paddedImages, trimmed);
   const img: ImageAsset = src
     ? { id: newId("img"), name: key, src: src.src, width: src.width, height: src.height }
     : { id: newId("img"), name: key, src: TRANSPARENT_PNG, width: Math.max(1, Math.round(w || 1)), height: Math.max(1, Math.round(h || 1)) };
@@ -326,7 +332,8 @@ function readAttachment(ctx: Ctx, slot: SlotData, key: string, a: J, linked: Lin
       return { type: "point", name, x: a.x ?? 0, y: a.y ?? 0, rotation: a.rotation ?? 0 };
     case "clipping": {
       const v = readVertices(ctx, a.vertices ?? [], a.vertexCount ?? (a.vertices?.length ?? 0) / 2);
-      const end = a.end ? (ctx.slotByName.get(a.end)?.id ?? null) : null;
+      // A mask cannot encounter its own slot again later in the draw order.
+      const end = a.end && a.end !== slot.name ? (ctx.slotByName.get(a.end)?.id ?? null) : null;
       return { type: "clipping", name, vertices: v.weights ? weightedToLocalSafe(ctx, v.weights, slot.bone) : v.vertices, end, ...(a.inverse ? { inverse: true } : {}) };
     }
     default:
@@ -366,10 +373,48 @@ function curveOf(ctx: Ctx, keys: J[], k: number, vi: number, v0: number, v1: num
   const [cx1, cy1, cx2, cy2] = c.slice(vi * 4, vi * 4 + 4);
   const dt = t1 - t0 || 1;
   const dv = v1 - v0;
-  const nx1 = Math.min(1, Math.max(0, (cx1 - t0) / dt));
-  const nx2 = Math.min(1, Math.max(0, (cx2 - t0) / dt));
   if (Math.abs(dv) < 1e-9) return "linear";
-  return [r4(nx1), r4((cy1 - v0) / dv), r4(nx2), r4((cy2 - v0) / dv)];
+  const [h1, h2] = timeHandles(ctx, t0, t1, cx1, cx2);
+  // Handles inside the key span are rounded; outlying ones are kept as they are.
+  const inside = h1 >= t0 && h1 <= t1 && h2 >= t0 && h2 <= t1;
+  const norm = (t: number) => (inside ? r4((t - t0) / dt) : (t - t0) / dt);
+  const x1 = norm(h1);
+  const x2 = norm(h2);
+  return [x1, r4((cy1 - v0) / dv), x2, r4((cy2 - v0) / dv)];
+}
+
+/** Seconds a time handle may miss the key span by because the file's times and handles were rounded differently. */
+const HANDLE_ROUNDING = 1e-3;
+
+/**
+ * Time handles (seconds) between keys at `t0` and `t1`. Outlying handles stay while time keeps moving forward; when it
+ * would go backwards they are clamped to the key span, with a warning unless rounding explains the miss.
+ */
+function timeHandles(ctx: Ctx, t0: number, t1: number, h1: number, h2: number): [number, number] {
+  const dt = t1 - t0 || 1;
+  const x1 = (h1 - t0) / dt;
+  const x2 = (h2 - t0) / dt;
+  // The time derivative divided by 3 is x1(1-s)² + 2(x2-x1)s(1-s) + (1-x2)s².
+  // It stays non-negative when x1 and 1-x2 are non-negative and x2-x1 >= -sqrt(x1*(1-x2)).
+  if (x1 >= 0 && x2 <= 1 && x2 - x1 >= -Math.sqrt(x1 * (1 - x2))) return [h1, h2];
+  const clamp = (t: number) => Math.min(t1, Math.max(t0, t));
+  // Try again with only the handles that rounding explains moved onto the span.
+  const snap = (t: number) => (Math.abs(t - clamp(t)) <= HANDLE_ROUNDING ? clamp(t) : t);
+  const s1 = snap(h1);
+  const s2 = snap(h2);
+  if (s1 !== h1 || s2 !== h2) return timeHandles(ctx, t0, t1, s1, s2);
+  ctx.warnings.add("Some curves go backwards in time. Their time handles were clamped to the key span.");
+  return [clamp(h1), clamp(h2)];
+}
+
+/** The two halves of a cubic at parameter t, sharing the middle point. */
+function splitAxis(a: number, b: number, c: number, d: number, t: number) {
+  const ab = lerp(a, b, t);
+  const bc = lerp(b, c, t);
+  const cd = lerp(c, d, t);
+  const left = lerp(ab, bc, t);
+  const right = lerp(bc, cd, t);
+  return [ab, left, lerp(left, right, t), right, cd];
 }
 
 /**
@@ -378,11 +423,38 @@ function curveOf(ctx: Ctx, keys: J[], k: number, vi: number, v0: number, v1: num
  */
 function numberKeys(ctx: Ctx, keys: J[], read: (k: J) => number, abs: (v: number) => number, vi = 0): Key<number>[] {
   const raw = keys.map(read);
-  return keys.map((k, i) => ({
-    time: r4(k.time ?? 0),
-    value: r4(abs(raw[i])),
-    curve: curveOf(ctx, keys, i, vi, raw[i], raw[i + 1] ?? raw[i]),
-  }));
+  const out: Key<number>[] = [];
+  keys.forEach((k, i) => {
+    const key: Key<number> = {
+      time: k.time ?? 0,
+      value: r4(abs(raw[i])),
+      curve: curveOf(ctx, keys, i, vi, raw[i], raw[i + 1] ?? raw[i]),
+    };
+    out.push(key);
+    // Equal endpoints cannot encode a bump with normalised value handles. Split the absolute cubic once.
+    if (!ctx.v4 || !keys[i + 1] || raw[i] !== raw[i + 1] || !Array.isArray(k.curve) || k.curve.length < vi * 4 + 4) return;
+    const [h1, y1, h2, y2] = k.curve.slice(vi * 4, vi * 4 + 4);
+    const a = y1 - raw[i];
+    const b = y2 - raw[i];
+    if (a === 0 && b === 0) return;
+    const end = keys[i + 1].time ?? 0;
+    if (end <= key.time) return;
+    const [x1, x2] = timeHandles(ctx, key.time, end, h1, h2);
+    // Opposite handles can cancel at the midpoint. Split on the side of the larger handle instead.
+    const t = a * b >= 0 ? 0.5 : Math.abs(a) > Math.abs(b) ? 0.25 : 0.75;
+    const [xa, xb, time, xc, xd] = splitAxis(key.time, x1, x2, end, t);
+    const [ya, yb, dy, yc, yd] = splitAxis(0, a, b, 0, t);
+    if (time <= key.time || time >= end || Math.abs(dy) < 1e-9) return;
+    const left = time - key.time;
+    const right = end - time;
+    key.curve = [(xa - key.time) / left, ya / dy, (xb - key.time) / left, yb / dy];
+    out.push({
+      time,
+      value: r4(abs(raw[i] + dy)),
+      curve: [(xc - time) / right, 1 - yc / dy, (xd - time) / right, 1 - yd / dy],
+    });
+  });
+  return out;
 }
 
 const differs = (keys: Key<number>[], setup: number) => keys.some((k) => Math.abs(k.value - setup) > 1e-6) || keys.length > 1;
@@ -413,6 +485,7 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     warnings: new Set(),
     missing: new Set(),
     images,
+    paddedImages: new Map(),
     imageIds: new Map(),
     boneByName: new Map(),
     bonesByIndex: [],
@@ -427,6 +500,12 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     slowPaths: new Set(),
     world: null,
   };
+
+  // An unpadded path could already resolve a padded atlas name when the parser trimmed every line.
+  for (const [name, image] of images instanceof Map ? images : Object.entries(images)) {
+    const trimmed = name.trimEnd();
+    if (trimmed !== name && !ctx.paddedImages.has(trimmed)) ctx.paddedImages.set(trimmed, image);
+  }
 
   // Artboard from the setup-pose bounds, with a margin.
   const sk = j.skeleton ?? {};
@@ -492,7 +571,8 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     ctx.eventByName.set(name, ev);
   }
 
-  // Constraints
+  // The source defaults an omitted order to zero. OpenBone would use the index in the grouped list.
+  const readOrder = (c: J): number => (typeof c.order === "number" ? c.order : 0);
   const v4 = ctx.v4;
   for (const c of (j.ik ?? []) as J[]) {
     const bones = ((c.bones ?? []) as string[]).map((n) => ctx.boneByName.get(n)?.id).filter((x): x is Id => !!x);
@@ -504,7 +584,7 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     const ik: IkConstraintData = {
       id: newId("ik"),
       name: String(c.name),
-      ...(typeof c.order === "number" ? { order: c.order } : {}),
+      order: readOrder(c),
       bones,
       target: target.id,
       mix: c.mix ?? 1,
@@ -536,7 +616,7 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     const t: TransformConstraintData = {
       id: newId("transform"),
       name: String(c.name),
-      ...(typeof c.order === "number" ? { order: c.order } : {}),
+      order: readOrder(c),
       bones,
       target: target.id,
       mixRotate: v4 ? (c.mixRotate ?? 1) : (c.rotateMix ?? 1),
@@ -573,7 +653,7 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     const p: PathConstraintData = {
       id: newId("path"),
       name: String(c.name),
-      ...(typeof c.order === "number" ? { order: c.order } : {}),
+      order: readOrder(c),
       bones,
       target: target.id,
       positionMode: c.positionMode === "fixed" ? "fixed" : "percent",
@@ -600,7 +680,7 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     const p: PhysicsConstraintData = {
       id: newId("physics"),
       name: String(c.name),
-      ...(typeof c.order === "number" ? { order: c.order } : {}),
+      order: readOrder(c),
       bone: bone.id,
       x: c.x ?? 0,
       y: c.y ?? 0,
@@ -757,9 +837,18 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
     for (const [type, keys] of Object.entries(props)) {
       if (!Array.isArray(keys) || !keys.length) continue;
       switch (type) {
-        case "rotate":
-          push("rotation", numberKeys(ctx, keys, (k) => (v4 ? (k.value ?? 0) : (k.angle ?? 0)), (v) => bone.rotation + v));
+        case "rotate": {
+          const rotation = numberKeys(ctx, keys, (k) => (v4 ? (k.value ?? 0) : (k.angle ?? 0)), (v) => bone.rotation + v);
+          // 3.8 stores angles on a circle. Unwrap adjacent keys before linear interpolation in OpenBone.
+          if (!v4) {
+            for (let i = 1; i < rotation.length; i++) {
+              const prev = rotation[i - 1].value;
+              rotation[i].value = r4(prev + wrapDeg(rotation[i].value - prev));
+            }
+          }
+          push("rotation", rotation);
           break;
+        }
         case "translate":
           push("x", numberKeys(ctx, keys, (k) => k.x ?? 0, (v) => bone.x + v, 0));
           push("y", numberKeys(ctx, keys, (k) => k.y ?? 0, (v) => bone.y + v, 1));
@@ -791,7 +880,7 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
           push("shearY", numberKeys(ctx, keys, (k) => k.value ?? 0, (v) => bone.shearY + v));
           break;
         case "inherit":
-          tl.push({ target: "bone", id: bone.id, property: "inherit", keys: keys.map((k) => ({ time: r4(k.time ?? 0), value: INHERIT[k.inherit ?? "normal"] ?? "normal", curve: "stepped" as const })) });
+          tl.push({ target: "bone", id: bone.id, property: "inherit", keys: keys.map((k) => ({ time: k.time ?? 0, value: INHERIT[k.inherit ?? "normal"] ?? "normal", curve: "stepped" as const })) });
           break;
         default:
           ctx.warnings.add(`Bone timeline "${type}" is not supported; skipped.`);
@@ -808,8 +897,27 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
     }
     const setupRgb = slot.color.slice(1, 7);
     const setupA = slot.color.length > 7 ? slot.color.slice(7, 9) : "ff";
-    const colorKeys = (keys: J[], col: (k: J) => string): Key<Hex>[] =>
-      keys.map((k, i) => ({ time: r4(k.time ?? 0), value: color(col(k)), curve: keys[i + 1] ? (k.curve === "stepped" ? "stepped" : "linear") : "linear" }));
+    const colorKeys = (keys: J[], col: (k: J) => string, offset: number | "alpha" = 0): Key<Hex>[] => {
+      const values = keys.map((k) => color(col(k)));
+      return keys.map((k, i) => {
+        const next = keys[i + 1];
+        let curve: Curve;
+        if (!v4 || !next || !Array.isArray(k.curve)) {
+          curve = curveOf(ctx, keys, i, 0, 0, 1);
+        } else if (offset === "alpha") {
+          curve = curveOf(ctx, keys, i, 0, k.value ?? 1, next.value ?? 1);
+        } else {
+          // One OpenBone colour key shares its easing across channels: the one that changes most is the one seen.
+          const from = parseHex(values[i]);
+          const to = parseHex(values[i + 1]);
+          const change = from.map((v, j) => Math.abs(to[j] - v));
+          const most = Math.max(...change);
+          const channel = change.indexOf(most);
+          curve = most === 0 ? "linear" : curveOf(ctx, keys, i, offset + channel, from[channel], to[channel]);
+        }
+        return { time: k.time ?? 0, value: values[i], curve };
+      });
+    };
     const alphaHex = (v: number) =>
       Math.round(Math.max(0, Math.min(1, v)) * 255)
         .toString(16)
@@ -818,7 +926,7 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
       if (!Array.isArray(keys) || !keys.length) continue;
       switch (type) {
         case "attachment":
-          tl.push({ target: "slot", id: slot.id, property: "attachment", keys: keys.map((k) => ({ time: r4(k.time ?? 0), value: k.name ?? null, curve: "stepped" as const })) });
+          tl.push({ target: "slot", id: slot.id, property: "attachment", keys: keys.map((k) => ({ time: k.time ?? 0, value: k.name ?? null, curve: "stepped" as const })) });
           break;
         case "color":
         case "rgba":
@@ -830,13 +938,13 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
           break;
         case "alpha":
           if (props.rgb) break;
-          tl.push({ target: "slot", id: slot.id, property: "color", keys: colorKeys(keys, (k) => `${setupRgb}${alphaHex(k.value ?? 1)}`) });
+          tl.push({ target: "slot", id: slot.id, property: "color", keys: colorKeys(keys, (k) => `${setupRgb}${alphaHex(k.value ?? 1)}`, "alpha") });
           break;
         case "twoColor":
         case "rgba2":
         case "rgb2":
           tl.push({ target: "slot", id: slot.id, property: "color", keys: colorKeys(keys, (k) => (type === "rgb2" ? `${(k.light ?? "ffffff").slice(0, 6)}${setupA}` : (k.light ?? "ffffffff"))) });
-          tl.push({ target: "slot", id: slot.id, property: "dark", keys: colorKeys(keys, (k) => (k.dark ?? "000000").slice(0, 6)) });
+          tl.push({ target: "slot", id: slot.id, property: "dark", keys: colorKeys(keys, (k) => (k.dark ?? "000000").slice(0, 6), type === "rgb2" ? 3 : 4) });
           break;
         default:
           ctx.warnings.add(`Slot timeline "${type}" is not supported; skipped.`);
@@ -850,7 +958,7 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
     if (!c || !keys.length) continue;
     const mix = numberKeys(ctx, keys, (k) => k.mix ?? 1, (v) => v, 0);
     const soft = numberKeys(ctx, keys, (k) => k.softness ?? 0, (v) => v, 1);
-    const step = (f: (k: J) => number): Key<number>[] => keys.map((k) => ({ time: r4(k.time ?? 0), value: f(k), curve: "stepped" as const }));
+    const step = (f: (k: J) => number): Key<number>[] => keys.map((k) => ({ time: k.time ?? 0, value: f(k), curve: "stepped" as const }));
     if (differs(mix, c.mix)) tl.push({ target: "ik", id: c.id, property: "mix", keys: mix });
     if (differs(soft, c.softness)) tl.push({ target: "ik", id: c.id, property: "softness", keys: soft });
     const bend = step((k) => ((k.bendPositive ?? true) ? 1 : -1));
@@ -940,7 +1048,7 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
         const perInfluence = !!weights?.some((list) => list.length !== 1);
         const verts = att.type === "mesh" || att.type === "path" || att.type === "boundingBox" ? att.vertices.length / 2 : 0;
         const keys: Key<number[]>[] = t.deform.map((k: J, i: number) => ({
-          time: r4(k.time ?? 0),
+          time: k.time ?? 0,
           value: deformOffsets(k, perInfluence ? influenceValues(weights!) : verts * 2),
           curve: curveOf(ctx, t.deform!, i, 0, 0, 1),
         }));
@@ -958,14 +1066,14 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
       if (/reverse/i.test(mode)) ctx.warnings.add("Reversed sequence modes play forward in OpenBone.");
       const keys: Key<number>[] = [];
       t.sequence.forEach((k: J, i: number) => {
-        const time = r4(k.time ?? 0);
+        const time = k.time ?? 0;
         const index = k.index ?? 0;
         const m = String(k.mode ?? "hold");
         const next = t.sequence![i + 1];
-        if (m === "hold" || !next || !(k.delay > 0)) keys.push({ time, value: index, curve: "stepped" });
+        const end = (next?.time ?? 0) - 1e-4;
+        if (m === "hold" || end <= time || !(k.delay > 0)) keys.push({ time, value: index, curve: "stepped" });
         else {
           keys.push({ time, value: index, curve: "linear" });
-          const end = r4((next.time ?? 0) - 1e-4);
           keys.push({ time: end, value: r4(index + (end - time) / k.delay), curve: "stepped" });
         }
       });
@@ -982,7 +1090,7 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
       target: "drawOrder",
       id: "skeleton",
       property: "order",
-      keys: order.map((k) => ({ time: r4(k.time ?? 0), value: drawOrderFromOffsets(slots.length, (k.offsets ?? []).map((o: J) => ({ slot: index.get(o.slot) ?? -1, offset: o.offset ?? 0 }))).map((i) => slots[i].id), curve: "stepped" as const })),
+      keys: order.map((k) => ({ time: k.time ?? 0, value: drawOrderFromOffsets(slots.length, (k.offsets ?? []).map((o: J) => ({ slot: index.get(o.slot) ?? -1, offset: o.offset ?? 0 }))).map((i) => slots[i].id), curve: "stepped" as const })),
     });
   }
 
@@ -991,7 +1099,7 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
     const ev = ctx.eventByName.get(e.name);
     if (!ev) continue;
     anim.events.push({
-      time: r4(e.time ?? 0),
+      time: e.time ?? 0,
       event: ev.id,
       ...(e.int !== undefined && e.int !== ev.int ? { int: e.int } : {}),
       ...(e.float !== undefined && e.float !== ev.float ? { float: e.float } : {}),

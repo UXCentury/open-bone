@@ -142,6 +142,9 @@ in one list sorted by a key: `order` when set, otherwise the constraint's index 
 anywhere this is exactly the default order. The `setConstraintOrder` op writes `order` 0..n-1 on every constraint (an
 empty list removes them all); constraints added afterwards get the next number.
 
+When importing skeleton JSON in the 3.8–4.2 layout, the importer writes `order: 0` for any constraint that omits
+the field. This preserves the source order across constraint kinds.
+
 ### Reference scale
 
 `skeleton.referenceScale` (default 100) is the size, in percent, the rig's physics and IK values were made for:
@@ -200,6 +203,9 @@ machines, scripts, sounds and events are not brought in. Games can switch what i
 | `clipping` | A mask polygon `vertices` plus `end`: the slots after it in draw order, through the `end` slot (or to the end when `null`), are drawn only inside the outline. With `inverse: true` (optional, default false) they are drawn only *outside* it instead, for cut-outs and holes. The mask itself is not drawn, and one mask is active at a time |
 | `outline` | A line and/or glow around other slots, drawn as one shape behind them, at this slot's place in the draw order. `color`, `width` (thickness, slot-bone units), optional `glow` (how far a soft edge reaches past the line, default 0) and `glowColor` (default `color`). It goes around the slots after it, through the `end` slot (or to the end when `null`); with `slots` (optional, a list of slot ids) only around those of them, as a group. The slot's colour multiplies both colours, so keying it changes or fades the line. Slots with an additive, multiply or screen blend, particles and text get no outline |
 | `path` | A cubic bezier spline: `vertices` flat, three points per knot `[inX, inY, x, y, outX, outY]`, optional `weights` like a mesh, `closed`, `color` |
+
+The 3.8–4.2 skeleton JSON importer maps a clipping attachment that names its own slot as its end to `end: null`.
+This keeps the mask active for all following slots.
 
 ### Text
 
@@ -265,6 +271,18 @@ A `particles` attachment is an emitter on the slot's bone. Ranges are `[min, max
 An animation has a `duration`, `timelines`, `events` and optional `audio` keys. It may also carry `export: false`
 (left out of exports unless picked), `color` (for the editor's lists) and `markers`: `[{ "time", "name", "color?" }]`,
 named points in time shown on the editor's timeline. Runtimes ignore `color` and `markers`.
+
+When importing skeleton JSON:
+
+- 3.8 rotation keys follow the shortest arc: angles of 170° and −170° become 170° and 190° before adding the setup
+  rotation. In 4.x, the authored turns are kept.
+- A colour key has one easing curve. For separate 4.x channel curves, the channel that changes most sets it. Light and
+  dark keys are handled separately.
+- A 4.x numeric curve between equal values can still move in between. It is split into two segments, so each can use
+  normalised value handles.
+- A 4.x time handle outside the key span is kept while time still moves forward. Otherwise it is clamped to the span,
+  with a warning unless it misses only by rounding.
+- Key and event times are kept as they are: rounding them can move a stepped change past the frame that should show it.
 
 | `target` | `property` | Notes |
 |---|---|---|
@@ -352,6 +370,11 @@ when it ends. Binary files store embedded audio as raw bytes.
 
 Images are embedded as `data:` URIs or stored as paths relative to the `.obone` file. An image whose `src` is `""`
 exists only in the atlas.
+
+When importing skeleton JSON, the importer keeps trailing spaces in atlas region names. It uses a transparent
+placeholder for missing images and reports their paths in `missingImages`.
+The skeleton JSON importer converts crops from atlas pages marked `pma: true` to straight alpha when saving
+them as standalone images. Each page supplies its own flag.
 
 The optional atlas (set with the `setAtlas` op) has `pages`, packed textures, and `regions`, each saying where an image
 lives in a page:

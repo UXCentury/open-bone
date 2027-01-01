@@ -1,14 +1,15 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { validate } from "@openbone/core";
+import { parseSpineAtlas, validate } from "@openbone/core";
 import { describe, expect, it } from "vitest";
 import { readZip } from "@openbone/export";
 import { exportFile } from "../src/export.ts";
 import { type RenderRequest, packAtlas, packAtlasFull, packAtlasScales, renderPng } from "../src/render.ts";
+import { cutAtlasFromDisk } from "../src/skeleton-import.ts";
 import { ProjectSession } from "../src/session.ts";
 
 const examples = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples");
@@ -20,6 +21,30 @@ async function pixels(png: Buffer) {
   g.drawImage(img, 0, 0);
   return g.getImageData(0, 0, img.width, img.height).data;
 }
+
+it("restores straight alpha only for regions cut from premultiplied pages", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "openbone-pma-"));
+  try {
+    const page = createCanvas(2, 2);
+    const g = page.getContext("2d");
+    g.fillStyle = "rgba(128, 0, 0, 0.5)";
+    g.fillRect(0, 0, 2, 2);
+    const png = page.toBuffer("image/png");
+    for (const name of ["a.png", "b.png"]) writeFileSync(path.join(dir, name), png);
+    const { crops } = parseSpineAtlas("a.png\nsize:2,2\npma:true\nedge\nbounds:0,0,2,2\n\nb.png\nsize:2,2\nnormal\nbounds:0,0,2,2\n");
+    const { images } = await cutAtlasFromDisk(crops, dir);
+    const read = (name: string) => pixels(Buffer.from(images.get(name)!.src.split(",")[1], "base64"));
+    const edge = await read("edge");
+    const normal = await read("normal");
+    for (let i = 0; i < edge.length; i += 4) {
+      expect(edge[i]).toBeGreaterThanOrEqual(252);
+      expect(edge[i + 3]).toBe(normal[i + 3]);
+    }
+    expect(normal).toEqual(await pixels(png));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 /** Largest channel difference and the share of pixels differing by more than 8/255. */
 function diff(a: Uint8ClampedArray, b: Uint8ClampedArray) {

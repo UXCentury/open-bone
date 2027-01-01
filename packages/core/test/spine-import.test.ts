@@ -1,5 +1,6 @@
+import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
-import { drawOrderFromOffsets, importSpine, isSpineJson, parseSpineAtlas, validate } from "../src/index.ts";
+import { constraintOrder, drawOrderFromOffsets, importSpine, isSpineJson, parseSpineAtlas, validate } from "../src/index.ts";
 import type { OpenBoneDocument, Timeline } from "../src/index.ts";
 import { Skeleton, applyAnimation } from "../../runtime/src/index.ts";
 
@@ -113,6 +114,42 @@ describe("skeleton JSON import", () => {
     expect(validate(doc).filter((i) => i.level === "error")).toEqual([]);
   });
 
+  it("moves the target before solving IK when the transform omits order", () => {
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [
+        { name: "root" },
+        { name: "arm", parent: "root", length: 10 },
+        { name: "target", parent: "root", x: 10 },
+        { name: "goal", parent: "root", y: 10 },
+      ],
+      ik: [{ name: "aim", bones: ["arm"], target: "target", order: 1 }],
+      transform: [{ name: "move", bones: ["target"], target: "goal" }],
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    sk.updateWorldTransform();
+    const arm = sk.findBone("arm")!.world;
+    expect(arm.a).toBeCloseTo(0);
+    expect(arm.c).toBeCloseTo(1);
+    expect(doc.skeleton.ik[0].order).toBe(1);
+  });
+
+  it.each([
+    { kind: "ik", data: { bones: ["b"], target: "root" } },
+    { kind: "transform", data: { bones: ["b"], target: "root" } },
+    { kind: "path", data: { bones: ["b"], target: "track" } },
+    { kind: "physics", data: { bone: "b" } },
+  ])("imports an omitted $kind order as zero", ({ kind, data }) => {
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }, { name: "b", parent: "root" }],
+      slots: [{ name: "track", bone: "root" }],
+      [kind]: [{ name: "test", ...data }],
+    });
+    expect(constraintOrder(doc.skeleton)[0].data.order).toBe(0);
+  });
+
   it("keeps weighted meshes where they were and links linked meshes to their parent", () => {
     const { doc } = importSpine(v41, IMAGES);
     const sk = new Skeleton(doc);
@@ -136,6 +173,35 @@ describe("skeleton JSON import", () => {
     expect(alt.type === "mesh" && doc.images.find((i) => i.id === alt.image)?.name).toBe("arm-alt");
   });
 
+  it.each([
+    { x1: 1.1, x2: 0.4 },
+    { x1: 0.6, x2: -0.1 },
+  ])("keeps monotone time curves with handles $x1 and $x2 outside the key span", ({ x1, x2 }) => {
+    const translatex = [{ curve: [x1, 1, x2, 2] }, { time: 1, value: 3 }];
+    const { doc, warnings } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      animations: { move: { bones: { root: { translatex } } } },
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    // At parameter 1/2 the cubic has weights 1/8, 3/8, 3/8, 1/8.
+    applyAnimation(sk, doc.animations[0], (3 * x1 + 3 * x2 + 1) / 8);
+    expect(sk.findBone("root")!.x).toBeCloseTo(1.5, 3);
+    expect(warnings).toEqual([]);
+  });
+
+  it("reports time reversals and keeps a single-valued fallback", () => {
+    const translatex = [{ curve: [2, 0, -1, 1] }, { time: 1, value: 1 }];
+    const { doc, warnings } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      animations: { move: { bones: { root: { translatex } } } },
+    });
+    expect(tl(doc, "move", "bone", "root", "x")!.keys[0].curve).toEqual([1, 0, 0, 1]);
+    expect(warnings.some((w) => w.includes("backwards in time"))).toBe(true);
+  });
+
   it("turns offsets from the setup pose into absolute keys and normalises curves", () => {
     const { doc } = importSpine(v41, IMAGES);
     const rot = tl(doc, "walk", "bone", "arm", "rotation")!;
@@ -156,6 +222,107 @@ describe("skeleton JSON import", () => {
     expect(names).toEqual(["arm", "body", "fx"]);
     const anim = doc.animations[0];
     expect(anim.events).toEqual([{ time: 0.3, event: doc.events[0].id, int: 2 }]);
+  });
+
+  it("keeps the normalised 3.8 colour curve on a slot", () => {
+    const { doc } = importSpine({
+      skeleton: { spine: "3.8.99" },
+      bones: [{ name: "root" }],
+      slots: [{ name: "s", bone: "root" }],
+      animations: { fade: { slots: { s: { color: [
+        { color: "ffffff00", curve: 0.25, c2: 0, c3: 0.75, c4: 0 },
+        { time: 1, color: "ffffffff" },
+      ] } } } },
+    });
+    expect(tl(doc, "fade", "slot", "s", "color")!.keys[0].curve).toEqual([0.25, 0, 0.75, 0]);
+  });
+
+  it("normalises a standalone alpha curve before converting opacity to bytes", () => {
+    const alpha = [{ value: 0.25, curve: [0.25, 0.25, 0.75, 0.5] }, { time: 1, value: 0.75 }];
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      slots: [{ name: "s", bone: "root" }],
+      animations: { fade: { slots: { s: { alpha } } } },
+    });
+    expect(tl(doc, "fade", "slot", "s", "color")!.keys[0].curve).toEqual([0.25, 0, 0.75, 0.5]);
+  });
+
+  it("reads the alpha handles of an RGBA fade and the dark handles of a two-colour key", () => {
+    const flat = [0.25, 1, 0.75, 1];
+    const rise = [0.25, 0, 0.75, 0];
+    const curve = [...flat, ...flat, ...flat, ...rise, ...rise, ...flat, ...flat];
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      slots: [{ name: "s", bone: "root", dark: "00ffff" }],
+      animations: { fade: { slots: { s: { rgba2: [
+        { light: "ffffff00", dark: "00ffff", curve },
+        { time: 1, light: "ffffffff", dark: "ffffff" },
+      ] } } } },
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    applyAnimation(sk, doc.animations[0], 0.5);
+    const slot = sk.findSlot("s")!;
+    expect(slot.color[3]).toBeCloseTo(0.125);
+    expect(slot.dark![0]).toBeCloseTo(0.125);
+  });
+
+  it("takes a colour's easing from the channel that changes most", () => {
+    const flat = [0.25, 1, 0.75, 1];
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      slots: [{ name: "s", bone: "root" }],
+      animations: { fade: { slots: { s: { rgba: [
+        { color: "feffff00", curve: [...flat, ...flat, ...flat, 0.25, 0, 0.75, 0] },
+        { time: 1, color: "ffffffff" },
+      ] } } } },
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    applyAnimation(sk, doc.animations[0], 0.5);
+    expect(sk.findSlot("s")!.color[3]).toBeCloseTo(0.125);
+  });
+
+  it.each([
+    { name: "a bump between equal values", curve: [0.133, 8, 0.2, 8], end: 0, time: 0.2, min: 5.5, max: 6.1 },
+    { name: "a change", curve: [0.133, 0, 0.3, 10], end: 10, time: 0.2333, min: 4, max: 6 },
+    { name: "a handle just past the end", curve: [0.2, 8, 0.334, 8], end: 0, time: 0.2667, min: 5.5, max: 6.1 },
+  ])("accepts time handles that miss the key span by rounding: $name", ({ curve, end, time, min, max }) => {
+    const { doc, warnings } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      animations: { a: { bones: { root: { translatex: [{ time: 0.1333, curve }, { time: 0.3333, value: end }] } } } },
+    });
+    expect(warnings).toEqual([]);
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    applyAnimation(sk, doc.animations[0], time);
+    expect(sk.findBone("root")!.x).toBeGreaterThan(min);
+    expect(sk.findBone("root")!.x).toBeLessThan(max);
+  });
+
+  it("keeps a bump whose time handles lie outside the key span, and clamps it when time would reverse", () => {
+    const at = (curve: number[], time: number) => {
+      const { doc, warnings } = importSpine({
+        skeleton: { spine: "4.2.0" },
+        bones: [{ name: "root" }],
+        animations: { a: { bones: { root: { translatex: [{ curve }, { time: 1 }] } } } },
+      });
+      const sk = new Skeleton(doc);
+      sk.setToSetupPose();
+      applyAnimation(sk, doc.animations[0], time);
+      return { x: sk.findBone("root")!.x, warnings };
+    };
+    // Handles 1.1 and 0.4: at s = 0.5 the time is (3 * 1.1 + 3 * 0.4 + 1) / 8 and the value 0.75 * 8.
+    const kept = at([1.1, 8, 0.4, 8], 0.6875);
+    expect(kept.warnings).toEqual([]);
+    expect(kept.x).toBeCloseTo(6, 3);
+    const reversed = at([-0.5, 8, 0.5, 8], 0.3125);
+    expect(reversed.warnings).toHaveLength(1);
+    expect(reversed.x).toBeCloseTo(6, 3);
   });
 
   it("keeps an offset per bone influence on weighted meshes and plays them", () => {
@@ -231,6 +398,84 @@ describe("skeleton JSON import", () => {
     [w.a, w.c, w.b, w.d].forEach((v, i) => expect(v).toBeCloseTo([0, 1, -2, 0][i]));
   });
 
+  it("keeps a 4.x value excursion even when both keys have the same value", () => {
+    const x = [1 / 3, 8, 2 / 3, -8];
+    const y = [1 / 3, 8, 2 / 3, 8];
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root", y: 10 }],
+      animations: { bob: { bones: { root: { translate: [{ curve: [...x, ...y] }, { time: 1 }] } } } },
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    const bone = sk.findBone("root")!;
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      applyAnimation(sk, doc.animations[0], t);
+      expect(bone.y).toBeCloseTo(10 + 24 * t * (1 - t), 3);
+      expect(bone.x).toBeCloseTo(24 * t * (1 - t) * (1 - 2 * t), 3);
+    }
+    expect(validate(doc).filter((i) => i.level === "error")).toEqual([]);
+  });
+
+  it("splits in curve time and applies the setup scale to the extra key", () => {
+    const scalex = [{ value: 1, curve: [0, 3, 0, 3] }, { time: 1, value: 1 }];
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root", scaleX: 2 }],
+      animations: { pulse: { bones: { root: { scalex } } } },
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    // x(t) = t³, so the value peaks one eighth of a second into the segment.
+    applyAnimation(sk, doc.animations[0], 0.125);
+    expect(sk.findBone("root")!.scaleX).toBeCloseTo(5);
+  });
+
+  it("keeps flat channels and stepped keys free of extra keys", () => {
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      animations: { hold: { bones: { root: { translatex: [
+        { curve: [0.25, 0, 0.75, 0] }, { time: 1, curve: "stepped" }, { time: 2 },
+      ] } } } },
+    });
+    const keys = tl(doc, "hold", "bone", "root", "x")!.keys;
+    expect(keys.map((k) => k.time)).toEqual([0, 1, 2]);
+    expect(keys[1].curve).toBe("stepped");
+  });
+
+  it("keeps stepped keys and events on the original time boundary", () => {
+    const time = 0.06666666;
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      events: { hit: {} },
+      animations: {
+        jump: {
+          bones: { root: { translatex: [{ curve: "stepped" }, { time, value: 10 }] } },
+          events: [{ name: "hit", time }],
+        },
+      },
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    const anim = doc.animations[0];
+    applyAnimation(sk, anim, time - 0.00001);
+    expect(sk.findBone("root")!.x).toBe(0);
+    applyAnimation(sk, anim, 2 / 30);
+    expect(sk.findBone("root")!.x).toBe(10);
+    expect(anim.events[0].time).toBe(time);
+  });
+
+  it("does not insert a sequence key before a very short interval", () => {
+    const input = structuredClone(v41);
+    const keys = input.animations.walk.attachments.default.fx.spark.sequence;
+    keys[1].time = 0.00005;
+    const { doc } = importSpine(input, IMAGES);
+    const seq = doc.animations[0].timelines.find((t) => t.target === "sequence")!;
+    expect(seq.keys.map((k) => k.time)).toEqual([0, 0.00005]);
+  });
+
   it("turns keyed image sequences into sequence attachments", () => {
     const { doc } = importSpine(v41, IMAGES);
     const fx = doc.skeleton.slots[2];
@@ -241,6 +486,29 @@ describe("skeleton JSON import", () => {
     expect(att.fps).toBe(10);
     const seq = doc.animations[0].timelines.find((t) => t.target === "sequence")!;
     expect(seq.keys.map((k) => k.value)).toEqual([0, 9.999, 1]);
+  });
+
+  it("takes the short arc across 180 degrees for 3.8 rotations", () => {
+    const { doc } = importSpine({
+      skeleton: { spine: "3.8.99" },
+      bones: [{ name: "root", rotation: 5 }],
+      animations: { turn: { bones: { root: { rotate: [{ angle: 170 }, { time: 1, angle: -170 }, { time: 2, angle: 170 }] } } } },
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    for (const time of [0.5, 1.5]) {
+      applyAnimation(sk, doc.animations[0], time);
+      expect(sk.findBone("root")!.rotation).toBeCloseTo(185);
+    }
+  });
+
+  it("keeps deliberate full turns in 4.x rotations", () => {
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      animations: { turn: { bones: { root: { rotate: [{ value: 0 }, { time: 1, value: 720 }] } } } },
+    });
+    expect(tl(doc, "turn", "bone", "root", "rotation")!.keys[1].value).toBe(720);
   });
 
   it("reads the 3.8 layout (angle keys, normalised curves, mixes, deform section)", () => {
@@ -272,14 +540,59 @@ describe("skeleton JSON import", () => {
     expect(validate(doc).filter((i) => i.level === "error")).toEqual([]);
   });
 
-  it("keeps attachments whose images are missing, drawn empty, and lists them", () => {
+  it.each([
+    { end: "mask", clipped: [true, true] },
+    { end: "first", clipped: [true, false] },
+  ])("clips the right draw items with a mask ending at $end", ({ end, clipped }) => {
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      slots: ["mask", "first", "last"].map((name) => ({ name, bone: "root", attachment: name })),
+      skins: [{
+        name: "default",
+        attachments: {
+          mask: { mask: { type: "clipping", end, vertexCount: 3, vertices: [0, 0, 10, 0, 0, 10] } },
+          first: { first: { path: "body" } },
+          last: { last: { path: "body" } },
+        },
+      }],
+    }, IMAGES);
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    sk.updateWorldTransform();
+    expect(sk.drawList().map((item) => !!item.clip)).toEqual(clipped);
+  });
+
+  it("keeps attachments whose images are missing, drawn empty, and lists them", async () => {
     const { doc, missingImages } = importSpine(v41, {});
     expect(missingImages).toContain("body");
-    expect(doc.images.find((i) => i.name === "body")).toMatchObject({ width: 40, height: 80 });
+    const body = doc.images.find((i) => i.name === "body")!;
+    expect(body).toMatchObject({ width: 40, height: 80 });
+    const context = createCanvas(1, 1).getContext("2d");
+    context.drawImage(await loadImage(body.src), 0, 0);
+    expect(context.getImageData(0, 0, 1, 1).data[3]).toBe(0);
   });
 });
 
 describe("atlas text", () => {
+  it("distinguishes region names with trailing spaces and falls back to trimmed paths", () => {
+    const atlas = parseSpineAtlas("hero.png\nsize:8,8\narm\nbounds:0,0,4,4\narm \nbounds:4,0,4,4\n");
+    expect(atlas.crops.map((c) => c.name)).toEqual(["arm", "arm "]);
+    const input = {
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      slots: [{ name: "s", bone: "root", attachment: "hand" }],
+      skins: [{ name: "default", attachments: { s: { hand: { path: "arm " } } } }],
+    };
+    const exact = importSpine(input, { arm: img(5, 5), "arm ": img(4, 4) });
+    expect(exact.doc.images[0].width).toBe(4);
+    const fallback = importSpine(input, new Map([["arm", img(5, 5)]]));
+    expect(fallback.missingImages).toEqual([]);
+    expect(fallback.doc.images[0].width).toBe(5);
+    input.skins[0].attachments.s.hand.path = "arm";
+    expect(importSpine(input, { "arm ": img(4, 4) }).missingImages).toEqual([]);
+  });
+
   it("reads the old indented layout, with trimming and rotation", () => {
     const a = parseSpineAtlas(`
 hero.png
@@ -334,6 +647,7 @@ bounds:0,0,8,8
       ["fx", "hero_2.png", 0],
     ]);
     expect(a.crops[0]).toMatchObject({ offsetX: 1, offsetY: 1, originalWidth: 54, originalHeight: 64 });
+    expect(a.crops.map((c) => !!c.pma)).toEqual([true, true, false]);
   });
 });
 
