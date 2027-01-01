@@ -31,6 +31,7 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 - Skeleton JSON masks that name their own slot as the end now clip the remaining slots after import.
 - Skeleton JSON import recognises atlas regions with trailing spaces and shows missing images as transparent.
 - Skeleton imports in the editor, CLI and MCP server now preserve soft edges on premultiplied atlas pages.
+- Skeleton JSON import keeps the easing of slot colour and opacity changes.
 
 ## 0.6.3 (2026-12-31)
 

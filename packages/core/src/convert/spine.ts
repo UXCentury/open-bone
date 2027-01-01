@@ -1,7 +1,7 @@
 import { influenceValues } from "../deform-layout.ts";
 import { createDocument, newId, normalizeDocument } from "../document.ts";
 import { syncLinkedMeshes } from "../linked.ts";
-import { apply as applyM, invert, wrapDeg } from "../math.ts";
+import { apply as applyM, invert, parseHex, wrapDeg } from "../math.ts";
 import { setupWorld } from "../setup.ts";
 import type {
   AnimationData,
@@ -832,8 +832,25 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
     }
     const setupRgb = slot.color.slice(1, 7);
     const setupA = slot.color.length > 7 ? slot.color.slice(7, 9) : "ff";
-    const colorKeys = (keys: J[], col: (k: J) => string): Key<Hex>[] =>
-      keys.map((k, i) => ({ time: r4(k.time ?? 0), value: color(col(k)), curve: keys[i + 1] ? (k.curve === "stepped" ? "stepped" : "linear") : "linear" }));
+    const colorKeys = (keys: J[], col: (k: J) => string, offset: number | "alpha" = 0): Key<Hex>[] => {
+      const values = keys.map((k) => color(col(k)));
+      return keys.map((k, i) => {
+        const next = keys[i + 1];
+        let curve: Curve;
+        if (!v4 || !next || !Array.isArray(k.curve)) {
+          curve = curveOf(ctx, keys, i, 0, 0, 1);
+        } else if (offset === "alpha") {
+          curve = curveOf(ctx, keys, i, 0, k.value ?? 1, next.value ?? 1);
+        } else {
+          // One OpenBone colour key shares its easing across channels. Ignore flat channels in a fade.
+          const from = parseHex(values[i]);
+          const to = parseHex(values[i + 1]);
+          const channel = from.findIndex((v, j) => v !== to[j]);
+          curve = channel < 0 ? "linear" : curveOf(ctx, keys, i, offset + channel, from[channel], to[channel]);
+        }
+        return { time: r4(k.time ?? 0), value: values[i], curve };
+      });
+    };
     const alphaHex = (v: number) =>
       Math.round(Math.max(0, Math.min(1, v)) * 255)
         .toString(16)
@@ -854,13 +871,13 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
           break;
         case "alpha":
           if (props.rgb) break;
-          tl.push({ target: "slot", id: slot.id, property: "color", keys: colorKeys(keys, (k) => `${setupRgb}${alphaHex(k.value ?? 1)}`) });
+          tl.push({ target: "slot", id: slot.id, property: "color", keys: colorKeys(keys, (k) => `${setupRgb}${alphaHex(k.value ?? 1)}`, "alpha") });
           break;
         case "twoColor":
         case "rgba2":
         case "rgb2":
           tl.push({ target: "slot", id: slot.id, property: "color", keys: colorKeys(keys, (k) => (type === "rgb2" ? `${(k.light ?? "ffffff").slice(0, 6)}${setupA}` : (k.light ?? "ffffffff"))) });
-          tl.push({ target: "slot", id: slot.id, property: "dark", keys: colorKeys(keys, (k) => (k.dark ?? "000000").slice(0, 6)) });
+          tl.push({ target: "slot", id: slot.id, property: "dark", keys: colorKeys(keys, (k) => (k.dark ?? "000000").slice(0, 6), type === "rgb2" ? 3 : 4) });
           break;
         default:
           ctx.warnings.add(`Slot timeline "${type}" is not supported; skipped.`);

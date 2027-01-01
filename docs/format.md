@@ -274,6 +274,8 @@ named points in time shown on the editor's timeline. Runtimes ignore `color` and
 
 On import from 3.8 skeleton JSON, adjacent rotation keys follow the shortest arc. For example, angles of 170° and
 −170° become 170° and 190° before adding the setup rotation. In 4.x, the importer preserves the authored turns.
+The skeleton JSON importer uses one easing curve per colour key. For separate 4.x channel curves, the first
+changing channel sets the easing for that colour. Light and dark keys are handled separately.
 
 | `target` | `property` | Notes |
 |---|---|---|

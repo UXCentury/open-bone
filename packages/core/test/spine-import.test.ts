@@ -195,6 +195,51 @@ describe("skeleton JSON import", () => {
     expect(anim.events).toEqual([{ time: 0.3, event: doc.events[0].id, int: 2 }]);
   });
 
+  it("keeps the normalised 3.8 colour curve on a slot", () => {
+    const { doc } = importSpine({
+      skeleton: { spine: "3.8.99" },
+      bones: [{ name: "root" }],
+      slots: [{ name: "s", bone: "root" }],
+      animations: { fade: { slots: { s: { color: [
+        { color: "ffffff00", curve: 0.25, c2: 0, c3: 0.75, c4: 0 },
+        { time: 1, color: "ffffffff" },
+      ] } } } },
+    });
+    expect(tl(doc, "fade", "slot", "s", "color")!.keys[0].curve).toEqual([0.25, 0, 0.75, 0]);
+  });
+
+  it("normalises a standalone alpha curve before converting opacity to bytes", () => {
+    const alpha = [{ value: 0.25, curve: [0.25, 0.25, 0.75, 0.5] }, { time: 1, value: 0.75 }];
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      slots: [{ name: "s", bone: "root" }],
+      animations: { fade: { slots: { s: { alpha } } } },
+    });
+    expect(tl(doc, "fade", "slot", "s", "color")!.keys[0].curve).toEqual([0.25, 0, 0.75, 0.5]);
+  });
+
+  it("reads the alpha handles of an RGBA fade and the dark handles of a two-colour key", () => {
+    const flat = [0.25, 1, 0.75, 1];
+    const rise = [0.25, 0, 0.75, 0];
+    const curve = [...flat, ...flat, ...flat, ...rise, ...rise, ...flat, ...flat];
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      slots: [{ name: "s", bone: "root", dark: "00ffff" }],
+      animations: { fade: { slots: { s: { rgba2: [
+        { light: "ffffff00", dark: "00ffff", curve },
+        { time: 1, light: "ffffffff", dark: "ffffff" },
+      ] } } } },
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    applyAnimation(sk, doc.animations[0], 0.5);
+    const slot = sk.findSlot("s")!;
+    expect(slot.color[3]).toBeCloseTo(0.125);
+    expect(slot.dark![0]).toBeCloseTo(0.125);
+  });
+
   it("keeps an offset per bone influence on weighted meshes and plays them", () => {
     const { doc, warnings } = importSpine(v41, IMAGES);
     const slotId = doc.skeleton.slots[1].id;

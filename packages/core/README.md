@@ -206,6 +206,8 @@ Atlas region names keep trailing spaces. If the exact image path is missing, the
 without trailing whitespace. Missing images keep their dimensions and use a transparent placeholder.
 `parseSpineAtlas` marks crops from premultiplied pages with `pma: true`. When extracting standalone images,
 call `unpremultiplyPixels` on the RGBA bytes of those crops before encoding.
+The importer preserves slot colour easing. When channels have separate curves, it uses the first changing channel
+for each light or dark colour key.
 
 ```ts
 import { writeFileSync } from "node:fs";
