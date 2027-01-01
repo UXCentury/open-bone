@@ -33,6 +33,7 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 - Skeleton imports in the editor, CLI and MCP server now preserve soft edges on premultiplied atlas pages.
 - Skeleton JSON import keeps the easing of slot colour and opacity changes.
 - Skeleton JSON import now preserves 4.x numeric curves that move away from a value and return to it.
+- Importing 4.x skeleton JSON preserves outlying Bézier time handles when the curve still moves forward.
 
 ## 0.6.3 (2026-12-31)
 

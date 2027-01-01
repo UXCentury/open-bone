@@ -173,6 +173,35 @@ describe("skeleton JSON import", () => {
     expect(alt.type === "mesh" && doc.images.find((i) => i.id === alt.image)?.name).toBe("arm-alt");
   });
 
+  it.each([
+    { x1: 1.1, x2: 0.4 },
+    { x1: 0.6, x2: -0.1 },
+  ])("keeps monotone time curves with handles $x1 and $x2 outside the key span", ({ x1, x2 }) => {
+    const translatex = [{ curve: [x1, 1, x2, 2] }, { time: 1, value: 3 }];
+    const { doc, warnings } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      animations: { move: { bones: { root: { translatex } } } },
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    // At parameter 1/2 the cubic has weights 1/8, 3/8, 3/8, 1/8.
+    applyAnimation(sk, doc.animations[0], (3 * x1 + 3 * x2 + 1) / 8);
+    expect(sk.findBone("root")!.x).toBeCloseTo(1.5, 3);
+    expect(warnings).toEqual([]);
+  });
+
+  it("reports time reversals and keeps a single-valued fallback", () => {
+    const translatex = [{ curve: [2, 0, -1, 1] }, { time: 1, value: 1 }];
+    const { doc, warnings } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      animations: { move: { bones: { root: { translatex } } } },
+    });
+    expect(tl(doc, "move", "bone", "root", "x")!.keys[0].curve).toEqual([1, 0, 0, 1]);
+    expect(warnings.some((w) => w.includes("backwards in time"))).toBe(true);
+  });
+
   it("turns offsets from the setup pose into absolute keys and normalises curves", () => {
     const { doc } = importSpine(v41, IMAGES);
     const rot = tl(doc, "walk", "bone", "arm", "rotation")!;

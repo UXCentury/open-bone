@@ -209,6 +209,8 @@ call `unpremultiplyPixels` on the RGBA bytes of those crops before encoding.
 The importer preserves slot colour easing. When channels have separate curves, it uses the first changing channel
 for each light or dark colour key.
 When a 4.x numeric curve leaves a value and returns to it, the importer can add one intermediate key to keep the motion.
+For 4.x skeleton JSON, time handles can lie outside the key span if time stays monotone. The importer warns
+when a curve reverses in time and clamps its time handles.
 
 ```ts
 import { writeFileSync } from "node:fs";

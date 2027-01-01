@@ -278,6 +278,8 @@ The skeleton JSON importer uses one easing curve per colour key. For separate 4.
 changing channel sets the easing for that colour. Light and dark keys are handled separately.
 An imported 4.x numeric curve can have equal endpoint values and still move in between. The importer splits
 such a curve into two segments so each can use normalised value handles.
+For imported 4.x curves, a normalised time handle can lie outside 0..1 while the time coordinate is still
+monotone. The importer preserves such handles so the timing remains intact.
 
 | `target` | `property` | Notes |
 |---|---|---|

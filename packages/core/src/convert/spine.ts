@@ -373,10 +373,22 @@ function curveOf(ctx: Ctx, keys: J[], k: number, vi: number, v0: number, v1: num
   const [cx1, cy1, cx2, cy2] = c.slice(vi * 4, vi * 4 + 4);
   const dt = t1 - t0 || 1;
   const dv = v1 - v0;
-  const nx1 = Math.min(1, Math.max(0, (cx1 - t0) / dt));
-  const nx2 = Math.min(1, Math.max(0, (cx2 - t0) / dt));
   if (Math.abs(dv) < 1e-9) return "linear";
-  return [r4(nx1), r4((cy1 - v0) / dv), r4(nx2), r4((cy2 - v0) / dv)];
+  let x1 = (cx1 - t0) / dt;
+  let x2 = (cx2 - t0) / dt;
+  if (x1 < 0 || x1 > 1 || x2 < 0 || x2 > 1) {
+    // The time derivative divided by 3 is x1(1-s)² + 2(x2-x1)s(1-s) + (1-x2)s².
+    // It stays non-negative when x1 and 1-x2 are non-negative and x2-x1 >= -sqrt(x1*(1-x2)).
+    if (x1 < 0 || x2 > 1 || x2 - x1 < -Math.sqrt(x1 * (1 - x2))) {
+      ctx.warnings.add("Some curves go backwards in time. Their time handles were clamped to the key span.");
+      x1 = Math.min(1, Math.max(0, x1));
+      x2 = Math.min(1, Math.max(0, x2));
+    }
+  } else {
+    x1 = r4(x1);
+    x2 = r4(x2);
+  }
+  return [x1, r4((cy1 - v0) / dv), x2, r4((cy2 - v0) / dv)];
 }
 
 /** The two halves of a cubic at parameter t, sharing the middle point. */
