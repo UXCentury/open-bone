@@ -16,7 +16,7 @@ import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from "s
 import { imageFor, setImageReadyCallback } from "../images.ts";
 import { playCommand, previewAudioStep, stopPreviewAudio } from "../audio.ts";
 import { commitBone, commitAttachmentMove } from "../edit.ts";
-import { currentDeform, deformInPose, keyDeform, nudgeDeform, posedVertices } from "../ffd.ts";
+import { currentDeform, deformInPose, influenceWeights, keyDeform, nudgeDeform, posedVertices } from "../ffd.ts";
 import { NumberField } from "./fields.tsx";
 import { AutoReachField } from "./MeshTools.tsx";
 import { blendColor, boneColor, css, drawPie, fillGradientTriangle, heatRgb, setWeightView, weightView } from "../weight-view.ts";
@@ -564,7 +564,10 @@ export function Viewport() {
     const v = { x: view.x * dpr, y: view.y * dpr, zoom: view.zoom * dpr };
     if (onionSkin() && mode() === "animate" && !running()) drawOnionSkins(ctx, v, resolveImage);
     // FFD preview: the dragged deform replaces the animated one on the posed skeleton until the key is written.
-    if (drag?.kind === "vertex" && drag.ffd?.offsets) s.slotById_(drag.t.slotId)?.deform.set(drag.t.name, drag.ffd.offsets);
+    if (drag?.kind === "vertex" && drag.ffd?.offsets) {
+      const posed = s.slotById_(drag.t.slotId);
+      (influenceWeights(drag.t) ? posed?.deformInfluences : posed?.deform)?.set(drag.t.name, drag.ffd.offsets);
+    }
     const shown = (drag?.kind === "vertex" || drag?.kind === "attachment" || drag?.kind === "part") && drag.preview ? drag.preview : (penPreview() ?? s);
     r.render(shown, {
       view: v,

@@ -1,3 +1,4 @@
+import { influenceValues } from "../deform-layout.ts";
 import { createDocument, newId, normalizeDocument } from "../document.ts";
 import { syncLinkedMeshes } from "../linked.ts";
 import { apply as applyM, invert } from "../math.ts";
@@ -157,7 +158,7 @@ function version(j: J): [number, number] {
 const INHERIT: Record<string, InheritMode> = {
   normal: "normal",
   onlyTranslation: "onlyTranslation",
-  noRotationOrReflection: "noRotation",
+  noRotationOrReflection: "noRotationStretch",
   noScale: "noScale",
   noScaleOrReflection: "noScale",
 };
@@ -190,8 +191,6 @@ interface Ctx {
   /** Slot ids with a path attachment whose constant speed is off. */
   slowPaths: Set<Id>;
   world: Map<Id, import("../math.ts").Affine> | null;
-  /** Source vertex layout per slot + attachment name, for deform keys: per vertex, its influences (null = unweighted). */
-  layouts: Map<string, { weighted: boolean; counts: number[]; weights: number[][] }>;
 }
 
 function imageFor(ctx: Ctx, path: string, w: number, h: number): Id {
@@ -209,31 +208,25 @@ function imageFor(ctx: Ctx, path: string, w: number, h: number): Id {
 }
 
 /** Parse a source vertex list: plain [x, y, ...] or weighted [count, bone, x, y, w, ...] per vertex. */
-function readVertices(ctx: Ctx, list: number[], vertexCount: number): { vertices: number[]; weights?: VertexWeight[][]; counts: number[]; raw: number[][] } {
-  if (list.length === vertexCount * 2) return { vertices: list.slice(), counts: [], raw: [] };
+function readVertices(ctx: Ctx, list: number[], vertexCount: number): { vertices: number[]; weights?: VertexWeight[][] } {
+  if (list.length === vertexCount * 2) return { vertices: list.slice() };
   const weights: VertexWeight[][] = [];
-  const counts: number[] = [];
-  const raw: number[][] = [];
   for (let i = 0; i < list.length && weights.length < vertexCount; ) {
     const n = list[i++];
     const infl: VertexWeight[] = [];
-    const ws: number[] = [];
     for (let k = 0; k < n; k++) {
       const bone = ctx.bonesByIndex[list[i]];
       const x = list[i + 1];
       const y = list[i + 2];
       const w = list[i + 3];
       i += 4;
-      ws.push(w);
       if (bone) infl.push({ bone: bone.id, x, y, weight: w });
     }
     weights.push(infl);
-    counts.push(n);
-    raw.push(ws);
   }
   // Positions for tools that read `vertices` of a weighted mesh: the weighted setup position (bone space is not
   // known here, so 0s; normalize-time tools recompute from weights).
-  return { vertices: new Array(vertexCount * 2).fill(0), weights, counts, raw };
+  return { vertices: new Array(vertexCount * 2).fill(0), weights };
 }
 
 /** World-space setup position of weighted vertices, then into the slot bone's local space. */
@@ -301,8 +294,6 @@ function readAttachment(ctx: Ctx, slot: SlotData, key: string, a: J, linked: Lin
       const n = uvs.length / 2;
       const v = readVertices(ctx, a.vertices ?? [], n);
       const img = imageFor(ctx, firstFramePath(), a.width, a.height);
-      if (v.weights) ctx.layouts.set(seqKey, { weighted: true, counts: v.counts, weights: v.raw });
-      else ctx.layouts.set(seqKey, { weighted: false, counts: [], weights: [] });
       const mesh: Attachment = {
         type: "mesh",
         name,
@@ -433,7 +424,6 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     physicsByName: new Map(),
     eventByName: new Map(),
     sequences: new Map(),
-    layouts: new Map(),
     slowPaths: new Set(),
     world: null,
   };
@@ -468,7 +458,7 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
       inherit: INHERIT[b.inherit ?? b.transform ?? "normal"] ?? "normal",
       ...(b.color ? { color: color(b.color) } : {}),
     };
-    if ((b.inherit ?? b.transform ?? "").includes("Reflection")) ctx.warnings.add("Bones that ignore reflection are imported without that detail.");
+    if ((b.inherit ?? b.transform) === "noScaleOrReflection") ctx.warnings.add("Bones that ignore reflection are imported without that detail.");
     doc.skeleton.bones.push(bone);
     ctx.boneByName.set(bone.name, bone);
     ctx.bonesByIndex.push(bone);
@@ -679,8 +669,6 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
       continue;
     }
     l.att.linked = { mesh: l.parent, ...(skin && skin !== l.owner ? { skin: skin.id } : {}), deform: l.deform };
-    const layout = ctx.layouts.get(`${l.slot}\u0000${l.parent}`);
-    if (layout) ctx.layouts.set(`${l.slot}\u0000${l.att.name}`, layout);
   }
   syncLinkedMeshes(doc);
   for (const p of doc.skeleton.path) if (ctx.slowPaths.has(p.target)) p.constantSpeed = false;
@@ -947,15 +935,16 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
         ctx.warnings.add("Deform keys for the same attachment name in several skins are merged into one; the first skin's keys are used.");
       } else {
         deformDone.add(key);
-        const layout = ctx.layouts.get(key);
+        // Weighted: the source has an x, y per influence. One bone everywhere is the same as one offset per vertex.
+        const weights = "weights" in att ? att.weights : undefined;
+        const perInfluence = !!weights?.some((list) => list.length !== 1);
         const verts = att.type === "mesh" || att.type === "path" || att.type === "boundingBox" ? att.vertices.length / 2 : 0;
         const keys: Key<number[]>[] = t.deform.map((k: J, i: number) => ({
           time: r4(k.time ?? 0),
-          value: deformOffsets(k, layout, verts),
+          value: deformOffsets(k, perInfluence ? influenceValues(weights!) : verts * 2),
           curve: curveOf(ctx, t.deform!, i, 0, 0, 1),
         }));
-        if (layout?.weighted && layout.counts.some((n) => n > 1)) ctx.warnings.add("Deform keys on weighted meshes are converted to one offset per vertex (the weighted average of each bone's offset).");
-        tl.push({ target: "deform", id: slot.id, attachment: t.att, property: "offsets", keys });
+        tl.push({ target: "deform", id: slot.id, attachment: t.att, property: "offsets", ...(perInfluence ? { layout: "influences" as const } : {}), keys });
       }
     }
     if (t.sequence?.length) {
@@ -1010,37 +999,18 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
     });
   }
   anim.events.sort((x, y) => x.time - y.time);
+
+  // In the source a timeline leaves the setup pose (or the track under it) alone until its first key.
+  for (const t of tl) if (t.keys.length && t.keys[0].time > 0) t.delayed = true;
   return anim;
 }
 
-/** One deform key's full offset list (x, y per vertex). */
-function deformOffsets(k: J, layout: { weighted: boolean; counts: number[]; weights: number[][] } | undefined, vertexCount: number): number[] {
+/** A deform key's offsets in full: the source leaves out the zeros before `offset` and after the last value. */
+function deformOffsets(k: J, length: number): number[] {
   const start = k.offset ?? 0;
   const values: number[] = k.vertices ?? [];
-  if (!layout?.weighted) {
-    const out = new Array(vertexCount * 2).fill(0);
-    for (let i = 0; i < values.length && start + i < out.length; i++) out[start + i] = r4(values[i]);
-    return out;
-  }
-  // Weighted: the source has an x, y per influence; average them by weight per vertex.
-  const total = layout.counts.reduce((s, n) => s + n, 0);
-  const flat = new Array(total * 2).fill(0);
-  for (let i = 0; i < values.length && start + i < flat.length; i++) flat[start + i] = values[i];
-  const out: number[] = [];
-  let p = 0;
-  layout.counts.forEach((n, v) => {
-    let x = 0;
-    let y = 0;
-    let wsum = 0;
-    for (let b = 0; b < n; b++) {
-      const w = layout.weights[v][b] ?? 0;
-      x += flat[(p + b) * 2] * w;
-      y += flat[(p + b) * 2 + 1] * w;
-      wsum += w;
-    }
-    p += n;
-    out.push(r4(wsum ? x / wsum : 0), r4(wsum ? y / wsum : 0));
-  });
+  const out = new Array(length).fill(0);
+  for (let i = 0; i < values.length && start + i < length; i++) out[start + i] = r4(values[i]);
   return out;
 }
 

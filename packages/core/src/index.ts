@@ -18,6 +18,7 @@ export * from "./problems.ts";
 export * from "./summary.ts";
 export * from "./store.ts";
 export * from "./linked.ts";
+export * from "./deform-layout.ts";
 export * from "./history.ts";
 export * from "./export.ts";
 export * from "./snap.ts";

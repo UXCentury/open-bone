@@ -28,6 +28,17 @@ Affine boneWorld(const Affine* parent, const LocalTransform& local, Inherit inhe
       const double sx = jsHypot(p.a, p.c), sy = jsHypot(p.b, p.d);
       return {l.a * sx, l.b * sy, l.c * sx, l.d * sy, wx, wy};
     }
+    case Inherit::NoRotationStretch: {
+      // The parent as a stretch after a turn (P = V·Q, polar decomposition): keep the stretch V, which pulls along
+      // fixed world directions, and drop the turn Q (with any mirroring). V = √(P·Pᵀ), written out for 2 x 2.
+      const double det = std::fabs(p.a * p.d - p.b * p.c);
+      const double t = std::sqrt(p.a * p.a + p.b * p.b + p.c * p.c + p.d * p.d + 2 * det);
+      if (t < 1e-12) return {0, 0, 0, 0, wx, wy};
+      const double xx = (p.a * p.a + p.b * p.b + det) / t;
+      const double xy = (p.a * p.c + p.b * p.d) / t;
+      const double yy = (p.c * p.c + p.d * p.d + det) / t;
+      return {xx * l.a + xy * l.c, xx * l.b + xy * l.d, xy * l.a + yy * l.c, xy * l.b + yy * l.d, wx, wy};
+    }
     case Inherit::NoScale: {
       const double sx = orNum(jsHypot(p.a, p.c), 1), sy = orNum(jsHypot(p.b, p.d), 1);
       Affine n{p.a / sx, p.b / sy, p.c / sx, p.d / sy, 0, 0};

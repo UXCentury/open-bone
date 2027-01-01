@@ -95,13 +95,17 @@ function blends(tl: Timeline): boolean {
   }
 }
 
-/** Whether any of `anims` has a keyed timeline for the same value as `tl` (same target, id, property and attachment). */
+/**
+ * Whether any of `anims` has a keyed timeline for the same value as `tl` (same target, id, property and attachment).
+ * `delayed` timelines don't count: they may not have started, so the value under them has to fade by itself.
+ */
 export function keyedBy(anims: readonly AnimationData[], tl: Timeline): boolean {
   const att = "attachment" in tl ? tl.attachment : undefined;
   for (const a of anims)
     for (const o of a.timelines)
       if (
         o.keys.length &&
+        !o.delayed &&
         o.target === tl.target &&
         o.id === tl.id &&
         o.property === tl.property &&
@@ -174,7 +178,7 @@ export function applyAnimation(sk: Skeleton, anim: AnimationData, time: number, 
   // Draw order folders apply after the skeleton-wide draw order, which would otherwise replace them.
   let folders: { slots: readonly Id[]; order: readonly Id[] }[] | null = null;
   for (const tl of anim.timelines) {
-    if (!tl.keys.length) continue;
+    if (!tl.keys.length || (tl.delayed && time < tl.keys[0].time)) continue;
     alpha = chain && blends(tl) ? base * chainAlpha(chain, tl) : own;
     if (alpha <= 0) continue;
     switch (tl.target) {
@@ -254,8 +258,15 @@ export function applyAnimation(sk: Skeleton, anim: AnimationData, time: number, 
         const slot = sk.slotById_(tl.id);
         if (!slot) break;
         const v = sampleArray(tl.keys, time);
-        const cur = slot.deform.get(tl.attachment);
-        slot.deform.set(tl.attachment, cur && alpha < 1 ? v.map((x, i) => lerp(cur[i] ?? 0, x, alpha)) : alpha < 1 ? v.map((x) => x * alpha) : v);
+        const [into, other] = tl.layout === "influences" ? [slot.deformInfluences, slot.deform] : [slot.deform, slot.deformInfluences];
+        const cur = into.get(tl.attachment);
+        into.set(tl.attachment, cur && alpha < 1 ? v.map((x, i) => lerp(cur[i] ?? 0, x, alpha)) : alpha < 1 ? v.map((x) => x * alpha) : v);
+        // Offsets of the other layout are replaced too: they ease out by what this timeline takes.
+        const rest = other.get(tl.attachment);
+        if (rest) {
+          if (alpha >= 1) other.delete(tl.attachment);
+          else other.set(tl.attachment, rest.map((x) => x * (1 - alpha)));
+        }
         break;
       }
       case "sequence": {
@@ -419,9 +430,9 @@ export function applyAdditive(sk: Skeleton, mix: number, poseBones: () => void, 
   });
 }
 
-/** Ids of the bones an animation keys the inherit mode of. */
-export function inheritKeyed(anim: AnimationData): Set<string> {
-  return new Set(anim.timelines.filter((t) => t.target === "bone" && t.property === "inherit").map((t) => t.id));
+/** Ids of the bones an animation keys the inherit mode of at `time` (a delayed timeline counts from its first key). */
+export function inheritKeyed(anim: AnimationData, time: number): Set<string> {
+  return new Set(anim.timelines.filter((t) => t.target === "bone" && t.property === "inherit" && !(t.delayed && t.keys.length && time < t.keys[0].time)).map((t) => t.id));
 }
 
 function wrapAngle(d: number) {

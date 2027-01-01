@@ -1,6 +1,8 @@
-import { type Key, type PathAttachment, apply as applyM, invert, setupWorld } from "@openbone/core";
+import { type PathAttachment, apply as applyM, captureDeform, invert, reindexDeformKeys, setupWorld } from "@openbone/core";
 import { Skeleton } from "@openbone/runtime";
 import { ensureAnimation, setKeysExtending } from "../edit.ts";
+import { currentDeform, influenceWeights } from "../ffd.ts";
+import { deformFor, influenceDeformFor } from "../ffd-math.ts";
 import { activeSkinId, apply, autoKey, mode, ownerSkinArg, selectedAttachment, store, time, toast, transaction } from "../state.ts";
 import { type HandleMode, type Mat, applyMode, blendInfluences, deleteKnots, inferMode, insertKnot, knotCount, localOffset, rebindWorld, resetHandles, weightedOffset } from "./knots.ts";
 import { type PenHost, boneMat, r3, setPenSel } from "./pen-host.ts";
@@ -126,33 +128,20 @@ export function commitPath(h: PenHost, t: PathTarget, world: number[], o: PathCo
   const reindexed = source.length !== t.att.vertices.length / 2 || source.some((s, i) => s !== i);
   try {
     store.transaction(o.label, () => {
+      const deforms = reindexed ? captureDeform(store.doc, t.slotId, t.name) : null;
       store.apply("updateAttachment", {
         slot: t.slotId,
         attachment: t.name,
         ...ownerSkinArg(t.slotId, t.name),
         props: { vertices, ...(weights ? { weights } : {}), ...(o.closed !== undefined ? { closed: o.closed } : {}) },
       });
-      if (reindexed) reindexDeform(t.slotId, t.name, source);
+      for (const keys of reindexDeformKeys(store.doc, deforms, source)) store.apply("setKeys", keys);
     });
     return true;
   } catch (e) {
     toast((e as Error).message, "error");
     return false;
   }
-}
-
-/** Keep deform keys of a mesh or path aligned with a new point list (new points get no offset). */
-export function reindexDeform(slotId: string, name: string, source: (number | null)[]) {
-  for (const anim of store.doc.animations)
-    for (const tl of anim.timelines) {
-      if (tl.target !== "deform" || tl.id !== slotId || tl.attachment !== name) continue;
-      const keys = (tl.keys as Key<number[]>[]).map((k) => ({
-        time: k.time,
-        curve: k.curve,
-        value: source.flatMap((s) => (s == null ? [0, 0] : [k.value[s * 2] ?? 0, k.value[s * 2 + 1] ?? 0])),
-      }));
-      store.apply("setKeys", { animation: anim.id, target: "deform", id: slotId, attachment: name, property: "offsets", keys });
-    }
 }
 
 /** Setup-pose world positions (no constraints, no deform): used to find nearest weights. */
@@ -204,15 +193,11 @@ export function keyPathDeform(h: PenHost, t: PathTarget, world: number[]): boole
   const anim = ensureAnimation();
   if (!anim) return false;
   const mats = boneMat(h);
-  const n = world.length / 2;
-  const value: number[] = [];
-  for (let i = 0; i < n; i++) {
-    const wx = world[i * 2];
-    const wy = world[i * 2 + 1];
-    const inf = t.att.weights?.[i];
-    const off = inf ? weightedOffset(inf, mats, wx, wy) : localOffset(mats(t.slotBone), t.att.vertices[i * 2], t.att.vertices[i * 2 + 1], wx, wy);
-    value.push(r3(off[0]), r3(off[1]));
-  }
+  const moved = new Map(Array.from({ length: world.length / 2 }, (_, i) => [i, [world[i * 2], world[i * 2 + 1]] as [number, number]]));
+  const weights = influenceWeights(t);
+  const value = (
+    weights ? influenceDeformFor(weights, mats, currentDeform(h.sk(), t), moved) : deformFor(t.att, mats, mats(t.slotBone), new Array(world.length).fill(0), moved)
+  ).map(r3);
   setKeysExtending({ animation: anim, target: "deform", id: t.slotId, attachment: t.name, property: "offsets", keys: [{ time: Math.round(time() * 1000) / 1000, value }] });
   return true;
 }

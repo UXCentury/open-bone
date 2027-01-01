@@ -108,9 +108,11 @@ export function insertKeyAt(keys: readonly Key<unknown>[], time: number, kind: K
 }
 
 /** The keys between `start` and `end` (keys added at both ends so the motion is unchanged), moved to start at 0. */
-export function cropKeys(keys: readonly Key<unknown>[], start: number, end: number, kind: KeyKind): Key<unknown>[] {
-  let ks = insertKeyAt(keys, start, kind);
-  ks = insertKeyAt(ks, end, kind);
+export function cropKeys(keys: readonly Key<unknown>[], start: number, end: number, kind: KeyKind, delayed = false): Key<unknown>[] {
+  // A delayed timeline does nothing before its first key: no keys are added there.
+  const first = delayed && keys.length ? keys[0].time : -Infinity;
+  let ks = start < first ? keys.map((k) => ({ ...k })) : insertKeyAt(keys, start, kind);
+  if (end >= first) ks = insertKeyAt(ks, end, kind);
   return ks.filter((k) => k.time >= start - 1e-6 && k.time <= end + 1e-6).map((k) => ({ ...k, time: roundTime(Math.max(0, k.time - start)) }));
 }
 

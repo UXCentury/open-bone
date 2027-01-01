@@ -66,7 +66,8 @@ artboard (`width × height`) is y-down pixels with the skeleton origin at `origi
 
 `version` is 1, or 2 when the document uses a feature that runtimes released before it would draw wrongly. A version 2
 document lists those features in `requires`: `inverseClipping`, `vertexColors`, `skinKeys`, `attachmentFades`,
-`drawOrderFolders`, `boundingCircles`, `nestedSkeletons`, `skinSets` (a skin key that switches to a skin set), `outlines`. The editor, CLI and MCP server work both out when they write
+`drawOrderFolders`, `boundingCircles`, `nestedSkeletons`, `skinSets` (a skin key that switches to a skin set), `outlines`, `delayedTimelines`,
+`stretchInherit` (the `noRotationStretch` inherit mode), `influenceDeforms` (deform keys with `layout: "influences"`). The editor, CLI and MCP server work both out when they write
 a file. A runtime refuses a file whose `requires` names a feature it doesn't know, with an error that names it, rather
 than drawing part of it; runtimes from before version 2 refuse any version 2 file.
 
@@ -74,7 +75,9 @@ than drawing part of it; runtimes from before version 2 refuse any version 2 fil
 
 ### Bones and slots
 
-Bones form a tree through `parent`. `inherit` is `"normal"`, `"onlyTranslation"`, `"noRotation"` or `"noScale"`. Slots
+Bones form a tree through `parent`. `inherit` is `"normal"`, `"onlyTranslation"`, `"noRotation"`, `"noRotationStretch"` or
+`"noScale"`. Both `noRotation` modes ignore the parent's rotation and mirroring: `noRotation` applies the parent's scale
+along the bone's own axes, `noRotationStretch` keeps the stretch in the directions it shows in the world. Slots
 attach to a bone; the `slots` array order is the draw order, and `blend` is `normal`, `additive`, `multiply` or
 `screen`.
 
@@ -266,18 +269,21 @@ named points in time shown on the editor's timeline. Runtimes ignore `color` and
 | `target` | `property` | Notes |
 |---|---|---|
 | `bone` | `rotation`, `x`, `y`, `scaleX`, `scaleY`, `shearX`, `shearY` | |
-| `bone` | `inherit` | String values `"normal"`, `"onlyTranslation"`, `"noRotation"`, `"noScale"`, always stepped: the bone uses the last key's mode at or before the time (the first key's before it); in a mix the side with alpha ≥ 0.5 wins; `setToSetupPose` restores the bone's own mode |
+| `bone` | `inherit` | String values `"normal"`, `"onlyTranslation"`, `"noRotation"`, `"noRotationStretch"`, `"noScale"`, always stepped: the bone uses the last key's mode at or before the time (the first key's before it); in a mix the side with alpha ≥ 0.5 wins; `setToSetupPose` restores the bone's own mode |
 | `slot` | `color`, `attachment` | |
 | `ik` | `mix`, `softness`, `bend`, `stretch`, `compress` | `bend`: 1 positive / -1 negative; `stretch`, `compress`: 1 on / 0 off. These three switch at keys |
-| `transform` | `mix`, `mixRotate`, `mixTranslate`, `mixScale`, `mixShear` | `mix` multiplies all the mixes |
+| `transform` | `mix`, `mixRotate`, `mixTranslate`, `mixScale`, `mixShear` | `mix` multiplies all the mixes. A mix below 0 moves the bones away from the target |
 | `path` | `position`, `spacing`, `mixRotate`, `mixX`, `mixY` | |
 | `physics` | `mix`, `inertia`, `strength`, `damping`, `mass`, `gravity`, `wind` | |
 | `sequence` (`id`: slot, `attachment`) | `frame` | The frame counter of a sequence |
 | `particles` (`id`: slot) | `emitting` (boolean keys), `rate` | For the emitter the slot shows; switching `emitting` on restarts its cycle, so bursts replay |
-| `deform` (`id`: slot, `attachment`) | `offsets` | Mesh or path vertex offsets |
+| `deform` (`id`: slot, `attachment`) | `offsets` | Mesh, path or bounding-box offsets: flat x, y per vertex. With `layout: "influences"` (weighted attachments): flat x, y per bone influence, vertex by vertex in the order of `weights`, each in its bone's space |
 | `drawOrder` (`id`: `"skeleton"`) | `order` | Slots back to front. Slots a key doesn't list keep their setup places; the listed ones fill the rest in order |
 | `drawOrder` (`id`: a folder name, plus `slots`) | `order` | A **draw order folder**: reorders only `slots` (at least 2), among the places they hold after the skeleton-wide order, by the same rule within the folder. Lets layered parts (a hand in front of or behind the body) be keyed without fighting over one draw order key. Applies after the skeleton-wide draw order of the same animation; `id` is a label (the editor uses the folder path) |
 | `skin` (`id`: `"skeleton"`) | `skin` | Values are skin ids, or `null` for the skin the game set. Switches at keys (the first key's skin before it); in a mix the side with alpha ≥ 0.5 wins. The next setup pose puts back the skin from before the first skin key |
+
+A timeline of any target may have `delayed: true`: it does nothing before its first key, so the setup pose (or a lower
+track) shows until then. Without it, the first key's value holds from time 0.
 
 Each key is `{time, value, curve}`, where `curve` is `"linear"`, `"stepped"` or bezier handles `[cx1, cy1, cx2, cy2]`.
 Attachment keys (`slot` / `attachment`) may also have `fade`: seconds over which the attachment shown before the key

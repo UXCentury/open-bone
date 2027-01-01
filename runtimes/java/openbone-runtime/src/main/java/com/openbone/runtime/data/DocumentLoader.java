@@ -570,6 +570,8 @@ public final class DocumentLoader {
       tl.id = str(t, "id", "");
       tl.property = str(t, "property", "");
       tl.attachment = str(t, "attachment", null);
+      tl.influences = tl.target.equals("deform") && "influences".equals(t.get("layout"));
+      tl.delayed = bool(t, "delayed", false);
       // A drawOrder timeline with a slot list is a draw order folder.
       if (tl.target.equals("drawOrder") && t.get("slots") instanceof List) tl.slots = strs(t.get("slots")).toArray(new String[0]);
       List<Map<String, Object>> keys = maps(t.get("keys"));

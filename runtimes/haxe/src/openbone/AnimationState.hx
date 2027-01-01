@@ -387,7 +387,7 @@ class AnimationState {
 			// Additive: the chain poses the bones from the setup pose and that change is added; the rest blends by alpha.
 			var inherit = new Map<String, Bool>();
 			for (c in chain)
-				for (id in Animations.inheritKeyed(c.animation).keys())
+				for (id in Animations.inheritKeyed(c.animation, c.localTime()).keys())
 					inherit.set(id, true);
 			Animations.applyAdditive(sk, e.alpha, () -> play(sk, e, chain, 1, 1), inherit);
 			play(sk, e, chain, 2, e.alpha);

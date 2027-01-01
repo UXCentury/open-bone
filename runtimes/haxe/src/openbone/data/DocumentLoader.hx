@@ -27,6 +27,9 @@ class DocumentLoader {
 		"nestedSkeletons",
 		"skinSets",
 		"outlines",
+		"delayedTimelines",
+		"stretchInherit",
+		"influenceDeforms",
 	];
 
 	/**
@@ -597,6 +600,8 @@ class DocumentLoader {
 			tl.id = str(t, "id", "");
 			tl.property = str(t, "property", "");
 			tl.attachment = str(t, "attachment", null);
+			tl.delayed = bool(t, "delayed", false);
+			tl.perInfluence = tl.target == "deform" && str(t, "layout", null) == "influences";
 			// A draw order timeline with `slots` is a draw order folder (TS checks `"slots" in tl`).
 			if (tl.target == "drawOrder" && t.exists("slots"))
 				tl.slots = strs(t.get("slots"));

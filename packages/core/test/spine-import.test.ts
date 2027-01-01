@@ -158,17 +158,77 @@ describe("skeleton JSON import", () => {
     expect(anim.events).toEqual([{ time: 0.3, event: doc.events[0].id, int: 2 }]);
   });
 
-  it("averages weighted deform offsets per vertex and plays them", () => {
-    const { doc } = importSpine(v41, IMAGES);
+  it("keeps an offset per bone influence on weighted meshes and plays them", () => {
+    const { doc, warnings } = importSpine(v41, IMAGES);
     const slotId = doc.skeleton.slots[1].id;
     const def = doc.animations[0].timelines.find((t) => t.target === "deform" && t.id === slotId)!;
     // Influences: v0 (1), v1 (1), v2 (2), v3 (1) → offset 4 is v2's first influence (arm): (2,2) w .5, then hand (4,6) w .5.
-    expect(def.keys[1].value).toEqual([0, 0, 0, 0, 3, 4, 0, 0]);
+    expect(def).toMatchObject({ layout: "influences" });
+    expect(def.keys[1].value).toEqual([0, 0, 0, 0, 2, 2, 4, 6, 0, 0]);
+    expect(warnings.filter((w) => /eform/.test(w))).toEqual([]);
+    expect(validate(doc).filter((i) => i.level === "error")).toEqual([]);
     const sk = new Skeleton(doc);
     sk.setToSetupPose();
     applyAnimation(sk, doc.animations[0], 0.5);
     sk.updateWorldTransform();
-    expect(sk.findSlot("arm")!.deform.get("arm")).toEqual([0, 0, 0, 0, 3, 4, 0, 0]);
+    expect(sk.findSlot("arm")!.deformInfluences.get("arm")).toEqual([0, 0, 0, 0, 2, 2, 4, 6, 0, 0]);
+  });
+
+  it("moves each influence of a weighted vertex in its own bone's space", () => {
+    const { doc } = importSpine(
+      {
+        skeleton: { spine: "4.2.0" },
+        bones: [{ name: "root" }, { name: "b", parent: "root", rotation: 90 }],
+        slots: [{ name: "s", bone: "root", attachment: "m" }],
+        skins: [{ name: "default", attachments: { s: { m: { type: "mesh", uvs: [0, 0, 1, 0, 0, 1], triangles: [0, 1, 2], hull: 3, width: 1, height: 1, vertices: [2, 0, 0, 0, 0.5, 1, 0, 0, 0.5, 1, 0, 10, 0, 1, 1, 0, 0, 10, 1] } } } }],
+        animations: { a: { attachments: { default: { s: { m: { deform: [{ vertices: [2, 0, -2, 0] }] } } } } } },
+      },
+      {},
+    );
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    applyAnimation(sk, doc.animations[0], 0);
+    sk.updateWorldTransform();
+    const v = sk.attachmentWorldVertices(sk.slots[0], sk.getAttachment(sk.slots[0])!);
+    expect(v[0]).toBeCloseTo(1);
+    expect(v[1]).toBeCloseTo(-1);
+  });
+
+  it("leaves the setup pose alone until a timeline's first key", () => {
+    const { doc } = importSpine({ skeleton: { spine: "4.2.0" }, bones: [{ name: "root", x: 4 }], animations: { a: { bones: { root: { translatex: [{ time: 0.5, value: 8 }], translatey: [{ value: 3 }] } } } } }, {});
+    expect(doc.animations[0].timelines.map((t) => !!t.delayed)).toEqual([true, false]);
+    const at = (t: number) => {
+      const sk = new Skeleton(doc);
+      sk.setToSetupPose();
+      applyAnimation(sk, doc.animations[0], t);
+      return [sk.bones[0].x, sk.bones[0].y];
+    };
+    expect([0, 0.25, 0.5].map(at)).toEqual([[4, 3], [4, 3], [12, 3]]);
+  });
+
+  it("plays negative transform mixes and keeps the stretch of parents whose rotation is not inherited", () => {
+    const x = (mix: number) => {
+      const { doc } = importSpine(
+        {
+          skeleton: { spine: "4.2.0" },
+          bones: [{ name: "root" }, { name: "b", parent: "root" }, { name: "target", parent: "root", x: 10 }],
+          transform: [{ name: "follow", bones: ["b"], target: "target", mixX: mix, mixY: mix, mixRotate: 0, mixScaleX: 0, mixScaleY: 0, mixShearY: 0 }],
+        },
+        {},
+      );
+      const sk = new Skeleton(doc);
+      sk.setToSetupPose();
+      sk.updateWorldTransform();
+      return sk.findBone("b")!.world.x;
+    };
+    expect([-0.5, 0, 0.5].map(x)).toEqual([-5, 0, 5]);
+    const { doc, warnings } = importSpine({ skeleton: { spine: "4.2.0" }, bones: [{ name: "root", scaleX: 2 }, { name: "c", parent: "root", rotation: 90, inherit: "noRotationOrReflection" }] }, {});
+    expect(warnings).toEqual([]);
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    sk.updateWorldTransform();
+    const w = sk.findBone("c")!.world;
+    [w.a, w.c, w.b, w.d].forEach((v, i) => expect(v).toBeCloseTo([0, 1, -2, 0][i]));
   });
 
   it("turns keyed image sequences into sequence attachments", () => {

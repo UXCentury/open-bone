@@ -253,7 +253,7 @@ namespace OpenBone
                 }
                 // Additive: the chain poses the bones from the setup pose and that change is added; the rest blends by alpha.
                 var inherit = new HashSet<string>();
-                foreach (var n in chain) inherit.UnionWith(Animations.InheritKeyed(n.Animation));
+                foreach (var n in chain) inherit.UnionWith(Animations.InheritKeyed(n.Animation, n.LocalTime));
                 Animations.ApplyAdditive(sk, e.Alpha, () => Play(1, 1, false), inherit);
                 Play(2, e.Alpha, false);
             }

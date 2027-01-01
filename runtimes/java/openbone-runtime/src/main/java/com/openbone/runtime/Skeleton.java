@@ -722,13 +722,15 @@ public final class Skeleton {
       // (colours, constraint values…) mixes in by `mix`.
       List<Timeline>[] parts = Animations.splitBoneTimelines(anim);
       final double at = t;
-      Animations.applyAdditive(this, sl.mix, () -> Animations.apply(this, anim, parts[0], at, 1), Animations.inheritKeyed(anim));
+      Animations.applyAdditive(this, sl.mix, () -> Animations.apply(this, anim, parts[0], at, 1), Animations.inheritKeyed(anim, at));
       if (!parts[1].isEmpty()) Animations.apply(this, anim, parts[1], t, sl.mix);
     }
     animationTime = savedTime;
   }
 
   // ---------------- IK ----------------
+
+  private final UnevenArm unevenArm = new UnevenArm();
 
   private void applyIk(IkConstraintData c, ConstraintValues v) {
     double mix = v.get("mix", Double.NaN);
@@ -776,28 +778,39 @@ public final class Skeleton {
     double px = p.world.x, py = p.world.y;
     double l1 = Math.hypot(ch.world.x - px, ch.world.y - py);
     double l2 = ch.data.length * ch.world.scaleX();
-    double reach = l1 + l2;
     double dRaw = Math.hypot(tx - px, ty - py);
+    double ux = dRaw > 1e-9 ? (tx - px) / dRaw : 1;
+    double uy = dRaw > 1e-9 ? (ty - py) / dRaw : 0;
+    // Uneven scale or shear on the way: the bones' lengths change as they turn (see UnevenArm).
+    boolean uneven = ch.parent == p && ch.inherit == Inherit.normal && (p.parent == null || p.inherit == Inherit.normal)
+        && unevenArm.setup(p.parent != null ? p.parent.world : root, p.applied, ch.applied, ch.data.length, bendPositive, ux, uy);
+    double reach = uneven ? unevenArm.reach : l1 + l2;
+    double near = uneven ? unevenArm.near : Math.abs(l1 - l2);
     double dSoft = dRaw;
     double soft = Math.min(v.get("softness", 0) * Math.abs(unitScaleX()), reach);
     if (soft > 1e-6 && dRaw > reach - soft) dSoft = reach - soft + soft * (1 - Math.exp(-(dRaw - (reach - soft)) / soft));
-    double dEff = Math.min(Math.max(dSoft, Math.abs(l1 - l2) + 1e-4), reach - 1e-4);
-    double ux = dRaw > 1e-9 ? (tx - px) / dRaw : 1;
-    double uy = dRaw > 1e-9 ? (ty - py) / dRaw : 0;
+    double dEff = Math.min(Math.max(dSoft, near + 1e-4), reach - 1e-4);
     double ax = px + ux * dEff, ay = py + uy * dEff;
-    double base = Math.atan2(uy, ux);
-    double den = 2 * l1 * dEff;
-    double cosA = (l1 * l1 + dEff * dEff - l2 * l2) / (den == 0 || Double.isNaN(den) ? 1 : den);
-    double a1 = base + (bendPositive ? -1 : 1) * Math.acos(Math.max(-1, Math.min(1, cosA)));
-    double curDir = Math.atan2(ch.world.y - py, ch.world.x - px);
-    double sP = MathUtil.detSign(p.parent != null ? p.parent.world : root);
-    double deltaP = MathUtil.wrapDeg((a1 - curDir) * MathUtil.RAD) * sP;
     double pRot = p.applied.rotation, cRot = ch.applied.rotation;
-    p.applied.rotation = pRot + deltaP;
-    p.updateSubtree(root, true);
-    double want = Math.atan2(ay - ch.world.y, ax - ch.world.x) * MathUtil.RAD;
-    double sC = MathUtil.detSign(p.world);
-    double deltaC = MathUtil.wrapDeg(want - ch.worldRotation()) * sC;
+    double deltaP, deltaC;
+    if (uneven) {
+      unevenArm.solve(dEff);
+      deltaP = MathUtil.wrapDeg(unevenArm.upperRotation - pRot);
+      deltaC = MathUtil.wrapDeg(unevenArm.lowerRotation - cRot);
+    } else {
+      double base = Math.atan2(uy, ux);
+      double den = 2 * l1 * dEff;
+      double cosA = (l1 * l1 + dEff * dEff - l2 * l2) / (den == 0 || Double.isNaN(den) ? 1 : den);
+      double a1 = base + (bendPositive ? -1 : 1) * Math.acos(Math.max(-1, Math.min(1, cosA)));
+      double curDir = Math.atan2(ch.world.y - py, ch.world.x - px);
+      double sP = MathUtil.detSign(p.parent != null ? p.parent.world : root);
+      deltaP = MathUtil.wrapDeg((a1 - curDir) * MathUtil.RAD) * sP;
+      p.applied.rotation = pRot + deltaP;
+      p.updateSubtree(root, true);
+      double want = Math.atan2(ay - ch.world.y, ax - ch.world.x) * MathUtil.RAD;
+      double sC = MathUtil.detSign(p.world);
+      deltaC = MathUtil.wrapDeg(want - ch.worldRotation()) * sC;
+    }
     p.applied.rotation = pRot + deltaP * mix;
     ch.applied.rotation = cRot + deltaC * mix;
     p.updateWorld(root);
@@ -861,7 +874,7 @@ public final class Skeleton {
   private void applyTransform(TransformConstraintData c, ConstraintValues v) {
     double m = v.get("mix", 1);
     double mr = v.get("mixRotate", Double.NaN) * m, mt = v.get("mixTranslate", Double.NaN) * m, ms = v.get("mixScale", Double.NaN) * m, mh = v.get("mixShear", 0) * m;
-    if (mr <= 0 && mt <= 0 && ms <= 0 && mh <= 0) return;
+    if (mr == 0 && mt == 0 && ms == 0 && mh == 0) return;
     Bone target = boneById.get(c.target);
     if (target == null) return;
     Affine root = rootMatrix();
@@ -897,12 +910,12 @@ public final class Skeleton {
       Affine w = b.world, t = target.world;
       if (c.relative) {
         Affine s = setupWorldOf(target.data.id);
-        if (mr > 0) rotateAxes(w, (MathUtil.wrapDeg(t.rotation() - s.rotation()) + c.offsetRotation) * mr * MathUtil.DEG);
-        if (mt > 0) {
+        if (mr != 0) rotateAxes(w, (MathUtil.wrapDeg(t.rotation() - s.rotation()) + c.offsetRotation) * mr * MathUtil.DEG);
+        if (mt != 0) {
           w.x += (t.x - s.x + c.offsetX) * mt;
           w.y += (t.y - s.y + c.offsetY) * mt;
         }
-        if (ms > 0) {
+        if (ms != 0) {
           double kx = 1 + (t.scaleX() / orOne(s.scaleX()) - 1 + offScaleX) * ms;
           double ky = 1 + (t.scaleY() / orOne(s.scaleY()) - 1 + offScaleY) * ms;
           w.a *= kx;
@@ -910,15 +923,15 @@ public final class Skeleton {
           w.b *= ky;
           w.d *= ky;
         }
-        if (mh > 0) setSkew(w, skewOf(w) + (MathUtil.wrapDeg(skewOf(t) - skewOf(s)) + offShear) * mh);
+        if (mh != 0) setSkew(w, skewOf(w) + (MathUtil.wrapDeg(skewOf(t) - skewOf(s)) + offShear) * mh);
       } else {
-        if (mr > 0) rotateAxes(w, MathUtil.wrapDeg(t.rotation() + c.offsetRotation - w.rotation()) * mr * MathUtil.DEG);
-        if (mt > 0) {
+        if (mr != 0) rotateAxes(w, MathUtil.wrapDeg(t.rotation() + c.offsetRotation - w.rotation()) * mr * MathUtil.DEG);
+        if (mt != 0) {
           double ox = t.applyX(c.offsetX, c.offsetY), oy = t.applyY(c.offsetX, c.offsetY);
           w.x += (ox - w.x) * mt;
           w.y += (oy - w.y) * mt;
         }
-        if (ms > 0) {
+        if (ms != 0) {
           double sx = orOne(w.scaleX()), sy = orOne(w.scaleY());
           double kx = (sx + (t.scaleX() + offScaleX - sx) * ms) / sx;
           double ky = (sy + (t.scaleY() + offScaleY - sy) * ms) / sy;
@@ -927,7 +940,7 @@ public final class Skeleton {
           w.b *= ky;
           w.d *= ky;
         }
-        if (mh > 0) {
+        if (mh != 0) {
           double sb = skewOf(w);
           setSkew(w, sb + MathUtil.wrapDeg(skewOf(t) + offShear - sb) * mh);
         }
@@ -1004,7 +1017,7 @@ public final class Skeleton {
           case "scaleX": case "scaleY": mix = ms; break;
           default: mix = mh;
         }
-        if (boxed == null || mix <= 0) continue;
+        if (boxed == null || mix == 0) continue;
         double val = boxed;
         if (c.local) {
           LocalTransform p = b.applied;
@@ -1546,10 +1559,13 @@ public final class Skeleton {
         weights = ((BoundingBoxAttachment) att).weights;
       }
       int n = verts.length / 2;
-      double[] deform = linked != null ? slot.deform.get(linked) : null;
-      if (deform == null) deform = slot.deform.get(att.name);
+      // A linked mesh that inherits deform uses its parent's deform keys (on this slot); its own keys otherwise.
+      String key = linked != null && (slot.deform.containsKey(linked) || slot.deformInfluences.containsKey(linked)) ? linked : att.name;
+      double[] deform = slot.deform.get(key);
       double[] out = new double[n * 2];
       if (weights != null) {
+        double[] perInfluence = slot.deformInfluences.get(key);
+        int k = 0;
         for (int v = 0; v < n; v++) {
           double wx = 0, wy = 0;
           double dx = deform != null && v * 2 < deform.length ? deform[v * 2] : 0;
@@ -1557,7 +1573,9 @@ public final class Skeleton {
           for (MeshAttachment.VertexWeight inf : weights[v]) {
             Bone ib = boneById.get(inf.bone);
             Affine bm = ib != null ? ib.world : m;
-            double lx = inf.x + dx, ly = inf.y + dy;
+            double lx = inf.x + dx + (perInfluence != null && k < perInfluence.length ? perInfluence[k] : 0);
+            double ly = inf.y + dy + (perInfluence != null && k + 1 < perInfluence.length ? perInfluence[k + 1] : 0);
+            k += 2;
             wx += (bm.a * lx + bm.b * ly + bm.x) * inf.weight;
             wy += (bm.c * lx + bm.d * ly + bm.y) * inf.weight;
           }

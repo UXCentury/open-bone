@@ -1,6 +1,6 @@
 import type { MeshAttachment } from "@openbone/core";
 import { describe, expect, it } from "vitest";
-import { deformFor } from "../src/ffd-math.ts";
+import { deformFor, influenceDeformFor } from "../src/ffd-math.ts";
 import { weightedWorld } from "../src/tools/knots.ts";
 
 const I = { a: 1, b: 0, c: 0, d: 1, x: 0, y: 0 };
@@ -30,5 +30,18 @@ describe("free-form deformation offsets", () => {
     const [wx, wy] = weightedWorld(moved, (id) => bones[id]);
     expect(wx).toBeCloseTo(20);
     expect(wy).toBeCloseTo(8);
+  });
+
+  it("offset per influence: every bone moves the vertex the same way, on top of what was keyed", () => {
+    const bones: Record<string, typeof I> = { a: I, b: { a: 0, b: -2, c: 2, d: 0, x: 50, y: 0 } };
+    const weights = [[{ bone: "a", x: 1, y: 1, weight: 1 }], [{ bone: "a", x: 10, y: 0, weight: 0.5 }, { bone: "b", x: 0, y: 20, weight: 0.5 }]];
+    const base = [7, 7, 1, 2, 3, 4];
+    const out = influenceDeformFor(weights, (id) => bones[id], base, new Map([[1, [30, 8]]]));
+    expect(out.slice(0, 2)).toEqual([7, 7]);
+    const at = (o: number[]) => weightedWorld(weights[1].map((i, k) => ({ ...i, x: i.x + o[2 + k * 2], y: i.y + o[3 + k * 2] })), (id) => bones[id]);
+    expect(at(out)[0]).toBeCloseTo(30);
+    expect(at(out)[1]).toBeCloseTo(8);
+    const [x0, y0] = at(base);
+    expect([out[2] - 1, out[3] - 2]).toEqual([expect.closeTo(30 - x0), expect.closeTo(8 - y0)]);
   });
 });

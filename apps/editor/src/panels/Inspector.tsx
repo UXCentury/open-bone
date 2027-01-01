@@ -820,10 +820,10 @@ function TransformInspector(p: { id: string }) {
         <Show when={mode() === "animate"}>
           <CNumber kind="transform" id={p.id} prop="mix" label="Mix ×" step={0.01} min={0} max={1} value={1} />
         </Show>
-        <CNumber kind="transform" id={p.id} prop="mixRotate" label="Rotate" step={0.01} min={0} max={1} value={c()!.mixRotate} />
-        <CNumber kind="transform" id={p.id} prop="mixTranslate" label="Translate" step={0.01} min={0} max={1} value={c()!.mixTranslate} />
-        <CNumber kind="transform" id={p.id} prop="mixScale" label="Scale" step={0.01} min={0} max={1} value={c()!.mixScale} />
-        <CNumber kind="transform" id={p.id} prop="mixShear" label="Shear" step={0.01} min={0} max={1} value={c()!.mixShear} />
+        <CNumber kind="transform" id={p.id} prop="mixRotate" label="Rotate" step={0.01} min={-1} max={1} value={c()!.mixRotate} />
+        <CNumber kind="transform" id={p.id} prop="mixTranslate" label="Translate" step={0.01} min={-1} max={1} value={c()!.mixTranslate} />
+        <CNumber kind="transform" id={p.id} prop="mixScale" label="Scale" step={0.01} min={-1} max={1} value={c()!.mixScale} />
+        <CNumber kind="transform" id={p.id} prop="mixShear" label="Shear" step={0.01} min={-1} max={1} value={c()!.mixShear} />
         <Show when={!c()!.map?.length}>
           <CNumber kind="transform" id={p.id} prop="offsetRotation" label="Offset rot" value={c()!.offsetRotation} />
           <CNumber kind="transform" id={p.id} prop="offsetX" label="Offset X" value={c()!.offsetX} />

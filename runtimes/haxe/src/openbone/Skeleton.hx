@@ -987,7 +987,7 @@ class Skeleton {
 			// Additive: bone keys add their change from the setup pose on top of the current pose; everything else
 			// (colours, constraint values…) mixes in by `mix`.
 			var parts = Animations.splitBoneTimelines(anim);
-			Animations.applyAdditive(this, sl.mix, () -> Animations.applyTimelines(this, anim, parts.bones, t, 1), Animations.inheritKeyed(anim));
+			Animations.applyAdditive(this, sl.mix, () -> Animations.applyTimelines(this, anim, parts.bones, t, 1), Animations.inheritKeyed(anim, t));
 			if (parts.others.length > 0)
 				Animations.applyTimelines(this, anim, parts.others, t, sl.mix);
 		}
@@ -995,6 +995,9 @@ class Skeleton {
 	}
 
 	// ---------------- IK ----------------
+
+	/** Solver for two-bone arms with uneven scale, reused. */
+	final unevenArm = new UnevenArm();
 
 	function applyIk(c:IkConstraintData, v:ConstraintValues):Void {
 		var mix = v.getOr("mix", Math.NaN);
@@ -1043,31 +1046,43 @@ class Skeleton {
 		}
 		var p = bs[0], ch = bs[1];
 		var px = p.world.x, py = p.world.y;
+		var dRaw = MathUtil.hypot(tx - px, ty - py);
+		var ux = dRaw > 1e-9 ? (tx - px) / dRaw : 1;
+		var uy = dRaw > 1e-9 ? (ty - py) / dRaw : 0;
 		var l1 = MathUtil.hypot(ch.world.x - px, ch.world.y - py);
 		var l2 = ch.data.length * ch.world.scaleX();
-		var reach = l1 + l2;
-		var dRaw = MathUtil.hypot(tx - px, ty - py);
+		// Uneven scale or shear on the way: the bones' lengths change as they turn (see UnevenArm).
+		var pw = p.parent != null ? p.parent.world : root;
+		var uneven = ch.parent == p && ch.inherit == Normal && (p.parent == null || p.inherit == Normal)
+			&& unevenArm.setup(pw, p.applied, ch.applied, ch.data.length, bendPositive, ux, uy);
+		var reach = uneven ? unevenArm.reach : l1 + l2;
+		var near = uneven ? unevenArm.near : Math.abs(l1 - l2);
 		var dSoft = dRaw;
 		var soft = Math.min(v.getOr("softness", 0) * Math.abs(unitScaleX()), reach);
 		if (soft > 1e-6 && dRaw > reach - soft)
 			dSoft = reach - soft + soft * (1 - Math.exp(-(dRaw - (reach - soft)) / soft));
-		var dEff = Math.min(Math.max(dSoft, Math.abs(l1 - l2) + 1e-4), reach - 1e-4);
-		var ux = dRaw > 1e-9 ? (tx - px) / dRaw : 1;
-		var uy = dRaw > 1e-9 ? (ty - py) / dRaw : 0;
+		var dEff = Math.min(Math.max(dSoft, near + 1e-4), reach - 1e-4);
 		var ax = px + ux * dEff, ay = py + uy * dEff;
-		var base = Math.atan2(uy, ux);
-		var den = 2 * l1 * dEff;
-		var cosA = (l1 * l1 + dEff * dEff - l2 * l2) / MathUtil.orOne(den);
-		var a1 = base + (bendPositive ? -1 : 1) * Math.acos(Math.max(-1, Math.min(1, cosA)));
-		var curDir = Math.atan2(ch.world.y - py, ch.world.x - px);
-		var sP = MathUtil.detSign(p.parent != null ? p.parent.world : root);
-		var deltaP = MathUtil.wrapDeg((a1 - curDir) * MathUtil.RAD) * sP;
 		var pRot = p.applied.rotation, cRot = ch.applied.rotation;
-		p.applied.rotation = pRot + deltaP;
-		p.updateSubtree(root, true);
-		var want = Math.atan2(ay - ch.world.y, ax - ch.world.x) * MathUtil.RAD;
-		var sC = MathUtil.detSign(p.world);
-		var deltaC = MathUtil.wrapDeg(want - ch.worldRotation()) * sC;
+		var deltaP:Float, deltaC:Float;
+		if (uneven) {
+			unevenArm.solve(dEff);
+			deltaP = MathUtil.wrapDeg(unevenArm.upperRotation - pRot);
+			deltaC = MathUtil.wrapDeg(unevenArm.lowerRotation - cRot);
+		} else {
+			var base = Math.atan2(uy, ux);
+			var den = 2 * l1 * dEff;
+			var cosA = (l1 * l1 + dEff * dEff - l2 * l2) / MathUtil.orOne(den);
+			var a1 = base + (bendPositive ? -1 : 1) * Math.acos(Math.max(-1, Math.min(1, cosA)));
+			var curDir = Math.atan2(ch.world.y - py, ch.world.x - px);
+			var sP = MathUtil.detSign(pw);
+			deltaP = MathUtil.wrapDeg((a1 - curDir) * MathUtil.RAD) * sP;
+			p.applied.rotation = pRot + deltaP;
+			p.updateSubtree(root, true);
+			var want = Math.atan2(ay - ch.world.y, ax - ch.world.x) * MathUtil.RAD;
+			var sC = MathUtil.detSign(p.world);
+			deltaC = MathUtil.wrapDeg(want - ch.worldRotation()) * sC;
+		}
 		p.applied.rotation = pRot + deltaP * mix;
 		ch.applied.rotation = cRot + deltaC * mix;
 		p.updateWorld(root);
@@ -1131,7 +1146,7 @@ class Skeleton {
 		var m = v.getOr("mix", 1);
 		var mr = v.getOr("mixRotate", Math.NaN) * m, mt = v.getOr("mixTranslate", Math.NaN) * m, ms = v.getOr("mixScale", Math.NaN) * m,
 			mh = v.getOr("mixShear", 0) * m;
-		if (mr <= 0 && mt <= 0 && ms <= 0 && mh <= 0)
+		if (mr == 0 && mt == 0 && ms == 0 && mh == 0)
 			return;
 		var target = boneMap.get(c.target);
 		if (target == null)
@@ -1170,13 +1185,13 @@ class Skeleton {
 			var w = b.world, t = target.world;
 			if (c.relative) {
 				var s = setupWorldOf(target.data.id);
-				if (mr > 0)
+				if (mr != 0)
 					rotateAxes(w, (MathUtil.wrapDeg(t.rotation() - s.rotation()) + c.offsetRotation) * mr * MathUtil.DEG);
-				if (mt > 0) {
+				if (mt != 0) {
 					w.x += (t.x - s.x + c.offsetX) * mt;
 					w.y += (t.y - s.y + c.offsetY) * mt;
 				}
-				if (ms > 0) {
+				if (ms != 0) {
 					var kx = 1 + (t.scaleX() / MathUtil.orOne(s.scaleX()) - 1 + offScaleX) * ms;
 					var ky = 1 + (t.scaleY() / MathUtil.orOne(s.scaleY()) - 1 + offScaleY) * ms;
 					w.a *= kx;
@@ -1184,17 +1199,17 @@ class Skeleton {
 					w.b *= ky;
 					w.d *= ky;
 				}
-				if (mh > 0)
+				if (mh != 0)
 					setSkew(w, skewOf(w) + (MathUtil.wrapDeg(skewOf(t) - skewOf(s)) + offShear) * mh);
 			} else {
-				if (mr > 0)
+				if (mr != 0)
 					rotateAxes(w, MathUtil.wrapDeg(t.rotation() + c.offsetRotation - w.rotation()) * mr * MathUtil.DEG);
-				if (mt > 0) {
+				if (mt != 0) {
 					var ox = t.applyX(c.offsetX, c.offsetY), oy = t.applyY(c.offsetX, c.offsetY);
 					w.x += (ox - w.x) * mt;
 					w.y += (oy - w.y) * mt;
 				}
-				if (ms > 0) {
+				if (ms != 0) {
 					var sx = MathUtil.orOne(w.scaleX()), sy = MathUtil.orOne(w.scaleY());
 					var kx = (sx + (t.scaleX() + offScaleX - sx) * ms) / sx;
 					var ky = (sy + (t.scaleY() + offScaleY - sy) * ms) / sy;
@@ -1203,7 +1218,7 @@ class Skeleton {
 					w.b *= ky;
 					w.d *= ky;
 				}
-				if (mh > 0) {
+				if (mh != 0) {
 					var sb = skewOf(w);
 					setSkew(w, sb + MathUtil.wrapDeg(skewOf(t) + offShear - sb) * mh);
 				}
@@ -1308,7 +1323,7 @@ class Skeleton {
 					case "scaleX" | "scaleY": ms;
 					default: mh;
 				}
-				if (mix <= 0)
+				if (mix == 0)
 					continue;
 				if (c.local) {
 					var p = b.applied;
@@ -1752,11 +1767,13 @@ class Skeleton {
 				weights = box.weights;
 			}
 			var n = Std.int(verts.length / 2);
-			var deform = linked != null ? slot.deform.get(linked) : null;
-			if (deform == null)
-				deform = slot.deform.get(att.name);
+			// A linked mesh that inherits deform uses its parent's deform keys (on this slot); its own keys otherwise.
+			var key = linked != null && (slot.deform.exists(linked) || slot.deformInfluences.exists(linked)) ? linked : att.name;
+			var deform = slot.deform.get(key);
 			var out:Array<Float> = [for (i in 0...n * 2) 0.0];
 			if (weights != null) {
+				var perInfluence = slot.deformInfluences.get(key);
+				var k = 0;
 				for (v in 0...n) {
 					var wx = 0.0, wy = 0.0;
 					var dx = deform != null && v * 2 < deform.length ? deform[v * 2] : 0;
@@ -1765,6 +1782,13 @@ class Skeleton {
 						var ib = boneMap.get(inf.bone);
 						var bm = ib != null ? ib.world : m;
 						var lx = inf.x + dx, ly = inf.y + dy;
+						if (perInfluence != null) {
+							if (k < perInfluence.length)
+								lx += perInfluence[k];
+							if (k + 1 < perInfluence.length)
+								ly += perInfluence[k + 1];
+							k += 2;
+						}
 						wx += (bm.a * lx + bm.b * ly + bm.x) * inf.weight;
 						wy += (bm.c * lx + bm.d * ly + bm.y) * inf.weight;
 					}

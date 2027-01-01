@@ -18,13 +18,13 @@ function findPose(doc: OpenBoneDocument, r: string): PoseData {
 }
 
 function boneTimeline(anim: AnimationData, bone: string, property: BoneProperty) {
-  return anim.timelines.find((t) => t.target === "bone" && t.id === bone && t.property === property) as { keys: Key<number>[] } | undefined;
+  return anim.timelines.find((t) => t.target === "bone" && t.id === bone && t.property === property) as { delayed?: boolean; keys: Key<number>[] } | undefined;
 }
 
 /** A bone property's value at `time` in `anim` (its setup value where it isn't keyed). */
 function valueAt(b: BoneData, property: BoneProperty, anim: AnimationData | null, time: number): number {
   const tl = anim ? boneTimeline(anim, b.id, property) : undefined;
-  return tl?.keys.length ? (sampleKeys(tl.keys, time, "number") as number) : b[property];
+  return tl?.keys.length && !(tl.delayed && time < tl.keys[0].time) ? (sampleKeys(tl.keys, time, "number") as number) : b[property];
 }
 
 const round = (v: number) => Math.round(v * 1e6) / 1e6;

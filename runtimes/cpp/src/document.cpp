@@ -31,6 +31,7 @@ const char* inheritName(Inherit i) {
     case Inherit::Normal: return "normal";
     case Inherit::OnlyTranslation: return "onlyTranslation";
     case Inherit::NoRotation: return "noRotation";
+    case Inherit::NoRotationStretch: return "noRotationStretch";
     case Inherit::NoScale: return "noScale";
   }
   return "normal";
@@ -156,6 +157,7 @@ BlendMode blend(const std::string& s) {
 Inherit inherit(const std::string& s) {
   if (s == "onlyTranslation") return Inherit::OnlyTranslation;
   if (s == "noRotation") return Inherit::NoRotation;
+  if (s == "noRotationStretch") return Inherit::NoRotationStretch;
   if (s == "noScale") return Inherit::NoScale;
   return Inherit::Normal;
 }
@@ -785,6 +787,8 @@ std::shared_ptr<const Document> build(const json& j) {
           t.attachment = str(tl, "attachment");
           t.boneProp = boneProp(t.property);
           t.cprop = constraintProp(t.property);
+          t.delayed = boolean(tl, "delayed");
+          t.influences = str(tl, "layout") == "influences";
           if (t.target == TimelineTarget::DrawOrder && tl.is_object() && tl.contains("slots")) {
             t.folder = true;
             t.slots = strs(tl, "slots");

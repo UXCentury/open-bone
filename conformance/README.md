@@ -74,6 +74,9 @@ Numbers are rounded to 4 decimals and `-0` is written as `0`; round the same way
 | `mixing` | a walk → idle cross-fade where walk alone keys a bone (translation and a wrapping rotation), a colour, a dark colour, an attachment and a transform-constraint mix: the blending values fade back to the setup pose, the attachment keeps the walk's key until the fade ends |
 | `outlines` | a line and glow around an image, a turning, stroked shape and not the light effect between them, on a scaling bone with a keyed colour; a fade to a second outline; an outline of everything after it, across a clipping mask; an outline of a group whose slots are not next to each other |
 | `foldersAndCircles` | a draw order folder keyed on its own timeline (with a partial key and a key before the first) under a skeleton-wide draw order key; bounding circles on a non-uniformly scaled, a scaled-and-keyed and a rotated bone next to a polygon box (queries record `circle: [cx, cy, r]`); a listener on a circle |
+| `unevenIk` | two-bone IK with uneven scale, shear and mirroring on the upper bone or its parent, both bend directions (one keyed), softness, stretch with kept area, a mix below 1, a keyed scale, targets in and out of reach |
+| `signedMixes` | transform mixes below 0 in world and local space, through a property map, and keyed through 0; the `noRotationStretch` inherit mode under stretched, mirrored and sheared parents, and keyed |
+| `lateKeys` | `delayed` timelines of every kind, alone, cross-faded both ways and in an additive slider; deform keys per bone influence on a weighted mesh and a linked mesh, cross-faded with keys per vertex |
 | `example-*` | every project in `examples/`, all animations and state machines |
 | `atlas-polygons` | the knight packed with an octagon polygon per region (polygon packing) and premultiplied alpha |
 | `atlas-knight`, `atlas-walker` | the knight and walker packed into a texture atlas: uv remapping, trimmed regions, one shared page |

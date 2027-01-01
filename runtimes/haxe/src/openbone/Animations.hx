@@ -133,11 +133,16 @@ class Animations {
 		}
 	}
 
-	/** Ids of the bones an animation keys the inherit mode of. */
-	public static function inheritKeyed(anim:AnimationData):Map<String, Bool> {
+	/** Whether a `delayed` timeline (with keys) hasn't reached its first key yet. */
+	static inline function waiting(tl:Timeline, time:Float):Bool {
+		return tl.delayed && time < tl.keys[0].time;
+	}
+
+	/** Ids of the bones an animation keys the inherit mode of at `time` (a delayed timeline counts from its first key). */
+	public static function inheritKeyed(anim:AnimationData, time:Float):Map<String, Bool> {
 		var ids = new Map<String, Bool>();
 		for (tl in anim.timelines)
-			if (tl.target == "bone" && tl.property == "inherit")
+			if (tl.target == "bone" && tl.property == "inherit" && !(tl.keys.length > 0 && waiting(tl, time)))
 				ids.set(tl.id, true);
 		return ids;
 	}
@@ -177,11 +182,15 @@ class Animations {
 		}
 	}
 
-	/** Whether any of `anims` has a keyed timeline for the same value as `tl` (same target, id, property and attachment). */
+	/**
+	 * Whether any of `anims` has a keyed timeline for the same value as `tl` (same target, id, property and attachment).
+	 * `delayed` timelines don't count: they may not have started, so the value under them has to fade by itself.
+	 */
 	public static function keyedBy(anims:Array<AnimationData>, tl:Timeline):Bool {
 		for (a in anims)
 			for (o in a.timelines)
-				if (o.keys.length > 0 && o.target == tl.target && o.id == tl.id && o.property == tl.property && o.attachment == tl.attachment)
+				if (o.keys.length > 0 && !o.delayed && o.target == tl.target && o.id == tl.id && o.property == tl.property
+					&& o.attachment == tl.attachment)
 					return true;
 		return false;
 	}
@@ -203,7 +212,7 @@ class Animations {
 		var folders:Array<Timeline> = null;
 		var folderOrders:Array<Array<String>> = null;
 		for (tl in timelines) {
-			if (tl.keys.length == 0)
+			if (tl.keys.length == 0 || waiting(tl, time))
 				continue;
 			var alpha = chain != null && blends(tl) ? full * chainAlpha(chain, tl) : own;
 			if (alpha <= 0)
@@ -285,7 +294,9 @@ class Animations {
 					if (slot == null)
 						continue;
 					var v = sampleArray(tl.keys, time);
-					var cur = slot.deform.get(tl.attachment);
+					var into = tl.perInfluence ? slot.deformInfluences : slot.deform;
+					var other = tl.perInfluence ? slot.deform : slot.deformInfluences;
+					var cur = into.get(tl.attachment);
 					var out:Array<Float>;
 					if (cur != null && alpha < 1)
 						out = [for (i in 0...v.length) MathUtil.lerp(i < cur.length ? cur[i] : 0, v[i], alpha)];
@@ -293,7 +304,15 @@ class Animations {
 						out = [for (i in 0...v.length) v[i] * alpha];
 					else
 						out = v.copy();
-					slot.deform.set(tl.attachment, out);
+					into.set(tl.attachment, out);
+					// Offsets of the other layout are replaced too: they ease out by what this timeline takes.
+					var rest = other.get(tl.attachment);
+					if (rest != null) {
+						if (alpha >= 1)
+							other.remove(tl.attachment);
+						else
+							other.set(tl.attachment, [for (x in rest) x * (1 - alpha)]);
+					}
 				case "sequence":
 					var slot = sk.slotById(tl.id);
 					if (slot == null)

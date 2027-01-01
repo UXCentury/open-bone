@@ -40,6 +40,13 @@ namespace OpenBone
         /// for the skeleton-wide draw order.
         /// </summary>
         public List<string> Slots;
+        /// <summary>
+        /// The timeline does nothing before its first key: the value under it shows (the setup pose, or a lower track).
+        /// False: the first key holds from time 0.
+        /// </summary>
+        public bool Delayed;
+        /// <summary>Deform timelines: the offsets are x, y per bone influence (<c>layout: "influences"</c>), not per vertex.</summary>
+        public bool PerInfluence;
         public List<Key> Keys = new List<Key>();
     }
 

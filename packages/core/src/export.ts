@@ -1,3 +1,4 @@
+import { timelineSetupValue } from "./setup.ts";
 import { usedSounds } from "./audio.ts";
 import { cloneDocument } from "./document.ts";
 import { usedFonts } from "./fonts.ts";
@@ -161,36 +162,15 @@ export function exportDocument(source: OpenBoneDocument, opts: ExportOptions = {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/** What timelines at the setup value are dropped for. */
+const CLEANED = new Set(["bone", "slot", "ik", "drawOrder"]);
+
 /**
  * Drop keys whose neighbours hold the same value (the segment is constant either way, whatever the curves),
  * then timelines whose every key equals the setup pose. Mutates `d`; returns how many keys were removed.
  */
 export function cleanUpAnimations(d: OpenBoneDocument): number {
   let removed = 0;
-  const bones = new Map(d.skeleton.bones.map((b) => [b.id, b]));
-  const slots = new Map(d.skeleton.slots.map((s) => [s.id, s]));
-  const ik = new Map(d.skeleton.ik.map((c) => [c.id, c]));
-  const setupValue = (tl: OpenBoneDocument["animations"][number]["timelines"][number]): { known: boolean; value?: unknown } => {
-    switch (tl.target) {
-      case "bone": {
-        const b = bones.get(tl.id);
-        return b ? { known: true, value: b[tl.property] } : { known: false };
-      }
-      case "slot": {
-        const s = slots.get(tl.id);
-        if (!s) return { known: false };
-        return { known: true, value: tl.property === "color" ? s.color : s.attachment };
-      }
-      case "ik": {
-        const c = ik.get(tl.id);
-        return c ? { known: true, value: c.mix } : { known: false };
-      }
-      case "drawOrder":
-        return { known: true, value: d.skeleton.slots.map((s) => s.id) };
-      default:
-        return { known: false };
-    }
-  };
   for (const anim of d.animations) {
     anim.timelines = anim.timelines.filter((tl) => {
       const keys = tl.keys as { time: number; value: unknown }[];
@@ -202,8 +182,8 @@ export function cleanUpAnimations(d: OpenBoneDocument): number {
       if (allSame && kept.length) {
         if (tl.target === "deform") atSetup = (kept[0].value as number[]).every((v) => v === 0);
         else {
-          const s = setupValue(tl);
-          atSetup = s.known && same(s.value, kept[0].value);
+          const setup = CLEANED.has(tl.target) ? timelineSetupValue(d, tl) : undefined;
+          atSetup = setup !== undefined && same(setup, kept[0].value);
         }
       }
       if (atSetup) removed += kept.length;

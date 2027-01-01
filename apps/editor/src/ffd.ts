@@ -1,8 +1,9 @@
+import { influenceStarts, influenceValues } from "@openbone/core";
 import type { Skeleton } from "@openbone/runtime";
 import { ensureAnimation, setKeysExtending } from "./edit.ts";
 import type { MeshTarget } from "./mesh-edit.ts";
-import { autoKey, time, toast } from "./state.ts";
-import { deformFor } from "./ffd-math.ts";
+import { autoKey, currentAnimation, time, toast } from "./state.ts";
+import { deformFor, influenceDeformFor } from "./ffd-math.ts";
 
 /**
  * Free-form deformation (Animate mode, Mesh tool): dragging mesh vertices keys a deform at the playhead instead of
@@ -20,17 +21,26 @@ export function posedVertices(sk: Skeleton, t: MeshTarget): number[] {
   return slot && att && att.type === "mesh" ? Array.from(sk.attachmentWorldVertices(slot, att)) : [];
 }
 
+/** The attachment's weights when its deform keys in the current animation hold an offset per bone influence, else null. */
+export function influenceWeights(t: Pick<MeshTarget, "slotId" | "name"> & { att: Pick<MeshTarget["att"], "weights"> }) {
+  const tl = currentAnimation()?.timelines.find((x) => x.target === "deform" && x.id === t.slotId && x.attachment === t.name);
+  return tl?.target === "deform" && tl.layout === "influences" ? (t.att.weights ?? null) : null;
+}
+
 /** The deform offsets the posed skeleton currently applies to the mesh (zeros where there are none). */
-export function currentDeform(sk: Skeleton, t: MeshTarget): number[] {
+export function currentDeform(sk: Skeleton, t: Pick<MeshTarget, "slotId" | "name"> & { att: Pick<MeshTarget["att"], "vertices" | "weights"> }): number[] {
   const slot = sk.slotById_(t.slotId);
-  const cur = slot?.deform.get(t.name);
-  const n = t.att.vertices.length;
+  const weights = influenceWeights(t);
+  const cur = (weights ? slot?.deformInfluences : slot?.deform)?.get(t.name);
+  const n = weights ? influenceValues(weights) : t.att.vertices.length;
   return Array.from({ length: n }, (_, i) => cur?.[i] ?? 0);
 }
 
 /** `deformFor` on the viewport's posed skeleton. */
 export function deformInPose(sk: Skeleton, t: MeshTarget, base: number[], moved: Map<number, [number, number]>): number[] {
   const bone = (id: string) => sk.boneById_(id)?.world ?? { a: 1, b: 0, c: 0, d: 1, x: 0, y: 0 };
+  const weights = influenceWeights(t);
+  if (weights) return influenceDeformFor(weights, bone, base, moved);
   return deformFor(t.att, bone, bone(t.slotBone), base, moved);
 }
 
@@ -49,10 +59,9 @@ export function keyDeform(t: MeshTarget, offsets: number[]): boolean {
 /** Delete in Animate mode: the selected vertices go back to the mesh's own shape in this key. */
 export function resetDeform(sk: Skeleton, t: MeshTarget, indices: number[]) {
   const offsets = currentDeform(sk, t);
-  for (const i of indices) {
-    offsets[i * 2] = 0;
-    offsets[i * 2 + 1] = 0;
-  }
+  const weights = influenceWeights(t);
+  const starts = weights && influenceStarts(weights);
+  for (const i of indices) offsets.fill(0, starts ? starts[i] : i * 2, starts ? starts[i] + weights[i].length * 2 : i * 2 + 2);
   if (keyDeform(t, offsets)) toast(`Reset ${indices.length} vertex${indices.length === 1 ? "" : "es"} in this key`, "info");
 }
 

@@ -61,6 +61,7 @@ Inherit inheritOf(const Value& v) {
   if (v.isString()) {
     if (v.s == "onlyTranslation") return Inherit::OnlyTranslation;
     if (v.s == "noRotation") return Inherit::NoRotation;
+    if (v.s == "noRotationStretch") return Inherit::NoRotationStretch;
     if (v.s == "noScale") return Inherit::NoScale;
   }
   return Inherit::Normal;
@@ -83,11 +84,15 @@ bool blends(const Timeline& tl) {
   }
 }
 
-/** Whether any of `anims` has a keyed timeline for the same value as `tl` (same target, id, property and attachment). */
+/**
+ * Whether any of `anims` has a keyed timeline for the same value as `tl` (same target, id, property and attachment).
+ * `delayed` timelines don't count: they may not have started, so the value under them has to fade by itself.
+ */
 bool keyedBy(const std::vector<const AnimationData*>& anims, const Timeline& tl) {
   for (const AnimationData* a : anims)
     for (const Timeline& o : a->timelines)
-      if (!o.keys.empty() && o.target == tl.target && o.id == tl.id && o.property == tl.property && o.attachment == tl.attachment) return true;
+      if (!o.keys.empty() && !o.delayed && o.target == tl.target && o.id == tl.id && o.property == tl.property && o.attachment == tl.attachment)
+        return true;
   return false;
 }
 
@@ -115,7 +120,7 @@ void applyTimelines(Skeleton& sk, const AnimationData& anim, double time, double
   // Draw order folders apply after the skeleton-wide draw order, which would otherwise replace them.
   std::vector<std::pair<const Timeline*, const Key*>> folders;
   for (const Timeline& tl : anim.timelines) {
-    if (tl.keys.empty()) continue;
+    if (tl.keys.empty() || (tl.delayed && time < tl.keys[0].time)) continue;
     if (filter == 1 && tl.target != TimelineTarget::Bone) continue;
     if (filter == 2 && tl.target == TimelineTarget::Bone) continue;
     const double alpha = chain && blends(tl) ? base * chainAlpha(*chain, tl) : own;
@@ -194,13 +199,22 @@ void applyTimelines(Skeleton& sk, const AnimationData& anim, double time, double
         Slot* slot = sk.slotOf(tl);
         if (!slot) break;
         std::vector<double> v = sampleArray(tl.keys, time);
-        auto it = slot->deform.find(tl.attachment);
-        if (it != slot->deform.end() && alpha < 1) {
+        auto& into = tl.influences ? slot->deformInfluences : slot->deform;
+        auto& other = tl.influences ? slot->deform : slot->deformInfluences;
+        auto it = into.find(tl.attachment);
+        if (it != into.end() && alpha < 1) {
           const auto& cur = it->second;
           for (size_t i = 0; i < v.size(); i++) v[i] = lerp(i < cur.size() ? cur[i] : 0, v[i], alpha);
         } else if (alpha < 1)
           for (auto& x : v) x *= alpha;
-        slot->deform[tl.attachment] = std::move(v);
+        into[tl.attachment] = std::move(v);
+        // Offsets of the other layout are replaced too: they ease out by what this timeline takes.
+        auto rest = other.find(tl.attachment);
+        if (rest != other.end()) {
+          if (alpha >= 1) other.erase(rest);
+          else
+            for (auto& x : rest->second) x *= 1 - alpha;
+        }
         break;
       }
       case TimelineTarget::Sequence: {
@@ -673,7 +687,7 @@ void AnimationState::apply(Skeleton& sk) {
     // Additive: the chain poses the bones from the setup pose and that change is added; the rest blends by alpha.
     std::unordered_set<Id> inherit;
     for (const TrackEntry* n : chain)
-      for (const Id& id : inheritKeyed(*n->animation)) inherit.insert(id);
+      for (const Id& id : inheritKeyed(*n->animation, n->localTime())) inherit.insert(id);
     applyAdditive(sk, e->alpha, [&] { play(1, 1, false); }, &inherit);
     play(2, e->alpha, false);
   }
@@ -703,10 +717,10 @@ void applyAdditive(Skeleton& sk, double mix, const std::function<void()>& poseBo
   }
 }
 
-std::unordered_set<Id> inheritKeyed(const AnimationData& anim) {
+std::unordered_set<Id> inheritKeyed(const AnimationData& anim, double time) {
   std::unordered_set<Id> out;
   for (const auto& tl : anim.timelines)
-    if (tl.target == TimelineTarget::Bone && tl.property == "inherit") out.insert(tl.id);
+    if (tl.target == TimelineTarget::Bone && tl.property == "inherit" && !(tl.delayed && !tl.keys.empty() && time < tl.keys[0].time)) out.insert(tl.id);
   return out;
 }
 
@@ -750,11 +764,23 @@ void RootMotion::beginFrame() {
   frameX = frameY = 0;
 }
 
+/** Whether a `delayed` timeline hasn't started anywhere between two total times: then the animation doesn't move the bone. */
+static bool notStarted(const AnimationData& anim, const Timeline& tl, double from, double to, bool loop) {
+  if (!tl.delayed) return false;
+  const double d = anim.computedDuration, first = tl.keys[0].time;
+  from = std::max(0.0, from);
+  to = std::max(0.0, to);
+  if (!loop || d <= 0) return std::max(from, to) < first;
+  // A frame that crosses into the next loop still has the end of the last one to move by.
+  const double k = std::floor(to / d);
+  return std::floor(from / d) == k && std::max(from, to) - k * d < first;
+}
+
 void RootMotion::record(const AnimationData* anim, double from, double to, bool loop, double weight) {
   if (!anim || weight <= 0) return;
   const Timeline *tx = nullptr, *ty = nullptr;
   for (const auto& tl : anim->timelines) {
-    if (tl.target != TimelineTarget::Bone || tl.id != bone || tl.keys.empty()) continue;
+    if (tl.target != TimelineTarget::Bone || tl.id != bone || tl.keys.empty() || notStarted(*anim, tl, from, to, loop)) continue;
     if (tl.property == "x") tx = &tl;
     else if (tl.property == "y") ty = &tl;
   }

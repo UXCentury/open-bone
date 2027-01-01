@@ -348,8 +348,8 @@ final class ConformanceTests: XCTestCase {
     static let files = [
         "atlas-knight", "atlas-polygons", "atlas-walker", "bounds", "clipping", "constraints", "dynamics", "easedMix", "example-button",
         "example-campfire", "example-crash", "example-fox", "example-knight", "example-robot", "example-rocket",
-        "example-starcaller", "example-tail", "example-walker", "example-windswept", "foldersAndCircles", "interactive", "layers", "mapping", "meshes", "mixing",
-        "nested", "outlines", "paths", "rigging", "skinSets", "skinsAndFades", "transforms", "vertexColors",
+        "example-starcaller", "example-tail", "example-walker", "example-windswept", "foldersAndCircles", "interactive", "lateKeys", "layers", "mapping", "meshes", "mixing",
+        "nested", "outlines", "paths", "rigging", "signedMixes", "skinSets", "skinsAndFades", "transforms", "unevenIk", "vertexColors",
     ]
 
     func testEveryFileIsListed() throws {
@@ -424,6 +424,7 @@ final class ConformanceTests: XCTestCase {
     func testExampleWindswept() throws { try run("example-windswept") }
     func testFoldersAndCircles() throws { try run("foldersAndCircles") }
     func testInteractive() throws { try run("interactive") }
+    func testLateKeys() throws { try run("lateKeys") }
     func testLayers() throws { try run("layers") }
     func testMapping() throws { try run("mapping") }
     func testMeshes() throws { try run("meshes") }
@@ -432,8 +433,10 @@ final class ConformanceTests: XCTestCase {
     func testOutlines() throws { try run("outlines") }
     func testPaths() throws { try run("paths") }
     func testRigging() throws { try run("rigging") }
+    func testSignedMixes() throws { try run("signedMixes") }
     func testSkinSets() throws { try run("skinSets") }
     func testSkinsAndFades() throws { try run("skinsAndFades") }
     func testTransforms() throws { try run("transforms") }
+    func testUnevenIk() throws { try run("unevenIk") }
     func testVertexColors() throws { try run("vertexColors") }
 }

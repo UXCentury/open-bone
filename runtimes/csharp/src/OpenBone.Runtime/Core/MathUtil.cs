@@ -76,6 +76,18 @@ namespace OpenBone
                         double sx = Js.Hypot(parent.A, parent.C), sy = Js.Hypot(parent.B, parent.D);
                         return new Affine(l.A * sx, l.B * sy, l.C * sx, l.D * sy, wx, wy);
                     }
+                case "noRotationStretch":
+                    {
+                        // The parent as a stretch after a turn (P = V·Q, polar decomposition): keep the stretch V, which
+                        // pulls along fixed world directions, and drop the turn Q (with any mirroring). V = √(P·Pᵀ).
+                        double det = Math.Abs(parent.A * parent.D - parent.B * parent.C);
+                        double t = Math.Sqrt(parent.A * parent.A + parent.B * parent.B + parent.C * parent.C + parent.D * parent.D + 2 * det);
+                        if (t < 1e-12) return new Affine(0, 0, 0, 0, wx, wy);
+                        double xx = (parent.A * parent.A + parent.B * parent.B + det) / t;
+                        double xy = (parent.A * parent.C + parent.B * parent.D) / t;
+                        double yy = (parent.C * parent.C + parent.D * parent.D + det) / t;
+                        return new Affine(xx * l.A + xy * l.C, xx * l.B + xy * l.D, xy * l.A + yy * l.C, xy * l.B + yy * l.D, wx, wy);
+                    }
                 case "noScale":
                     {
                         double sx = Js.Hypot(parent.A, parent.C), sy = Js.Hypot(parent.B, parent.D);

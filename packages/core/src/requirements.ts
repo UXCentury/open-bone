@@ -18,6 +18,9 @@ export const KNOWN_FEATURES = [
   "nestedSkeletons",
   "skinSets",
   "outlines",
+  "delayedTimelines",
+  "stretchInherit",
+  "influenceDeforms",
 ] as const;
 
 export type Feature = (typeof KNOWN_FEATURES)[number];
@@ -32,11 +35,15 @@ const NAMES: Record<Feature, string> = {
   nestedSkeletons: "nested skeletons",
   skinSets: "skin keys that switch to a skin set",
   outlines: "outlines and glows",
+  delayedTimelines: "timelines that start at their first key",
+  stretchInherit: "the noRotationStretch inherit mode",
+  influenceDeforms: "deform keys with an offset per bone influence",
 };
 
 /** The features in KNOWN_FEATURES a document uses (in that order). */
 export function featuresUsed(d: OpenBoneDocument): Feature[] {
   const used = new Set<Feature>();
+  if (d.skeleton.bones.some((b) => b.inherit === "noRotationStretch")) used.add("stretchInherit");
   for (const skin of d.skeleton.skins)
     for (const atts of Object.values(skin.attachments))
       for (const a of Object.values(atts)) {
@@ -47,6 +54,9 @@ export function featuresUsed(d: OpenBoneDocument): Feature[] {
       }
   for (const anim of d.animations)
     for (const tl of anim.timelines) {
+      if (tl.delayed) used.add("delayedTimelines");
+      if (tl.target === "deform" && tl.layout === "influences") used.add("influenceDeforms");
+      if (tl.target === "bone" && tl.property === "inherit" && tl.keys.some((k) => k.value === "noRotationStretch")) used.add("stretchInherit");
       if (tl.target === "skin") used.add("skinKeys");
       else if (tl.target === "drawOrder" && tl.id !== "skeleton") used.add("drawOrderFolders");
       else if (tl.target === "slot" && tl.property === "attachment" && tl.keys.some((k) => (k as { fade?: number }).fade)) used.add("attachmentFades");

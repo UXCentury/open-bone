@@ -61,7 +61,7 @@ fresh instance with `setSkin(name)` called right after construction.
 1. **JSON (`.obone`)**: parse; reject unless `format === "openbone"`; reject `version > 2`; reject when `requires`
    (a list of strings, version 2) names a feature not in the runtime's list (`core/requirements.ts:KNOWN_FEATURES`:
    `inverseClipping`, `vertexColors`, `skinKeys`, `attachmentFades`, `drawOrderFolders`, `boundingCircles`,
-   `nestedSkeletons`, `skinSets`, `outlines`). The error names the missing features and says to update the runtime ("…is too old for this
+   `nestedSkeletons`, `skinSets`, `outlines`, `delayedTimelines`, `stretchInherit`, `influenceDeforms`). The error names the missing features and says to update the runtime ("…is too old for this
    file: it uses X. Update the OpenBone runtime."); never load such a file part-way. Then normalise.
 2. **Binary (`.obonb`)**: layout in [format.md § Binary](format.md#binary-documents-obonb). Decode to the same JSON
    value, then run step 1 on it. A `float32` value (tag 5) is widened and **rounded to 7 significant digits**:
@@ -210,9 +210,12 @@ c = sin(rx)·scaleX   d = sin(ry)·scaleY   x = x   y = y
 | `normal` | `P·L` | `P·(x,y)` |
 | `onlyTranslation` | `L` | `(wx, wy)` |
 | `noRotation` | `sx = hypot(P.a, P.c)`, `sy = hypot(P.b, P.d)`; `a = L.a·sx, b = L.b·sy, c = L.c·sx, d = L.d·sy` | `(wx, wy)` |
+| `noRotationStretch` | `D = |P.a·P.d − P.b·P.c|`, `t = √(P.a² + P.b² + P.c² + P.d² + 2D)`; `t < 1e-12` ⇒ all 0; else `V = [xx xy; xy yy]`, `xx = (P.a² + P.b² + D)/t`, `xy = (P.a·P.c + P.b·P.d)/t`, `yy = (P.c² + P.d² + D)/t`; `V·L` | `(wx, wy)` |
 | `noScale` | `sx = hypot(P.a,P.c) ‖ 1`, `sy = hypot(P.b,P.d) ‖ 1`; `N = [P.a/sx P.b/sy; P.c/sx P.d/sy]`; `N·L` | `(wx, wy)` |
 
-`noRotation` loses parent reflection (magnitudes only); `noScale` keeps parent rotation, shear and reflection.
+`noRotation` loses parent reflection (magnitudes only) and applies the parent's scale along the child's own axes;
+`noRotationStretch` also drops rotation and reflection but keeps the stretch where it shows in the world: `V` is the
+symmetric part of `P = V·Q` (`Q` a rotation or reflection), so `V = √(P·Pᵀ)`; `noScale` keeps parent rotation, shear and reflection.
 
 Derived values: `worldRotation = atan2(c, a)·RAD`, `worldScaleX = hypot(a, c)`, `worldScaleY = hypot(b, d)`.
 
@@ -246,6 +249,10 @@ alpha = 1 unless the string has ≥ 8 digits. Colours are RGBA doubles, *not* pr
 `animation.ts:applyAnimation(sk, anim, time, alpha)`. Timelines are applied in array order; empty timelines and
 timelines whose target is missing are skipped; `alpha ≤ 0` does nothing. If `alpha ≥ 0.5` or
 `sk.animationTime === null`, `sk.animationTime = time` (sequences follow it, §8.6).
+
+**Delayed timelines.** A timeline of any target with `delayed: true` is skipped while `time < keys[0].time`: the value
+under it stays (setup pose, lower tracks). Without the flag the first key holds from time 0. In a mix chain such a
+timeline never counts as keying its value (§5.1a), at any time.
 
 **Sampling** (`locate`): `time ≤ keys[0].time` ⇒ first key, no interpolation; `time ≥ last.time` ⇒ last key; else
 binary search for the last key with `key.time ≤ time` (= `a`) and the next one (`b`),
@@ -304,7 +311,7 @@ Per timeline of the animation being applied:
   physics property; particle rate; deform offsets.
 - Doesn't (switches at `own ≥ 0.5`, §5.1): bone inherit, slot attachment, IK bend/stretch/compress, particle emitting,
   sequence frame, draw order.
-- "Keys" = one of the link's animations has a timeline with at least one key and the same `target`, `id`, `property`
+- "Keys" = one of the link's animations has a timeline that is not `delayed`, with at least one key and the same `target`, `id`, `property`
   and (deform, sequence) `attachment`.
 - A timeline whose resulting alpha is ≤ 0 is skipped. `sk.animationTime = time` when `own ≥ 0.5` (or when unset).
 - The older form `mixOut = {into, alpha: outAlpha}` is the chain `{newer: [{animations: into, weight: 1 − outAlpha}],
@@ -404,9 +411,11 @@ b.updateSubtree(root, false)
 (px, py) = p.world position
 l1 = |ch.world.pos − p.world.pos| ;  l2 = ch.data.length · worldScaleX(ch.world) ;  reach = l1 + l2
 dRaw = |(tx, ty) − (px, py)|
+near = |l1 − l2|
+if uneven (below): reach, near = the arm's own
 soft = min(softness·|usX|, reach)                         // softness = live value
 dSoft = (soft > 1e-6 and dRaw > reach − soft) ? reach − soft + soft·(1 − exp(−(dRaw − (reach − soft)) / soft)) : dRaw
-dEff = min(max(dSoft, |l1 − l2| + 1e-4), reach − 1e-4)
+dEff = min(max(dSoft, near + 1e-4), reach − 1e-4)
 (ux, uy) = dRaw > 1e-9 ? ((tx,ty) − (px,py)) / dRaw : (1, 0)
 (ax, ay) = (px, py) + (ux, uy)·dEff                      // aim point
 cosA = (l1² + dEff² − l2²) / ((2·l1·dEff) ‖ 1)
@@ -425,9 +434,46 @@ if stretch and dRaw > dEff + 1e-9:
 ch.updateSubtree(root, false);  every other child of p: updateSubtree(root)
 ```
 
+**Uneven arms** (`ik.ts:unevenArm`). With uneven scale or shear above a bone, its length changes as it turns and the
+law of cosines no longer holds. This path replaces `reach`, `near` and the lines from `cosA` to `deltaC` when `ch` is a
+child of `p`, `ch.inherit` is `normal`, `p` is a root bone or `p.inherit` is `normal`, and the arm is uneven and not
+degenerate. Everything else (softness, mix, stretch) stays as above.
+```
+P = linear part of (p.parent ? p.parent.world : root)
+K = localMatrix(p.applied with rotation 0)
+even(M): X = M.a² + M.c²;  Y = M.b² + M.d²;  |X − Y| ≤ 1e-6·(X + Y) and |M.a·M.b + M.c·M.d| ≤ 1e-6·(X + Y)
+even(P) and even(K) ⇒ not uneven
+D = det(P)·det(K);  |D| < 1e-12 ⇒ not uneven
+o = (ch.applied.x, ch.applied.y)
+e = (cos, sin)(ch.applied.shearX·DEG) · ch.applied.scaleX · ch.data.length
+|o| < 1e-6 or |e| < 1e-6 ⇒ not uneven
+side = (bendPositive ? 1 : −1)·sign(D)
+straight = atan2(o.y, o.x) − atan2(e.y, e.x)
+tip(b) = K · (o + R(straight + side·b)·e) ;  g(b) = |tip(b)|          // R: rotation, radians
+
+extreme(sign):                                                        // over b in 0..2π, STEP = 2π/64
+    best = 0;  value = sign·g(0)
+    for i in 1..63:  v = sign·g(i·STEP);  if v > value + 1e-9·|value|: value = v; best = i
+    lo = (best − 1)·STEP;  hi = (best + 1)·STEP
+    repeat 40 times:  m1 = lo + (hi − lo)/3;  m2 = hi − (hi − lo)/3
+                      if sign·g(m1) < sign·g(m2): lo = m1 else hi = m2
+    return (lo + hi)/2
+far = extreme(1);  close = extreme(−1);  if close < far: close += 2π
+(dx, dy) = linear part of invert(P) · (ux, uy) ;  k = hypot(dx, dy)
+reach = g(far)/k ;  near = g(close)/k
+
+solve (after dEff):
+    want = dEff·k ;  out = far ;  into = close
+    repeat 50 times:  mid = (out + into)/2;  if g(mid) > want: out = mid else into = mid
+    b = (out + into)/2 ;  t = tip(b)
+    deltaP = wrap((atan2(dy, dx) − atan2(t.y, t.x))·RAD − pRot)
+    deltaC = wrap((straight + side·b)·RAD − cRot)
+```
+
 ### 7.2 Transform (`applyTransform`)
 `m = values.mix ‖ 1`; `mr = mixRotate·m`, `mt = mixTranslate·m`, `ms = mixScale·m`, `mh = mixShear·m`; skip if all
-four ≤ 0 or the target is missing. For each listed bone `b ≠ target`:
+four are 0 or the target is missing. A channel whose mix is 0 is skipped; mixes below 0 apply like the others (the
+bone moves the other way), in every mode. For each listed bone `b ≠ target`:
 
 **Local** (`c.local`), on `applied` values (`p` = bone, `t` = target applied, `s` = target data):
 
@@ -605,10 +651,13 @@ rotate by rotation, add (att.x, att.y), then slot bone world
 UVs `TL(0,0) TR(1,0) BR(1,1) BL(0,1)` (v down); indices `[0,1,2, 0,2,3]`.
 
 ### 8.3 Meshes and paths
-Deform offsets: for a mesh with `linked.deform`, `slot.deform[linked.mesh]` if present, else `slot.deform[own name]`.
+Deform offsets: `name` = `linked.mesh` for a mesh with `linked.deform` if `slot.deform` or `slot.deformInfluences` has it,
+else the own name. `(dx, dy)` comes from `slot.deform[name]`, per vertex.
 - Unweighted: vertex `(vx + dx, vy + dy)` through the slot bone's world.
 - Weighted: `Σ_inf weight · bone(inf).world·(inf.x + dx, inf.y + dy)` (missing bone ⇒ slot bone); the same `dx, dy`
-  is added to every influence.
+  is added to every influence. `slot.deformInfluences[name]` (timelines with `layout: "influences"`) holds an x, y per
+  influence, counted over all vertices in order; influence `k` also gets values `2k` and `2k + 1` of it added to `inf.x`
+  and `inf.y`.
 Deform values missing at the end of a short array count as 0. Mesh uvs are the file's `uvs`; indices its `triangles`.
 `boundingBox` attachments are posed the same way as meshes and paths (optional `weights`, deform offsets by name).
 Other polygons: shape outline (§8.5), `clipping` vertices, point `(x, y)` — all through the slot bone.
@@ -1118,7 +1167,8 @@ first root bone) and the axes it takes (x, y).
 - An animation that keys the bone's `x` (or `y`) moves it by `D = f(lt) − f(lf) + (kt − kf) × (f(d) − f(0))` for a
   looping animation, where `d` is its duration, `kf = floor(max(0, from) / d)`, `lf = max(0, from) − kf·d` (same for
   `to`) and `f` samples the timeline; once: `f(min(to, d)) − f(min(from, d))`. The frame's movement starts at 0 and
-  each record mixes in as `m += (D − m) × min(1, weight)`; animations that don't key the bone leave it alone.
+  each record mixes in as `m += (D − m) × min(1, weight)`; animations that don't key the bone leave it alone, and so
+  does a `delayed` timeline while both times are before its first key in the same loop.
 - `setToSetupPose` closes the frame (adds it to the movement not taken yet); `updateWorldTransform` first sets the
   bone's local `x` / `y` back to its setup values on the axes taken, so the skeleton stays in place.
 - `take()` returns the movement not taken yet in the bone's parent space and clears it; `takeInSkeleton` turns it

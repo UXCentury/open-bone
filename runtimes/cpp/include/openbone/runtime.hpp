@@ -67,7 +67,10 @@ class Slot {
    * attachment is drawn under the shown one; reset by setToSetupPose. */
   std::optional<std::string> fadeFrom;
   double fadeProgress = 1;
+  /** Mesh/path deform offsets by attachment name. */
   std::unordered_map<std::string, std::vector<double>> deform;
+  /** Deform offsets per bone influence (timelines with `layout: "influences"`), added on top of `deform`. */
+  std::unordered_map<std::string, std::vector<double>> deformInfluences;
   std::unordered_map<std::string, double> sequenceFrames;
   const std::string& name() const { return data->name; }
   void setToSetupPose();

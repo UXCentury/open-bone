@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #include <string>
 
 #include "internal.hpp"
@@ -647,9 +649,9 @@ static void versionCheck() {
     err = e.what();
   }
   expect(err, "This OpenBone runtime is too old for this file: it uses hologram. Update the OpenBone runtime.", "binary requires");
-  check(KNOWN_FEATURES.size() == 9, "known features");
+  check(KNOWN_FEATURES.size() == 12, "known features");
   const std::string root = OPENBONE_REPO_ROOT;
-  for (const char* f : {"clipping", "skinsAndFades", "vertexColors", "foldersAndCircles", "nested", "outlines"})
+  for (const char* f : {"clipping", "skinsAndFades", "vertexColors", "foldersAndCircles", "nested", "outlines", "signedMixes", "lateKeys"})
     check(loadFile(root + "/conformance/fixtures/" + f + ".obone") != nullptr, std::string("version 2 fixture ") + f);
 }
 
@@ -716,6 +718,22 @@ static void rootMotion() {
     for (const auto& t : walk->timelines) if (t.target == TimelineTarget::Bone && t.property == "x") tl = &t;
     check(near(RootMotion::displacement(*walk, *tl, 0.25, 1.75, true), 150), "displacement loop");
     check(near(RootMotion::displacement(*walk, *tl, 0.25, 1.75, false), 75), "displacement once");
+  }
+  {
+    // A delayed track over the walk moves the hip only from its first key (0.6 s); the end of its loop still counts.
+    std::ifstream in(root + "/runtimes/cpp/tests/data/root-motion.obone", std::ios::binary);
+    std::string json((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const std::string list = "\"animations\": [";
+    json.insert(json.find(list) + list.size(), R"({"id":"late","name":"late","duration":1,"timelines":[{"target":"bone","id":"bone_3cyxh02","property":"x","delayed":true,"keys":[{"time":0.6,"value":0,"curve":"linear"},{"time":1,"value":-40,"curve":"linear"}]}]},)");
+    Instance inst(loadJson(json));
+    auto rm = std::make_shared<RootMotion>(*inst.skeleton, "hip");
+    inst.skeleton->rootMotion = rm;
+    inst.play("walk");
+    inst.animationState->setAnimation(1, "late", true);
+    for (double want : {25.0, 25.0, -15.0, -25.0, 25.0}) {
+      inst.advance(0.25);
+      check(near(rm->take().first, want), "root motion: delayed timeline");
+    }
   }
 }
 
@@ -974,6 +992,90 @@ static void skinSets() {
   ob_document_free(cd);
 }
 
+// ---------- Two-bone IK with uneven scale (spec §7.1), as packages/runtime/test/uneven-ik.test.ts ----------
+
+static void unevenIk() {
+  using nlohmann::json;
+  using Point = std::array<double, 2>;
+  /** The lower bone's tip, posed as given (no goal) or by the IK constraint. */
+  auto arm = [](const json& base, const json& upper, const json& lower, const Point* goal, const json& ik = json::object()) -> Point {
+    auto bone = [](const char* id, const char* parent, double x, double y, double length, const json& more) {
+      json b = {{"id", id}, {"name", id}, {"parent", nullptr}, {"length", length}, {"x", x}, {"y", y}, {"rotation", 0}, {"scaleX", 1}, {"scaleY", 1}, {"shearX", 0}, {"shearY", 0}, {"inherit", "normal"}};
+      if (parent) b["parent"] = parent;
+      b.update(more);
+      return b;
+    };
+    json bones = json::array({bone("base", nullptr, 0, 0, 5, base), bone("upper", "base", 0, 0, 10, upper), bone("lower", "upper", 10, 0, 10, lower)});
+    json constraints = json::array();
+    if (goal) {
+      bones.push_back(bone("goal", nullptr, (*goal)[0], (*goal)[1], 0, json::object()));
+      json c = {{"id", "ik"}, {"name", "ik"}, {"bones", {"upper", "lower"}}, {"target", "goal"}, {"mix", 1}, {"bendPositive", true}};
+      c.update(ik);
+      constraints.push_back(c);
+    }
+    const json doc = {{"format", "openbone"}, {"version", 1}, {"name", "arm"}, {"skeleton", {{"bones", bones}, {"slots", json::array()}, {"skins", json::array()}, {"ik", constraints}}}};
+    Instance inst(loadJson(doc.dump()));
+    inst.skeleton->setToSetupPose();
+    inst.skeleton->updateWorldTransform();
+    const Bone* b = inst.skeleton->findBone("lower");
+    return {b->world.x + b->world.a * b->data->length, b->world.y + b->world.c * b->data->length};
+  };
+  auto near = [](const Point& got, const Point& want, double tol, const std::string& what) {
+    check(std::hypot(got[0] - want[0], got[1] - want[1]) < tol, what + ": " + std::to_string(got[0]) + ", " + std::to_string(got[1]));
+  };
+  const json none = json::object(), stretched = {{"scaleX", 2}};
+  const Point close{20, 10}, away{300, 0};
+  for (bool bend : {true, false}) near(arm(none, stretched, none, &close, {{"bendPositive", bend}}), close, 1e-3, "IK with a stretched upper bone");
+  near(arm(none, stretched, none, &away), {40, 0}, 1e-2, "uneven IK points at a target out of reach");
+  near(arm(none, stretched, none, &away, {{"stretch", true}}), away, 1e-2, "uneven IK stretches to the target");
+  // Every pose the arm can take, whatever the scale, shear and mirroring above it.
+  uint32_t seed = 3;
+  auto rnd = [&seed](double a, double b) {
+    seed = seed * 1664525u + 1013904223u;
+    return a + (b - a) * (seed / 4294967296.0);
+  };
+  for (int i = 0; i < 300; i++) {
+    const double mirror = rnd(0, 1) < 0.3 ? -1 : 1;
+    const json base = {{"rotation", rnd(-180, 180)}, {"scaleX", rnd(0.4, 2.5) * mirror}, {"scaleY", rnd(0.4, 2.5)}, {"shearY", rnd(-25, 25)}};
+    json upper = {{"scaleX", rnd(0.4, 2.5)}, {"scaleY", rnd(0.4, 2.5)}, {"shearX", rnd(-20, 20)}};
+    json lower = {{"y", rnd(-3, 3)}, {"scaleX", rnd(0.5, 2)}, {"shearX", rnd(-20, 20)}};
+    json turnedUpper = upper, turnedLower = lower;
+    turnedUpper["rotation"] = rnd(-180, 180);
+    turnedLower["rotation"] = rnd(-180, 180);
+    const Point goal = arm(base, turnedUpper, turnedLower, nullptr);
+    near(arm(base, upper, lower, &goal, {{"bendPositive", rnd(0, 1) < 0.5}}), goal, 1e-3, "uneven IK reaches pose " + std::to_string(i));
+  }
+}
+
+// ---------- Delayed timelines and deform keys per influence (spec §5, §8.3) ----------
+
+static void lateTimelines() {
+  auto doc = loadJson(R"({"format":"openbone","version":2,"requires":["delayedTimelines","influenceDeforms"],"name":"t",
+    "skeleton":{"bones":[{"id":"b","name":"b","parent":null,"x":5}],"slots":[{"id":"s","name":"s","bone":"b","attachment":"m"}],"skins":[]},
+    "animations":[
+      {"id":"late","name":"late","duration":2,"timelines":[
+        {"target":"bone","id":"b","property":"x","delayed":true,"keys":[{"time":1,"value":50}]},
+        {"target":"bone","id":"b","property":"inherit","delayed":true,"keys":[{"time":1,"value":"noRotationStretch"}]}]},
+      {"id":"vertex","name":"vertex","duration":1,"timelines":[{"target":"deform","id":"s","property":"deform","attachment":"m","keys":[{"time":0,"value":[4,8]}]}]},
+      {"id":"influence","name":"influence","duration":1,"timelines":[{"target":"deform","id":"s","property":"deform","attachment":"m","layout":"influences","keys":[{"time":0,"value":[2,4,6,8]}]}]}]})");
+  Instance inst(doc);
+  Skeleton& sk = *inst.skeleton;
+  auto anim = [&](const char* id) -> const AnimationData& { return *doc->animationById(id); };
+  sk.setToSetupPose();
+  applyAnimation(sk, anim("late"), 0.99, 1);
+  check(sk.bones[0]->x == 5 && sk.bones[0]->inherit == Inherit::Normal, "delayed timelines wait for their first key");
+  applyAnimation(sk, anim("late"), 1, 1);
+  check(sk.bones[0]->x == 50 && sk.bones[0]->inherit == Inherit::NoRotationStretch, "delayed timelines play from their first key");
+  const Slot& slot = *sk.slots[0];
+  applyAnimation(sk, anim("vertex"), 0, 1);
+  applyAnimation(sk, anim("influence"), 0, 0.25);
+  check(slot.deform.at("m") == std::vector<double>{3, 6} && slot.deformInfluences.at("m") == std::vector<double>{0.5, 1, 1.5, 2}, "deform layouts cross-fade");
+  applyAnimation(sk, anim("influence"), 0, 1);
+  check(!slot.deform.count("m") && slot.deformInfluences.at("m") == std::vector<double>{2, 4, 6, 8}, "a deform layout replaces the other");
+  sk.setToSetupPose();
+  check(slot.deformInfluences.empty(), "setup pose clears deform offsets per influence");
+}
+
 /** Script calls reuse one compiled caller per function; they must act like a fresh `fn(...args)` each time. */
 static void scriptCalls() {
   auto host = createQuickJsHost();
@@ -1061,6 +1163,8 @@ int main(int argc, char** argv) {
   strokes();
   additiveTracks();
   skinSets();
+  unevenIk();
+  lateTimelines();
   scriptCalls();
   expect(jsNumberToString(0.1), "0.1", "String(0.1)");
   expect(jsNumberToString(1e21), "1e+21", "String(1e21)");

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { hasLinkedMeshes, syncLinkedMeshes } from "../linked.ts";
+import { captureInfluenceDeforms, followWeights } from "../deform-layout.ts";
 import type { Curve, OpenBoneDocument } from "../types.ts";
 
 export type OpGroup = "project" | "rig" | "attachment" | "constraint" | "animation" | "interactivity" | "audio";
@@ -55,9 +56,12 @@ export function applyOp(doc: OpenBoneDocument, op: string, args: unknown): { res
     throw new OpError(`Invalid args for ${op}: ${z.prettifyError(parsed.error)}`);
   }
   const normalised = parsed.data as Record<string, unknown>;
+  const deforms = captureInfluenceDeforms(doc);
   const result = def.apply(doc, normalised);
   // Linked meshes follow their parent's geometry whatever op changed it.
   if (hasLinkedMeshes(doc)) syncLinkedMeshes(doc);
+  // Deform keys with an offset per bone influence follow changed weights.
+  if (deforms) followWeights(doc, deforms);
   return { result, args: normalised };
 }
 

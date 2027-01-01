@@ -53,6 +53,9 @@ namespace OpenBone
             "nestedSkeletons",
             "skinSets",
             "outlines",
+            "delayedTimelines",
+            "stretchInherit",
+            "influenceDeforms",
         };
 
         /// <summary>
@@ -636,7 +639,8 @@ namespace OpenBone
             var r = new AnimationData { Id = S(a, "id"), Name = S(a, "name"), Duration = a.Num("duration") };
             foreach (var t in a.Arr("timelines"))
             {
-                var tl = new Timeline { Target = S(t, "target"), Id = S(t, "id"), Property = S(t, "property"), Attachment = S(t, "attachment") };
+                var tl = new Timeline { Target = S(t, "target"), Id = S(t, "id"), Property = S(t, "property"), Attachment = S(t, "attachment"), Delayed = t.Bool("delayed") };
+                if (tl.Target == "deform") tl.PerInfluence = S(t, "layout") == "influences";
                 // A draw order timeline with a `slots` list is a draw order folder (TS checks `"slots" in tl`).
                 if (tl.Target == "drawOrder" && t.Has("slots")) tl.Slots = StrList(t, "slots") ?? new List<string>();
                 foreach (var k in t.Arr("keys"))

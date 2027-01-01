@@ -11,7 +11,9 @@ import { defineOp, hex, optId, ref } from "./registry.ts";
 import { checkSequenceProps } from "./sequence-props.ts";
 import { type BoneSegment, autoWeightsAt, swapInfluence } from "../weights.ts";
 
-const inherit = z.enum(["normal", "onlyTranslation", "noRotation", "noScale"]);
+const inherit = z
+  .enum(["normal", "onlyTranslation", "noRotation", "noRotationStretch", "noScale"])
+  .describe("What the bone takes from its parent. noRotation: the parent's scale along the bone's own axes; noRotationStretch: the parent's stretch in the directions it shows in the world, without its rotation or mirroring");
 const blend = z.enum(["normal", "additive", "multiply", "screen"]);
 
 const boneProps = {
@@ -1500,11 +1502,14 @@ const transformMapping = z
     max: z.number().optional().describe("Clamp the result to at most this"),
   });
 
+/** Transform mixes: below 0 the bones move the other way. */
+const signedMix = z.number().min(-1).max(1);
+
 const transformProps = {
-  mixRotate: mix01.optional(),
-  mixTranslate: mix01.optional(),
-  mixScale: mix01.optional(),
-  mixShear: mix01.optional().describe("Blend of the shear between the bone's axes"),
+  mixRotate: signedMix.optional().describe("-1..1; below 0 moves away from the target"),
+  mixTranslate: signedMix.optional(),
+  mixScale: signedMix.optional(),
+  mixShear: signedMix.optional().describe("Blend of the shear between the bone's axes"),
   offsetRotation: z.number().optional(),
   offsetX: z.number().optional(),
   offsetY: z.number().optional(),

@@ -61,7 +61,7 @@ export function localMatrix(t: LocalTransform): Affine {
   };
 }
 
-export type Inherit = "normal" | "onlyTranslation" | "noRotation" | "noScale";
+export type Inherit = "normal" | "onlyTranslation" | "noRotation" | "noRotationStretch" | "noScale";
 
 /** Compose a bone's world matrix from its parent world matrix according to its inherit mode. */
 export function boneWorld(parent: Affine | null, local: LocalTransform, inherit: Inherit): Affine {
@@ -78,6 +78,17 @@ export function boneWorld(parent: Affine | null, local: LocalTransform, inherit:
       const sx = Math.hypot(parent.a, parent.c);
       const sy = Math.hypot(parent.b, parent.d);
       return { a: l.a * sx, b: l.b * sy, c: l.c * sx, d: l.d * sy, x: wx, y: wy };
+    }
+    case "noRotationStretch": {
+      // The parent as a stretch after a turn (P = V·Q, polar decomposition): keep the stretch V, which pulls along
+      // fixed world directions, and drop the turn Q (with any mirroring). V = √(P·Pᵀ), written out for 2 x 2.
+      const det = Math.abs(parent.a * parent.d - parent.b * parent.c);
+      const t = Math.sqrt(parent.a * parent.a + parent.b * parent.b + parent.c * parent.c + parent.d * parent.d + 2 * det);
+      if (t < 1e-12) return { a: 0, b: 0, c: 0, d: 0, x: wx, y: wy };
+      const xx = (parent.a * parent.a + parent.b * parent.b + det) / t;
+      const xy = (parent.a * parent.c + parent.b * parent.d) / t;
+      const yy = (parent.c * parent.c + parent.d * parent.d + det) / t;
+      return { a: xx * l.a + xy * l.c, b: xx * l.b + xy * l.d, c: xy * l.a + yy * l.c, d: xy * l.b + yy * l.d, x: wx, y: wy };
     }
     case "noScale": {
       const sx = Math.hypot(parent.a, parent.c) || 1;

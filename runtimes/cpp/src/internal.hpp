@@ -25,8 +25,8 @@ constexpr double RAD = 180 / PI;
  * Used by additive animation tracks and additive sliders.
  */
 void applyAdditive(Skeleton& sk, double mix, const std::function<void()>& poseBones, const std::unordered_set<Id>* keysInherit);
-/** Ids of the bones an animation keys the inherit mode of. */
-std::unordered_set<Id> inheritKeyed(const AnimationData& anim);
+/** Ids of the bones an animation keys the inherit mode of at `time` (a delayed timeline counts from its first key). */
+std::unordered_set<Id> inheritKeyed(const AnimationData& anim, double time);
 
 // ---------- JS number semantics (jsnum.cpp) ----------
 /** `String(n)` for a JS number (shortest round-trip form). */

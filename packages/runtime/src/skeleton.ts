@@ -59,6 +59,7 @@ import {
 } from "@openbone/core";
 import { applyAdditive, applyAnimation, inheritKeyed, localTime, splitBoneTimelines } from "./animation.ts";
 import { SkeletonBounds } from "./bounds.ts";
+import { unevenArm } from "./ik.ts";
 import { type EmitterValues, MAX_PARTICLE_STEPS, PARTICLE_STEP, ParticleEmitter, hashString } from "./particles.ts";
 import type { TextDraw } from "./text.ts";
 import { type ActiveOutline, insertOutlines } from "./outline.ts";
@@ -163,6 +164,8 @@ export class Slot {
   fadeProgress = 1;
   /** Mesh/path deform offsets by attachment name. */
   deform = new Map<string, number[]>();
+  /** Deform offsets per bone influence (timelines with `layout: "influences"`), added on top of `deform`. */
+  deformInfluences = new Map<string, number[]>();
   /** Keyed sequence frame counters by attachment name (written by `sequence` timelines). */
   sequenceFrames = new Map<string, number>();
   constructor(
@@ -181,6 +184,7 @@ export class Slot {
     this.fadeFrom = null;
     this.fadeProgress = 1;
     this.deform.clear();
+    this.deformInfluences.clear();
     this.sequenceFrames.clear();
   }
 }
@@ -903,7 +907,7 @@ export class Skeleton {
       // Additive: bone keys add their change from the setup pose on top of the current pose; everything else
       // (colours, constraint values…) mixes in by `mix`.
       const [boneTls, other] = splitBoneTimelines(anim);
-      applyAdditive(this, sl.mix, () => applyAnimation(this, boneTls, t, 1), inheritKeyed(anim));
+      applyAdditive(this, sl.mix, () => applyAnimation(this, boneTls, t, 1), inheritKeyed(anim, t));
       if (other.timelines.length) applyAnimation(this, other, t, sl.mix);
     }
     this.animationTime = savedTime;
@@ -957,36 +961,47 @@ export class Skeleton {
     const det = (m: Affine) => Math.sign(m.a * m.d - m.b * m.c) || 1;
     const px = p.world.x;
     const py = p.world.y;
+    const dRaw = Math.hypot(tx - px, ty - py);
+    const ux = dRaw > 1e-9 ? (tx - px) / dRaw : 1;
+    const uy = dRaw > 1e-9 ? (ty - py) / dRaw : 0;
     const l1 = Math.hypot(ch.world.x - px, ch.world.y - py);
     const l2 = ch.data.length * worldScaleX(ch.world);
-    const reach = l1 + l2;
-    const dRaw = Math.hypot(tx - px, ty - py);
+    // Uneven scale or shear on the way: the bones' lengths change as they turn (see ik.ts).
+    const uneven = ch.parent === p && ch.inherit === "normal" && (!p.parent || p.inherit === "normal") ? unevenArm(p.parent ? p.parent.world : root, p.applied, ch.applied, ch.data.length, bendPositive, ux, uy) : null;
+    const reach = uneven ? uneven.reach : l1 + l2;
+    const near = uneven ? uneven.near : Math.abs(l1 - l2);
     // Soft IK: inside `softness` of full extension, the reached distance approaches full
     // extension exponentially instead of snapping straight.
     let dSoft = dRaw;
     const soft = Math.min((v.softness ?? 0) * Math.abs(this.unitScaleX), reach);
     if (soft > 1e-6 && dRaw > reach - soft) dSoft = reach - soft + soft * (1 - Math.exp(-(dRaw - (reach - soft)) / soft));
-    const dEff = Math.min(Math.max(dSoft, Math.abs(l1 - l2) + 1e-4), reach - 1e-4);
-    const ux = dRaw > 1e-9 ? (tx - px) / dRaw : 1;
-    const uy = dRaw > 1e-9 ? (ty - py) / dRaw : 0;
+    const dEff = Math.min(Math.max(dSoft, near + 1e-4), reach - 1e-4);
     // The point actually aimed at (equal to the target when it is reachable and softness is off).
     const ax = px + ux * dEff;
     const ay = py + uy * dEff;
-    const base = Math.atan2(uy, ux);
-    const cosA = (l1 * l1 + dEff * dEff - l2 * l2) / (2 * l1 * dEff || 1);
-    const a1 = base + (bendPositive ? -1 : 1) * Math.acos(Math.max(-1, Math.min(1, cosA)));
-    // Rotate parent so its child origin points along a1.
-    const curDir = Math.atan2(ch.world.y - py, ch.world.x - px);
-    const sP = det(p.parent ? p.parent.world : root);
-    const deltaP = wrap((a1 - curDir) * RAD) * sP;
     const pRot = p.applied.rotation;
     const cRot = ch.applied.rotation;
-    p.applied.rotation = pRot + deltaP;
-    p.updateSubtree(root);
-    // Child aims from the elbow at the aim point.
-    const want = Math.atan2(ay - ch.world.y, ax - ch.world.x) * RAD;
-    const sC = det(p.world);
-    const deltaC = wrap(want - ch.worldRotation) * sC;
+    let deltaP: number;
+    let deltaC: number;
+    if (uneven) {
+      const [rp, rc] = uneven.solve(dEff);
+      deltaP = wrap(rp - pRot);
+      deltaC = wrap(rc - cRot);
+    } else {
+      const base = Math.atan2(uy, ux);
+      const cosA = (l1 * l1 + dEff * dEff - l2 * l2) / (2 * l1 * dEff || 1);
+      const a1 = base + (bendPositive ? -1 : 1) * Math.acos(Math.max(-1, Math.min(1, cosA)));
+      // Rotate parent so its child origin points along a1.
+      const curDir = Math.atan2(ch.world.y - py, ch.world.x - px);
+      const sP = det(p.parent ? p.parent.world : root);
+      deltaP = wrap((a1 - curDir) * RAD) * sP;
+      p.applied.rotation = pRot + deltaP;
+      p.updateSubtree(root);
+      // Child aims from the elbow at the aim point.
+      const want = Math.atan2(ay - ch.world.y, ax - ch.world.x) * RAD;
+      const sC = det(p.world);
+      deltaC = wrap(want - ch.worldRotation) * sC;
+    }
     p.applied.rotation = pRot + deltaP * mix;
     ch.applied.rotation = cRot + deltaC * mix;
     p.updateWorld(root);
@@ -1022,7 +1037,7 @@ export class Skeleton {
     const mt = v.mixTranslate * m;
     const ms = v.mixScale * m;
     const mh = (v.mixShear ?? 0) * m;
-    if (mr <= 0 && mt <= 0 && ms <= 0 && mh <= 0) return;
+    if (mr === 0 && mt === 0 && ms === 0 && mh === 0) return;
     const target = this.boneById.get(c.target);
     if (!target) return;
     const root = this.rootMatrix;
@@ -1062,12 +1077,12 @@ export class Skeleton {
       const t = target.world;
       if (c.relative) {
         const s = this.setupWorldOf(target.data.id);
-        if (mr > 0) rotateAxes(w, (wrap(worldRotation(t) - worldRotation(s)) + c.offsetRotation) * mr * DEG);
-        if (mt > 0) {
+        if (mr !== 0) rotateAxes(w, (wrap(worldRotation(t) - worldRotation(s)) + c.offsetRotation) * mr * DEG);
+        if (mt !== 0) {
           w.x += (t.x - s.x + c.offsetX) * mt;
           w.y += (t.y - s.y + c.offsetY) * mt;
         }
-        if (ms > 0) {
+        if (ms !== 0) {
           const kx = 1 + (worldScaleX(t) / (worldScaleX(s) || 1) - 1 + offScaleX) * ms;
           const ky = 1 + (worldScaleY(t) / (worldScaleY(s) || 1) - 1 + offScaleY) * ms;
           w.a *= kx;
@@ -1075,15 +1090,15 @@ export class Skeleton {
           w.b *= ky;
           w.d *= ky;
         }
-        if (mh > 0) setSkew(w, skewOf(w) + (wrap(skewOf(t) - skewOf(s)) + offShear) * mh);
+        if (mh !== 0) setSkew(w, skewOf(w) + (wrap(skewOf(t) - skewOf(s)) + offShear) * mh);
       } else {
-        if (mr > 0) rotateAxes(w, wrap(worldRotation(t) + c.offsetRotation - worldRotation(w)) * mr * DEG);
-        if (mt > 0) {
+        if (mr !== 0) rotateAxes(w, wrap(worldRotation(t) + c.offsetRotation - worldRotation(w)) * mr * DEG);
+        if (mt !== 0) {
           const [ox, oy] = apply(t, c.offsetX, c.offsetY);
           w.x += (ox - w.x) * mt;
           w.y += (oy - w.y) * mt;
         }
-        if (ms > 0) {
+        if (ms !== 0) {
           const sx = worldScaleX(w) || 1;
           const sy = worldScaleY(w) || 1;
           const kx = (sx + (worldScaleX(t) + offScaleX - sx) * ms) / sx;
@@ -1093,7 +1108,7 @@ export class Skeleton {
           w.b *= ky;
           w.d *= ky;
         }
-        if (mh > 0) {
+        if (mh !== 0) {
           const sb = skewOf(w);
           setSkew(w, sb + wrap(skewOf(t) + offShear - sb) * mh);
         }
@@ -1159,7 +1174,7 @@ export class Skeleton {
       for (const ch of TRANSFORM_CHANNELS) {
         const val = values.get(ch);
         const mix = mixes[ch];
-        if (val === undefined || mix <= 0) continue;
+        if (val === undefined || mix === 0) continue;
         if (c.local) {
           const p = b.applied;
           if (ch === "scaleX" || ch === "scaleY") p[ch] = rel ? p[ch] * (1 + val * mix) : p[ch] + (val - p[ch]) * mix;
@@ -1490,9 +1505,12 @@ export class Skeleton {
       const n = att.vertices.length / 2;
       // A linked mesh that inherits deform uses its parent's deform keys (on this slot); its own keys otherwise.
       const linked = att.type === "mesh" && att.linked?.deform ? att.linked.mesh : null;
-      const deform = (linked !== null ? slot.deform.get(linked) : undefined) ?? slot.deform.get(att.name);
+      const key = linked !== null && (slot.deform.has(linked) || slot.deformInfluences.has(linked)) ? linked : att.name;
+      const deform = slot.deform.get(key);
       const out = new Float32Array(n * 2);
       if (att.weights) {
+        const perInfluence = slot.deformInfluences.get(key);
+        let k = 0;
         for (let v = 0; v < n; v++) {
           let wx = 0;
           let wy = 0;
@@ -1500,8 +1518,9 @@ export class Skeleton {
           const dy = deform?.[v * 2 + 1] ?? 0;
           for (const inf of att.weights[v]) {
             const bm = this.boneById.get(inf.bone)?.world ?? m;
-            const lx = inf.x + dx;
-            const ly = inf.y + dy;
+            const lx = inf.x + dx + (perInfluence?.[k] ?? 0);
+            const ly = inf.y + dy + (perInfluence?.[k + 1] ?? 0);
+            k += 2;
             wx += (bm.a * lx + bm.b * ly + bm.x) * inf.weight;
             wy += (bm.c * lx + bm.d * ly + bm.y) * inf.weight;
           }
