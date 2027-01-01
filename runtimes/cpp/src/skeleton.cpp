@@ -83,6 +83,7 @@ void Slot::setToSetupPose() {
   fadeFrom.reset();
   fadeProgress = 1;
   deform.clear();
+  deformInfluences.clear();
   sequenceFrames.clear();
 }
 
@@ -136,6 +137,125 @@ double detSign(const Affine& m) {
   const double s = jsSign(m.a * m.d - m.b * m.c);
   return orNum(s, 1);
 }
+
+/** How many steps the lower bone's turn is searched in for the longest and shortest reach (see UnevenArm). */
+constexpr int ARM_STEPS = 64;
+constexpr double ARM_STEP = (2 * PI) / ARM_STEPS;
+
+/** Whether the linear part of `m` only turns, mirrors and scales evenly. */
+bool evenScale(const Affine& m) {
+  const double x = m.a * m.a + m.c * m.c;
+  const double y = m.b * m.b + m.d * m.d;
+  const double tol = 1e-6 * (x + y);
+  return std::fabs(x - y) <= tol && std::fabs(m.a * m.b + m.c * m.d) <= tol;
+}
+
+/**
+ * Two-bone IK when a scale is uneven (or sheared) somewhere between the arm's parent and its tip (§7.1, ik.ts). The
+ * bones' lengths then change as they turn, so the two circles of the usual solution become ellipses.
+ *
+ * With P the linear part of the parent's world matrix, K the upper bone's scale and shear, o the elbow in the upper
+ * bone's space, e the tip in the lower bone's space (scaled, not turned) and R(r) a rotation, the tip is at
+ *   P · R(upper) · K · (o + R(lower) · e)
+ * P and R(upper) don't change how far the bracket reaches, so the lower bone's angle alone sets the distance
+ *   g(lower) = |K · (o + R(lower) · e)|
+ * which has to equal the aim's distance in the parent's space. The upper bone then turns that point onto the aim.
+ */
+class UnevenArm {
+ public:
+  /** Longest and shortest distance from the upper bone that the tip reaches in the target's direction (world units). */
+  double reach = 0, nearest = 0;
+
+  /** False when the circle solution is exact (or the arm is degenerate). */
+  bool init(const Affine& parent, const LocalTransform& upper, const LocalTransform& lower, double length, bool bendPositive, double ux, double uy) {
+    LocalTransform unturned = upper;
+    unturned.rotation = 0;
+    K = localMatrix(unturned);
+    if (evenScale(parent) && evenScale(K)) return false;
+    const double det = (parent.a * parent.d - parent.b * parent.c) * (K.a * K.d - K.b * K.c);
+    if (std::fabs(det) < 1e-12) return false;
+    ox = lower.x;
+    oy = lower.y;
+    ex = std::cos(lower.shearX * DEG) * lower.scaleX * length;
+    ey = std::sin(lower.shearX * DEG) * lower.scaleX * length;
+    if (jsHypot(ox, oy) < 1e-6 || jsHypot(ex, ey) < 1e-6) return false;
+    // Bend b: 0 = the lower bone straight on, π = folded back, turning the way the bend setting asks for in the world.
+    side = (bendPositive ? 1 : -1) * jsSign(det);
+    straight = std::atan2(oy, ox) - std::atan2(ey, ex);
+    farBend = extreme(1);
+    closeBend = extreme(-1);
+    // From the longest reach on in the bend's direction to the shortest.
+    if (closeBend < farBend) closeBend += 2 * PI;
+    // World distance along (ux, uy) to distance in the parent's space.
+    const Affine inv = invert(parent);
+    dx = inv.a * ux + inv.b * uy;
+    dy = inv.c * ux + inv.d * uy;
+    k = jsHypot(dx, dy);
+    reach = g(farBend) / k;
+    nearest = g(closeBend) / k;
+    return true;
+  }
+
+  /** Local rotations of the upper and lower bone (degrees) that put the tip `distance` away in that direction. */
+  void solve(double distance, double& upper, double& lower) const {
+    const double want = distance * k;
+    // g gets from its longest at `farBend` to its shortest at `closeBend`: halve the span around the wanted distance.
+    double out = farBend, into = closeBend;
+    for (int i = 0; i < 50; i++) {
+      const double mid = (out + into) / 2;
+      if (g(mid) > want) out = mid;
+      else into = mid;
+    }
+    const double b = (out + into) / 2;
+    double x, y;
+    tip(b, x, y);
+    upper = (std::atan2(dy, dx) - std::atan2(y, x)) * RAD;
+    lower = (straight + side * b) * RAD;
+  }
+
+ private:
+  Affine K;
+  double ox = 0, oy = 0, ex = 0, ey = 0;
+  double side = 1, straight = 0, farBend = 0, closeBend = 0;
+  double dx = 0, dy = 0, k = 1;
+
+  void tip(double b, double& tx, double& ty) const {
+    const double r = straight + side * b;
+    const double cos = std::cos(r), sin = std::sin(r);
+    const double x = ox + cos * ex - sin * ey;
+    const double y = oy + sin * ex + cos * ey;
+    tx = K.a * x + K.b * y;
+    ty = K.c * x + K.d * y;
+  }
+  double g(double b) const {
+    double x, y;
+    tip(b, x, y);
+    return jsHypot(x, y);
+  }
+  /**
+   * The bend where sign · g is largest, over the whole turn: the best step, then narrowed down between its neighbours.
+   * Of equal ones (a symmetric arm) the first counts, which is on the side the bend setting asks for.
+   */
+  double extreme(double sign) const {
+    int best = 0;
+    double value = sign * g(0);
+    for (int i = 1; i < ARM_STEPS; i++) {
+      const double v = sign * g(i * ARM_STEP);
+      if (v > value + 1e-9 * std::fabs(value)) {
+        value = v;
+        best = i;
+      }
+    }
+    double lo = (best - 1) * ARM_STEP, hi = (best + 1) * ARM_STEP;
+    for (int i = 0; i < 40; i++) {
+      const double m1 = lo + (hi - lo) / 3;
+      const double m2 = hi - (hi - lo) / 3;
+      if (sign * g(m1) < sign * g(m2)) lo = m1;
+      else hi = m2;
+    }
+    return (lo + hi) / 2;
+  }
+};
 
 std::vector<float> trimQuad(const std::vector<float>& q, double u0, double v0, double u1, double v1) {
   const double ux = double(q[2]) - q[0], uy = double(q[3]) - q[1];
@@ -734,7 +854,7 @@ void Skeleton::applySliders() {
     }
     // Additive: bone keys add their change from the setup pose on top of the current pose; everything else
     // (colours, constraint values…) mixes in by `mix`.
-    const std::unordered_set<Id> keysInherit = inheritKeyed(*anim);
+    const std::unordered_set<Id> keysInherit = inheritKeyed(*anim, t);
     applyAdditive(*this, sl.mix, [&] { applyTimelines(*this, *anim, t, 1, 1); }, &keysInherit);
     bool other = false;
     for (const auto& tl : anim->timelines)
@@ -791,27 +911,40 @@ void Skeleton::applyIk(const IkConstraintData& c, ConstraintValues& v) {
   const double px = p.world.x, py = p.world.y;
   const double l1 = jsHypot(ch.world.x - px, ch.world.y - py);
   const double l2 = ch.data->length * worldScaleX(ch.world);
-  const double reach = l1 + l2;
   const double dRaw = jsHypot(tx - px, ty - py);
+  const double ux = dRaw > 1e-9 ? (tx - px) / dRaw : 1;
+  const double uy = dRaw > 1e-9 ? (ty - py) / dRaw : 0;
+  // Uneven scale or shear on the way: the bones' lengths change as they turn.
+  UnevenArm arm;
+  const bool uneven = ch.parent == &p && ch.inherit == Inherit::Normal && (!p.parent || p.inherit == Inherit::Normal) &&
+                      arm.init(p.parent ? p.parent->world : root, p.applied, ch.applied, ch.data->length, bendPositive, ux, uy);
+  const double reach = uneven ? arm.reach : l1 + l2;
+  const double nearest = uneven ? arm.nearest : std::fabs(l1 - l2);
   double dSoft = dRaw;
   const double soft = std::min(v.get(CProp::Softness, 0) * std::fabs(unitScaleX()), reach);
   if (soft > 1e-6 && dRaw > reach - soft) dSoft = reach - soft + soft * (1 - std::exp(-(dRaw - (reach - soft)) / soft));
-  const double dEff = std::min(std::max(dSoft, std::fabs(l1 - l2) + 1e-4), reach - 1e-4);
-  const double ux = dRaw > 1e-9 ? (tx - px) / dRaw : 1;
-  const double uy = dRaw > 1e-9 ? (ty - py) / dRaw : 0;
-  const double ax = px + ux * dEff, ay = py + uy * dEff;
-  const double base = std::atan2(uy, ux);
-  const double cosA = (l1 * l1 + dEff * dEff - l2 * l2) / orNum(2 * l1 * dEff, 1);
-  const double a1 = base + (bendPositive ? -1 : 1) * std::acos(std::max(-1.0, std::min(1.0, cosA)));
-  const double curDir = std::atan2(ch.world.y - py, ch.world.x - px);
-  const double sP = detSign(p.parent ? p.parent->world : root);
-  const double deltaP = wrapDeg((a1 - curDir) * RAD) * sP;
+  const double dEff = std::min(std::max(dSoft, nearest + 1e-4), reach - 1e-4);
   const double pRot = p.applied.rotation, cRot = ch.applied.rotation;
-  p.applied.rotation = pRot + deltaP;
-  p.updateSubtree(root, true);
-  const double want = std::atan2(ay - ch.world.y, ax - ch.world.x) * RAD;
-  const double sC = detSign(p.world);
-  const double deltaC = wrapDeg(want - ch.worldRotation()) * sC;
+  double deltaP, deltaC;
+  if (uneven) {
+    double rp, rc;
+    arm.solve(dEff, rp, rc);
+    deltaP = wrapDeg(rp - pRot);
+    deltaC = wrapDeg(rc - cRot);
+  } else {
+    const double ax = px + ux * dEff, ay = py + uy * dEff;
+    const double base = std::atan2(uy, ux);
+    const double cosA = (l1 * l1 + dEff * dEff - l2 * l2) / orNum(2 * l1 * dEff, 1);
+    const double a1 = base + (bendPositive ? -1 : 1) * std::acos(std::max(-1.0, std::min(1.0, cosA)));
+    const double curDir = std::atan2(ch.world.y - py, ch.world.x - px);
+    const double sP = detSign(p.parent ? p.parent->world : root);
+    deltaP = wrapDeg((a1 - curDir) * RAD) * sP;
+    p.applied.rotation = pRot + deltaP;
+    p.updateSubtree(root, true);
+    const double want = std::atan2(ay - ch.world.y, ax - ch.world.x) * RAD;
+    const double sC = detSign(p.world);
+    deltaC = wrapDeg(want - ch.worldRotation()) * sC;
+  }
   p.applied.rotation = pRot + deltaP * mix;
   ch.applied.rotation = cRot + deltaC * mix;
   p.updateWorld(root);
@@ -859,7 +992,7 @@ void Skeleton::applyTransform(const TransformConstraintData& c, ConstraintValues
   const double m = v.get(CProp::Mix, 1);
   const double mr = v.get(CProp::MixRotate, NAN) * m, mt = v.get(CProp::MixTranslate, NAN) * m, ms = v.get(CProp::MixScale, NAN) * m,
                mh = v.get(CProp::MixShear, 0) * m;
-  if (mr <= 0 && mt <= 0 && ms <= 0 && mh <= 0) return;
+  if (mr == 0 && mt == 0 && ms == 0 && mh == 0) return;
   Bone* target = boneById(c.target);
   if (!target) return;
   const Affine root = rootMatrix();
@@ -899,12 +1032,12 @@ void Skeleton::applyTransform(const TransformConstraintData& c, ConstraintValues
     const Affine t = target->world;
     if (c.relative) {
       const Affine s = setupWorldOf(target->data->id);
-      if (mr > 0) rotateAxes(w, (wrapDeg(openbone::worldRotation(t) - openbone::worldRotation(s)) + c.offsetRotation) * mr * DEG);
-      if (mt > 0) {
+      if (mr != 0) rotateAxes(w, (wrapDeg(openbone::worldRotation(t) - openbone::worldRotation(s)) + c.offsetRotation) * mr * DEG);
+      if (mt != 0) {
         w.x += (t.x - s.x + c.offsetX) * mt;
         w.y += (t.y - s.y + c.offsetY) * mt;
       }
-      if (ms > 0) {
+      if (ms != 0) {
         const double kx = 1 + (worldScaleX(t) / orNum(worldScaleX(s), 1) - 1 + offScaleX) * ms;
         const double ky = 1 + (worldScaleY(t) / orNum(worldScaleY(s), 1) - 1 + offScaleY) * ms;
         w.a *= kx;
@@ -912,16 +1045,16 @@ void Skeleton::applyTransform(const TransformConstraintData& c, ConstraintValues
         w.b *= ky;
         w.d *= ky;
       }
-      if (mh > 0) setSkew(w, skewOf(w) + (wrapDeg(skewOf(t) - skewOf(s)) + offShear) * mh);
+      if (mh != 0) setSkew(w, skewOf(w) + (wrapDeg(skewOf(t) - skewOf(s)) + offShear) * mh);
     } else {
-      if (mr > 0) rotateAxes(w, wrapDeg(openbone::worldRotation(t) + c.offsetRotation - openbone::worldRotation(w)) * mr * DEG);
-      if (mt > 0) {
+      if (mr != 0) rotateAxes(w, wrapDeg(openbone::worldRotation(t) + c.offsetRotation - openbone::worldRotation(w)) * mr * DEG);
+      if (mt != 0) {
         double ox, oy;
         applyAffine(t, c.offsetX, c.offsetY, ox, oy);
         w.x += (ox - w.x) * mt;
         w.y += (oy - w.y) * mt;
       }
-      if (ms > 0) {
+      if (ms != 0) {
         const double sx = orNum(worldScaleX(w), 1), sy = orNum(worldScaleY(w), 1);
         const double kx = (sx + (worldScaleX(t) + offScaleX - sx) * ms) / sx;
         const double ky = (sy + (worldScaleY(t) + offScaleY - sy) * ms) / sy;
@@ -930,7 +1063,7 @@ void Skeleton::applyTransform(const TransformConstraintData& c, ConstraintValues
         w.b *= ky;
         w.d *= ky;
       }
-      if (mh > 0) {
+      if (mh != 0) {
         const double sb = skewOf(w);
         setSkew(w, sb + wrapDeg(skewOf(t) + offShear - sb) * mh);
       }
@@ -1022,7 +1155,7 @@ void Skeleton::applyTransformMap(const TransformConstraintData& c, Bone& target,
     for (int i = 0; i < kTransformChannels; i++) {
       const auto ch = static_cast<TransformChannel>(i);
       const double val = values[i], mix = mixes[i];
-      if (!has[i] || mix <= 0) continue;
+      if (!has[i] || mix == 0) continue;
       if (c.local) {
         double& p = localChannel(b.applied, ch);
         if (ch == TransformChannel::ScaleX || ch == TransformChannel::ScaleY) p = rel ? p * (1 + val * mix) : p + (val - p) * mix;
@@ -1283,15 +1416,14 @@ std::vector<float> Skeleton::attachmentWorldVertices(const Slot& slot, const Att
   }
   if (att.type == AttachmentType::Mesh || att.type == AttachmentType::Path || att.type == AttachmentType::BoundingBox) {
     const size_t n = att.vertices.size() / 2;
-    const std::vector<double>* deform = nullptr;
-    if (att.type == AttachmentType::Mesh && att.linkedDeform) {
-      auto it = slot.deform.find(att.linkedMesh);
-      if (it != slot.deform.end()) deform = &it->second;
-    }
-    if (!deform) {
-      auto it = slot.deform.find(att.name);
-      if (it != slot.deform.end()) deform = &it->second;
-    }
+    // A linked mesh that inherits deform uses its parent's deform keys (on this slot); its own keys otherwise.
+    const bool linked = att.type == AttachmentType::Mesh && att.linkedDeform && (slot.deform.count(att.linkedMesh) || slot.deformInfluences.count(att.linkedMesh));
+    const std::string& key = linked ? att.linkedMesh : att.name;
+    auto offsets = [&](const std::unordered_map<std::string, std::vector<double>>& from) {
+      auto it = from.find(key);
+      return it != from.end() ? &it->second : nullptr;
+    };
+    const std::vector<double>* deform = offsets(slot.deform);
     auto def = [&](size_t i) { return deform && i < deform->size() ? (*deform)[i] : 0.0; };
     std::vector<float> out(n * 2);
     if (att.weighted) {
@@ -1303,6 +1435,9 @@ std::vector<float> Skeleton::attachmentWorldVertices(const Slot& slot, const Att
         cached = weightBones.emplace(&att, std::move(list)).first;
       }
       Bone* const* next = cached->second.data();
+      const std::vector<double>* perInfluence = offsets(slot.deformInfluences);
+      auto infDef = [&](size_t i) { return perInfluence && i < perInfluence->size() ? (*perInfluence)[i] : 0.0; };
+      size_t k = 0;
       for (size_t v = 0; v < n; v++) {
         double wx = 0, wy = 0;
         const double dx = def(v * 2), dy = def(v * 2 + 1);
@@ -1310,7 +1445,8 @@ std::vector<float> Skeleton::attachmentWorldVertices(const Slot& slot, const Att
           for (const auto& inf : att.weights[v]) {
             const Bone* bb = *next++;
             const Affine& bm = bb ? bb->world : m;
-            const double lx = inf.x + dx, ly = inf.y + dy;
+            const double lx = inf.x + dx + infDef(k), ly = inf.y + dy + infDef(k + 1);
+            k += 2;
             wx += (bm.a * lx + bm.b * ly + bm.x) * inf.weight;
             wy += (bm.c * lx + bm.d * ly + bm.y) * inf.weight;
           }

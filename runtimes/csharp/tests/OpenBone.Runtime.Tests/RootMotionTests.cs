@@ -112,6 +112,25 @@ namespace OpenBone.Tests
         }
 
         [Fact]
+        public void DelayedTimelineMovesFromItsFirstKey()
+        {
+            // Over the walk: nothing until 0.6 s, and the end of its loop still counts.
+            const string late = @"{""id"":""late"",""name"":""late"",""duration"":1,""timelines"":[{""target"":""bone"",""id"":""bone_3cyxh02"",""property"":""x"",""delayed"":true,""keys"":[{""time"":0.6,""value"":0,""curve"":""linear""},{""time"":1,""value"":-40,""curve"":""linear""}]}]},";
+            const string list = "\"animations\": [";
+            var json = File.ReadAllText(Path.Combine(Conformance.RepoRoot, "runtimes", "csharp", "tests", "OpenBone.Runtime.Tests", "data", "root-motion.obone"));
+            var inst = new OpenBoneInstance(DocumentLoader.FromJson(json.Insert(json.IndexOf(list, StringComparison.Ordinal) + list.Length, late)));
+            var rm = new RootMotion(inst.Skeleton, "hip");
+            inst.Skeleton.RootMotion = rm;
+            inst.Play("walk");
+            inst.AnimationState.SetAnimation(1, "late", true);
+            foreach (var want in new[] { 25.0, 25, -15, -25, 25 })
+            {
+                inst.Advance(0.25);
+                Assert.Equal(want, rm.Take().X, 6);
+            }
+        }
+
+        [Fact]
         public void DisplacementCountsWraps()
         {
             var doc = Doc();

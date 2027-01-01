@@ -416,11 +416,13 @@ enum abstract Inherit(Int) {
 	var OnlyTranslation = 1;
 	var NoRotation = 2;
 	var NoScale = 3;
+	var NoRotationStretch = 4;
 
 	public static function parse(s:String):Inherit {
 		return switch (s) {
 			case "onlyTranslation": OnlyTranslation;
 			case "noRotation": NoRotation;
+			case "noRotationStretch": NoRotationStretch;
 			case "noScale": NoScale;
 			default: Normal;
 		}
@@ -1155,6 +1157,12 @@ class Timeline {
 
 	/** A draw order folder's slots (a `drawOrder` timeline with `slots`), else null. */
 	public var slots:Array<String>;
+
+	/** Does nothing before its first key (the value under it shows) instead of holding that key's value from time 0. */
+	public var delayed = false;
+
+	/** A deform timeline with `layout: "influences"`: an x, y per bone influence instead of per vertex. */
+	public var perInfluence = false;
 
 	public var keys:Array<Key> = [];
 

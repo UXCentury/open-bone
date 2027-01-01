@@ -249,7 +249,7 @@ export class AnimationState extends Emitter<Events> {
       }
       // Additive: the chain poses the bones from the setup pose and that change is added; the rest blends by alpha.
       const inherit = new Set<string>();
-      for (const n of chain) for (const id of inheritKeyed(n.animation)) inherit.add(id);
+      for (const n of chain) for (const id of inheritKeyed(n.animation, n.localTime)) inherit.add(id);
       applyAdditive(sk, e.alpha, () => play((a) => splitBoneTimelines(a)[0], 1), inherit);
       play((a) => splitBoneTimelines(a)[1], e.alpha);
     }

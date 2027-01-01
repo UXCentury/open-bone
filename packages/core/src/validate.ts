@@ -1,3 +1,4 @@
+import { deformWeights, influenceValues } from "./deform-layout.ts";
 import { resolveSound } from "./audio.ts";
 import { descendantIds, getAttachment } from "./document.ts";
 import { usedFonts } from "./fonts.ts";
@@ -228,6 +229,12 @@ export function validate(d: OpenBoneDocument): Issue[] {
       if (t.target === "bone" && !boneIds.has(t.id)) err(`animation ${a.name}`, `bone ${t.id} missing`, broken);
       if ((t.target === "slot" || t.target === "deform" || t.target === "sequence" || t.target === "particles") && !slotIds.has(t.id))
         err(`animation ${a.name}`, `slot ${t.id} missing`, broken);
+      if (t.target === "deform" && t.layout === "influences") {
+        const weights = deformWeights(d, t.id, t.attachment);
+        const n = weights ? influenceValues(weights) : 0;
+        if (!weights) err(`animation ${a.name}`, `deform keys of ${t.attachment} have an offset per bone influence, but it has no weights`, aref);
+        else if (t.keys.some((k) => k.value.length !== n)) err(`animation ${a.name}`, `deform keys of ${t.attachment} need ${n} numbers (x, y per bone influence)`, aref);
+      }
       if (t.target in constraintIds && !constraintIds[t.target as keyof typeof constraintIds].has(t.id))
         err(`animation ${a.name}`, `${t.target} constraint ${t.id} missing`, broken);
       if (t.target === "skin")

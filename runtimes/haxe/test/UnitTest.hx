@@ -42,6 +42,7 @@ class UnitTest {
 		versionCheck();
 		additiveTracks();
 		skinSets();
+		unevenIk();
 		for (f in failures)
 			Platform.println("  FAIL " + f);
 		Platform.println("Haxe (" + Platform.target() + ") unit tests: " + (checks - failures.length) + "/" + checks + " passed");
@@ -624,6 +625,48 @@ class UnitTest {
 		eq("nested: clone frame", frame(cl), frame(inst));
 	}
 
+	/** World tip of a base -> upper -> lower arm, with two-bone IK to `goal` unless it is null. */
+	static function armTip(base:String, upper:String, lower:String, goal:Array<Float>, ik = ""):Array<Float> {
+		var bones = '{"id":"base","name":"base","length":5$base},{"id":"upper","name":"upper","parent":"base","length":10$upper},'
+			+ '{"id":"lower","name":"lower","parent":"upper","x":10,"length":10$lower}';
+		var constraints = "";
+		if (goal != null) {
+			bones += ',{"id":"goal","name":"goal","length":0,"x":${goal[0]},"y":${goal[1]}}';
+			constraints = '{"id":"ik","name":"ik","bones":["upper","lower"],"target":"goal","mix":1$ik}';
+		}
+		var sk = new Skeleton(DocumentLoader.fromJson('{"format":"openbone","version":1,"name":"arm","width":8,"height":8,"skeleton":{"bones":[$bones],"slots":[],"skins":[],"ik":[$constraints]},"animations":[]}'));
+		sk.setToSetupPose();
+		sk.updateWorldTransform();
+		var b = sk.findBone("lower");
+		return [b.world.applyX(b.data.length, 0), b.world.applyY(b.data.length, 0)];
+	}
+
+	/** Two-bone IK with uneven scale (docs/runtime-spec.md §7.1 "Uneven arms", packages/runtime/test/uneven-ik.test.ts). */
+	static function unevenIk() {
+		for (bend in ["true", "false"]) {
+			var t = armTip("", ',"scaleX":2', "", [20, 10], ',"bendPositive":$bend');
+			near("uneven ik: x, bend " + bend, t[0], 20, 1e-3);
+			near("uneven ik: y, bend " + bend, t[1], 10, 1e-3);
+		}
+
+		// Every pose the arm can take, whatever the scale, shear and mirroring above it.
+		var r = new Rng(3);
+		var n = (a:Float, b:Float) -> a + r.next() * (b - a);
+		for (i in 0...100) {
+			var base = ',"rotation":${n(-180, 180)},"scaleX":${n(0.4, 2.5) * (r.next() < 0.3 ? -1 : 1)},"scaleY":${n(0.4, 2.5)},"shearY":${n(-25, 25)}';
+			var upper = ',"scaleX":${n(0.4, 2.5)},"scaleY":${n(0.4, 2.5)},"shearX":${n(-20, 20)}';
+			var lower = ',"y":${n(-3, 3)},"scaleX":${n(0.5, 2)},"shearX":${n(-20, 20)}';
+			var goal = armTip(base, upper + ',"rotation":${n(-180, 180)}', lower + ',"rotation":${n(-180, 180)}', null);
+			var t = armTip(base, upper, lower, goal, ',"bendPositive":${r.next() < 0.5}');
+			near("uneven ik: reaches pose " + i, MathUtil.hypot(t[0] - goal[0], t[1] - goal[1]), 0, 1e-3);
+		}
+
+		var far = armTip("", ',"scaleX":2', "", [300, 0]);
+		near("uneven ik: out of reach x", far[0], 40, 5e-3);
+		near("uneven ik: out of reach y", far[1], 0, 5e-3);
+		near("uneven ik: stretch", armTip("", ',"scaleX":2', "", [300, 0], ',"stretch":true')[0], 300, 5e-3);
+	}
+
 	/** Runtime version check (docs/runtime-spec.md §2 step 1, core/requirements.ts). */
 	static function versionCheck() {
 		var doc = (head:String) -> '{"format":"openbone",' + head + ',"name":"v","width":8,"height":8,"skeleton":{"bones":[],"slots":[],"skins":[]},"animations":[]}';
@@ -636,7 +679,7 @@ class UnitTest {
 		eq("version 2", d.version, 2);
 		eq("version 1 still loads", DocumentLoader.fromJson(doc('"version":1')).requires.length, 0);
 		eq("known features", DocumentLoader.KNOWN_FEATURES.join(","),
-			"inverseClipping,vertexColors,skinKeys,attachmentFades,drawOrderFolders,boundingCircles,nestedSkeletons,skinSets,outlines");
+			"inverseClipping,vertexColors,skinKeys,attachmentFades,drawOrderFolders,boundingCircles,nestedSkeletons,skinSets,outlines,delayedTimelines,stretchInherit,influenceDeforms");
 		// The binary loader decodes to the same tree and runs the same check.
 		throwsWith("binary tree", () -> DocumentLoader.fromTree(Json.parse(doc('"version":2,"requires":["x"]'))), "it uses x.");
 	}

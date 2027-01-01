@@ -5,7 +5,7 @@
 export type Id = string;
 export type Hex = string; // "#rrggbb" or "#rrggbbaa"
 
-export type InheritMode = "normal" | "onlyTranslation" | "noRotation" | "noScale";
+export type InheritMode = "normal" | "onlyTranslation" | "noRotation" | "noRotationStretch" | "noScale";
 export type BlendMode = "normal" | "additive" | "multiply" | "screen";
 
 export interface BoneData {
@@ -770,7 +770,7 @@ export type Curve = "linear" | "stepped" | [number, number, number, number];
 
 export type BoneProperty = "rotation" | "x" | "y" | "scaleX" | "scaleY" | "shearX" | "shearY";
 export const BONE_PROPERTIES: BoneProperty[] = ["rotation", "x", "y", "scaleX", "scaleY", "shearX", "shearY"];
-export const INHERIT_MODES: InheritMode[] = ["normal", "onlyTranslation", "noRotation", "noScale"];
+export const INHERIT_MODES: InheritMode[] = ["normal", "onlyTranslation", "noRotation", "noRotationStretch", "noScale"];
 
 /** bend (1 = positive, -1 = negative), stretch and compress (1 = on, 0 = off) key in steps, like Spine's IK timeline. */
 export type IkProperty = "mix" | "softness" | "bend" | "stretch" | "compress";
@@ -808,7 +808,18 @@ export interface Key<T> {
   fade?: number;
 }
 
-export type Timeline =
+/** Settings any timeline can have, whatever it keys. */
+export interface TimelineOptions {
+  /**
+   * The timeline does nothing before its first key: the value under it shows (the setup pose, or a lower track),
+   * instead of the first key's value. Unset: the first key holds from time 0.
+   */
+  delayed?: boolean;
+}
+
+export type Timeline = TimelineOptions & TimelineData;
+
+type TimelineData =
   | { target: "bone"; id: Id; property: BoneProperty; keys: Key<number>[] }
   /** Switches the bone's inherit mode at each key (stepped, curves ignored). */
   | { target: "bone"; id: Id; property: "inherit"; keys: Key<InheritMode>[] }
@@ -823,8 +834,11 @@ export type Timeline =
   | { target: "sequence"; id: Id; attachment: string; property: "frame"; keys: Key<number>[] }
   | { target: "particles"; id: Id; property: "emitting"; keys: Key<boolean>[] }
   | { target: "particles"; id: Id; property: "rate"; keys: Key<number>[] }
-  /** Offsets added to mesh or path vertices (flat x,y per vertex). id = slot id. */
-  | { target: "deform"; id: Id; attachment: string; property: "offsets"; keys: Key<number[]>[] }
+  /**
+   * Offsets added to mesh or path vertices. id = slot id. Flat x,y per vertex, or with `layout: "influences"` (weighted
+   * attachments only) flat x,y per bone influence, vertex by vertex in the order of `weights`, each in its bone's space.
+   */
+  | { target: "deform"; id: Id; attachment: string; property: "offsets"; layout?: "influences"; keys: Key<number[]>[] }
   | { target: "drawOrder"; id: "skeleton"; property: "order"; keys: Key<Id[]>[] }
   /**
    * A draw order folder: reorders only `slots` among the places they hold in the draw order, separately from the

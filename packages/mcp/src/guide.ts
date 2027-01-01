@@ -41,10 +41,12 @@ Everything can be referenced by **name or id**. Every edit tool validates its in
    Physics gravity/wind and IK softness scale with the skeleton's size relative to set_document {referenceScale} (default 100 %).
 6. Animate: create_animation {name}, then set_keys with absolute values:
    set_keys {animation:"walk", target:"bone", id:"thigh", property:"rotation", keys:[{time:0,value:-20},{time:0.5,value:20,curve:"easeInOut"},{time:1,value:-20}]}
-   Properties: bone rotation|x|y|scaleX|scaleY|shearX|shearY|inherit (stepped string: normal|onlyTranslation|noRotation|noScale), slot color ("#rrggbbaa") | dark (two-colour tint "#rrggbb") | attachment (name or null),
+   Properties: bone rotation|x|y|scaleX|scaleY|shearX|shearY|inherit (stepped string: normal|onlyTranslation|noRotation|noRotationStretch|noScale), slot color ("#rrggbbaa") | dark (two-colour tint "#rrggbb") | attachment (name or null),
    ik mix|softness, transform mix|mixRotate|mixTranslate|mixScale|mixShear, path position|spacing|mixRotate|mixX|mixY,
    physics mix|inertia|strength|damping|mass|gravity|wind, deform offsets (mesh or path), sequence frame (with attachment), drawOrder (id "skeleton", or a slot folder name to reorder only that folder's slots), skin (target "skin", value a skin name or null = the game's skin). Attachment keys take fade (seconds) to fade from the previous attachment. Curves: linear, stepped, easeIn, easeOut, easeInOut, backOut or [cx1,cy1,cx2,cy2].
    set_keys merges into the timeline; pass replace:true to set the whole timeline (e.g. when redoing a motion path).
+   Pass delayed:true when the timeline should do nothing before its first key (otherwise that key holds from 0). Deform keys on a weighted
+   mesh take an offset per vertex, or per bone influence with layout:"influences".
    Loop cleanly by making the last key equal the first. add_event_key fires events (footsteps, sounds).
    From a video of a person: animate_from_video {path} (the editor must be open and connected: it tracks the body)
    keys limb bones along the arms and legs, IK targets to the ankles/wrists and the hips bone to the body; it returns

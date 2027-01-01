@@ -22,6 +22,8 @@ public final class Slot {
   public double fadeProgress = 1;
   /** Mesh/path deform offsets by attachment name. */
   public final Map<String, double[]> deform = new HashMap<>();
+  /** Deform offsets per bone influence (timelines with {@code layout: "influences"}), added on top of {@link #deform}. */
+  public final Map<String, double[]> deformInfluences = new HashMap<>();
   /** Keyed sequence frame counters by attachment name. */
   public final Map<String, Double> sequenceFrames = new HashMap<>();
 
@@ -42,6 +44,7 @@ public final class Slot {
     fadeFrom = null;
     fadeProgress = 1;
     deform.clear();
+    deformInfluences.clear();
     sequenceFrames.clear();
   }
 

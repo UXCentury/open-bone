@@ -26,6 +26,9 @@ class Slot {
 	/** Mesh/path deform offsets by attachment name. */
 	public final deform:Map<String, Array<Float>> = new Map();
 
+	/** Deform offsets per bone influence (timelines with `layout: "influences"`), added on top of `deform`. */
+	public final deformInfluences:Map<String, Array<Float>> = new Map();
+
 	/** Keyed sequence frame counters by attachment name. */
 	public final sequenceFrames:Map<String, Float> = new Map();
 
@@ -46,6 +49,7 @@ class Slot {
 		fadeFrom = null;
 		fadeProgress = 1;
 		deform.clear();
+		deformInfluences.clear();
 		sequenceFrames.clear();
 	}
 

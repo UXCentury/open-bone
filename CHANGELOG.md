@@ -2,6 +2,30 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
+## Unreleased
+
+- **Two-bone IK reaches its target with uneven scale.** When a bone of the arm or its parent was stretched, squashed or
+  sheared, the tip missed the target. Arms with even scale pose exactly as before
+  ([#42](https://github.com/UXCentury/open-bone/issues/42)).
+- **Timelines can start at their first key** (`delayed`): until then the setup pose, or a lower track, shows. Imported
+  skeletons use it, so a part no longer jumps to its first key at the start of the animation. In the editor: select a
+  key, then **Keys › Start at the first key** ([#31](https://github.com/UXCentury/open-bone/issues/31)).
+- **Transform constraint mixes below 0 work in world space too**: the bones move away from the target. The Inspector and
+  the MCP tools accept -1 to 1. A mix key whose easing dips below 0 now has an effect there as well
+  ([#33](https://github.com/UXCentury/open-bone/issues/33)).
+- **New inherit mode `noRotationStretch`**: ignores the parent's rotation and mirroring but keeps its stretch where it
+  shows. Imported bones that ignore rotation and reflection use it
+  ([#39](https://github.com/UXCentury/open-bone/issues/39)).
+- **Deform keys on weighted meshes can hold an offset per bone** (`layout: "influences"`). Importing no longer averages
+  them, so bending parts keep their shape. The keys follow when you change weights or vertices
+  ([#41](https://github.com/UXCentury/open-bone/issues/41)).
+- Cleaning up animations on export no longer drops IK keys other than the mix because they equal the mix.
+- Root motion (C++ and C#) leaves the bone alone until a `delayed` timeline starts.
+- API: `inheritKeyed` (TypeScript, C#, Java, Haxe) takes the animation's time as a second argument.
+- All of this is in every runtime. Files that use late timelines, the new inherit mode or per-bone deform keys need
+  runtimes from this version on; older ones refuse them with a clear message. Three new conformance fixtures:
+  `unevenIk`, `signedMixes` and `lateKeys`.
+
 ## 0.6.3 (2026-12-31)
 
 - MCP: `add_particles` and `update_particles` no longer have `"minimum": null` in their input schema, which made strict

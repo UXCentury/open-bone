@@ -60,6 +60,7 @@ const keyArgs = (tl: TL) => ({
   id: tl.id,
   property: tl.property,
   ...(tl.target === "deform" || tl.target === "sequence" ? { attachment: tl.attachment } : {}),
+  ...(tl.target === "deform" && tl.layout ? { layout: tl.layout } : {}),
   ...(tl.target === "drawOrder" && "slots" in tl ? { slots: tl.slots } : {}),
 });
 
@@ -668,6 +669,9 @@ export function Timeline() {
             if (!a) return;
             const r = e.currentTarget.getBoundingClientRect();
             const bone = selection()?.kind === "bone" ? selection()!.id : null;
+            // The selected key's timeline can leave the setup pose alone until its first key.
+            const k = selKey();
+            const keyed = k && "tl" in k ? liveTimeline(k.tl) : undefined;
             openMenu(
               r.left,
               r.bottom + 4,
@@ -678,6 +682,12 @@ export function Timeline() {
                 { label: "Offset chain (overlap)…", disabled: !bone, action: () => staggerAsk(a, bone) },
                 { label: "Clean up motion…", action: () => cleanUpAsk(a.id) },
                 { label: "Crop…", action: () => cropAsk(a) },
+                "sep",
+                {
+                  label: `${keyed?.delayed ? "✓ " : ""}Start at the first key`,
+                  disabled: !keyed,
+                  action: () => keyed && apply("setKeys", { animation: a.id, ...keyArgs(keyed), delayed: !keyed.delayed, keys: structuredClone(keyed.keys) }),
+                },
                 "sep",
                 { label: "Retarget from another rig…", action: () => importFromProject("retarget") },
               ],

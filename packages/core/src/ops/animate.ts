@@ -1,6 +1,8 @@
 import { pruneNested } from "../nested.ts";
 import { z } from "zod";
 import { animationDuration, descendantIds, find, get, getAttachment, newId } from "../document.ts";
+import { deformWeights, influenceValues } from "../deform-layout.ts";
+import { timelineSetupValue } from "../setup.ts";
 import { cropKeys, keyKind, sampleKeys, wrapShiftKeys } from "../keys.ts";
 import type { AnimationData, Curve, Key, OpenBoneDocument, Timeline } from "../types.ts";
 import { BONE_PROPERTIES, CONSTRAINT_PROPERTIES, INHERIT_MODES, PARTICLE_PROPERTIES } from "../types.ts";
@@ -31,7 +33,7 @@ const PROPS: Record<string, string[]> = {
 function resolveTimeline(
   doc: OpenBoneDocument,
   anim: AnimationData,
-  a: { target: string; id?: string; property?: string; attachment?: string; slots?: string[] },
+  a: { target: string; id?: string; property?: string; attachment?: string; slots?: string[]; layout?: "vertices" | "influences" },
   create: boolean,
 ): Timeline | undefined {
   let id = "skeleton";
@@ -94,7 +96,7 @@ function resolveTimeline(
       ((t.target !== "deform" && t.target !== "sequence") || t.attachment === attachment),
   );
   if (!tl && create) {
-    tl = { target: a.target, id, property, keys: [], ...(attachment ? { attachment } : {}), ...(folderSlots ? { slots: folderSlots } : {}) } as Timeline;
+    tl = { target: a.target, id, property, keys: [], ...(attachment ? { attachment } : {}), ...(folderSlots ? { slots: folderSlots } : {}), ...(attachment && a.target === "deform" && a.layout === "influences" ? { layout: a.layout } : {}) } as Timeline;
     anim.timelines.push(tl);
   } else if (tl && folderSlots && tl.target === "drawOrder" && "slots" in tl) tl.slots = folderSlots;
   return tl;
@@ -121,6 +123,25 @@ function checkValue(tl: Timeline, value: unknown) {
           ? typeof value === "string" || value === null
           : Array.isArray(value);
   if (!ok) throw new Error(`Invalid value ${JSON.stringify(value)} for ${tl.target}.${tl.property}`);
+}
+
+const layoutIn = z
+  .enum(["vertices", "influences"])
+  .optional()
+  .describe("Deform keys: what the offsets are for. vertices (default): x,y per vertex. influences (weighted attachments): x,y per bone influence, vertex by vertex in the order of `weights`, each in its bone's space");
+
+/** Check offsets given for a deform timeline against its layout (`layout` when the caller names one). */
+function checkDeform(doc: OpenBoneDocument, tl: Timeline, layout: "vertices" | "influences" | undefined, values: unknown[]) {
+  if (tl.target !== "deform") {
+    if (layout) throw new Error("layout is only for deform keys");
+    return;
+  }
+  if (layout && (tl.layout ?? "vertices") !== layout) throw new Error(`This deform timeline has an offset per ${tl.layout === "influences" ? "bone influence" : "vertex"}: pass replace:true to change its layout`);
+  if (tl.layout !== "influences") return;
+  const weights = deformWeights(doc, tl.id, tl.attachment);
+  if (!weights) throw new Error(`layout "influences" needs a weighted attachment`);
+  const n = influenceValues(weights);
+  for (const v of values) if (Array.isArray(v) && v.length !== n) throw new Error(`Deform keys with layout "influences" need ${n} numbers (x,y for each of the ${n / 2} bone influences), got ${v.length}`);
 }
 
 /** The stored value of a key given by name: draw orders and skins are stored as ids. */
@@ -246,11 +267,16 @@ defineOp({
       .string()
       .optional()
       .describe(
-        `bone: ${BONE_PROPERTIES.join("|")}|inherit (stepped: normal|onlyTranslation|noRotation|noScale); slot: color|attachment; ${Object.entries(CONSTRAINT_PROPERTIES)
+        `bone: ${BONE_PROPERTIES.join("|")}|inherit (stepped: ${INHERIT_MODES.join("|")}); slot: color|attachment; ${Object.entries(CONSTRAINT_PROPERTIES)
           .map(([k, v]) => `${k}: ${v.join("|")}`)
           .join("; ")}`,
       ),
     attachment: z.string().optional().describe("Mesh/path attachment name (deform) or sequence attachment name (sequence)"),
+    layout: layoutIn,
+    delayed: z
+      .boolean()
+      .optional()
+      .describe("true: the timeline does nothing before its first key (the setup pose or a lower track shows until then). false (default for new timelines): the first key's value holds from time 0"),
     keys: z.array(z.object({ time: z.number().min(0), value: keyValue, curve: curveIn, fade: fadeIn })).min(1),
     replace: z
       .boolean()
@@ -260,7 +286,14 @@ defineOp({
   apply(doc, a) {
     const anim = get.animation(doc, a.animation);
     const tl = resolveTimeline(doc, anim, a, true)!;
-    if (a.replace) (tl as { keys: Key<unknown>[] }).keys = [];
+    if (a.replace) {
+      (tl as { keys: Key<unknown>[] }).keys = [];
+      if (tl.target === "deform" && a.layout === "influences") tl.layout = a.layout;
+      else if (tl.target === "deform" && a.layout) delete tl.layout;
+    }
+    checkDeform(doc, tl, a.layout, a.keys.map((k) => k.value));
+    if (a.delayed) tl.delayed = true;
+    else if (a.delayed === false) delete tl.delayed;
     for (const k of a.keys) upsertKey(tl, keyFrom(doc, tl, k));
     return { timeline: `${tl.target}:${tl.id}:${tl.property}`, keys: tl.keys.length };
   },
@@ -513,6 +546,7 @@ defineOp({
           property: z.string().optional(),
           attachment: z.string().optional(),
           slots: z.array(z.string()).optional(),
+          layout: layoutIn,
           time: z.number().min(0),
           value: keyValue,
           curve: curveIn,
@@ -527,6 +561,7 @@ defineOp({
     const at = (t: number) => Math.round((a.at + t) * 1e6) / 1e6;
     for (const k of a.keys) {
       const tl = resolveTimeline(doc, anim, k, true)!;
+      checkDeform(doc, tl, k.layout, [k.value]);
       upsertKey(tl, keyFrom(doc, tl, k, at(k.time)));
     }
     for (const e of a.events) {
@@ -663,7 +698,9 @@ defineOp({
       const keys = tl.keys as Key<unknown>[];
       if (!keys.length) continue;
       const kind = keyKind(tl);
-      const first = sampleKeys(keys, 0, kind);
+      // A delayed timeline starts from the setup pose.
+      const first = tl.delayed && keys[0].time > 1e-6 ? timelineSetupValue(doc, tl) : sampleKeys(keys, 0, kind);
+      if (first === undefined) continue;
       const last = sampleKeys(keys, end, kind);
       if (sameValue(first, last)) continue;
       const at = a.from === "start" ? end : 0;
@@ -715,6 +752,12 @@ defineOp({
       if (Math.abs(dt) < 1e-9) continue;
       for (const tl of anim.timelines) {
         if (tl.target !== "bone" || tl.id !== id || !tl.keys.length) continue;
+        if (a.wrap && tl.delayed) {
+          // What played before the first key moves along too: key the setup value there.
+          const setup = timelineSetupValue(doc, tl);
+          if (tl.keys[0].time > 1e-6) (tl.keys as Key<unknown>[]).unshift({ time: 0, value: setup, curve: "stepped" });
+          delete tl.delayed;
+        }
         const keys = tl.keys as Key<unknown>[];
         const snap = (t: number) => Math.round((a.fps ? Math.round(t * a.fps) / a.fps : t) * 1e6) / 1e6;
         let next: Key<unknown>[];
@@ -747,7 +790,8 @@ defineOp({
     if (a.end <= a.start + 1e-6) throw new Error("`end` must be after `start`");
     const inside = (t: number) => t >= a.start - 1e-6 && t <= a.end + 1e-6;
     const shift = (t: number) => Math.round(Math.max(0, t - a.start) * 1e6) / 1e6;
-    for (const tl of anim.timelines) (tl as { keys: Key<unknown>[] }).keys = cropKeys(tl.keys as Key<unknown>[], a.start, a.end, keyKind(tl));
+    for (const tl of anim.timelines) (tl as { keys: Key<unknown>[] }).keys = cropKeys(tl.keys as Key<unknown>[], a.start, a.end, keyKind(tl), tl.delayed);
+    anim.timelines = anim.timelines.filter((tl) => tl.keys.length);
     anim.events = anim.events.filter((e) => inside(e.time)).map((e) => ({ ...e, time: shift(e.time) }));
     if (anim.audio) anim.audio = anim.audio.filter((k) => inside(k.time)).map((k) => ({ ...k, time: shift(k.time) }));
     if (anim.markers) {

@@ -1,4 +1,4 @@
-import { type Key, type MeshAttachment, apply as applyM, autoWeightsAt, ellipseMesh, gridMesh, invert, meshUvAffine, restoreLocked, setInfluence, setupWorld, stripMesh, triangulate } from "@openbone/core";
+import { type MeshAttachment, apply as applyM, autoWeightsAt, captureDeform, ellipseMesh, gridMesh, invert, meshUvAffine, reindexDeformKeys, restoreLocked, setInfluence, setupWorld, stripMesh, triangulate } from "@openbone/core";
 import { type BrushShape, apply, autoReach, lockedBones, meshSel, rev, selectedAttachment, setMeshSel, store, toast } from "./state.ts";
 
 /**
@@ -169,19 +169,10 @@ export function commitGeometry(t: MeshTarget, world: number[], hull: number, sou
   const { att } = t;
   try {
     store.transaction(label, () => {
+    const deforms = source.length !== att.vertices.length / 2 || source.some((s, i) => s !== i) ? captureDeform(store.doc, t.slotId, t.name) : null;
     store.apply("updateAttachment", { slot: t.slotId, attachment: t.name, props: { ...g } });
     // Keep deform keys aligned with the new vertex list.
-    if (source.length !== att.vertices.length / 2 || source.some((s, i) => s !== i))
-      for (const anim of store.doc.animations)
-        for (const tl of anim.timelines) {
-          if (tl.target !== "deform" || tl.id !== t.slotId || tl.attachment !== t.name) continue;
-          const keys = (tl.keys as Key<number[]>[]).map((k) => ({
-            time: k.time,
-            curve: k.curve,
-            value: source.flatMap((s) => (s == null ? [0, 0] : [k.value[s * 2] ?? 0, k.value[s * 2 + 1] ?? 0])),
-          }));
-          store.apply("setKeys", { animation: anim.id, target: "deform", id: t.slotId, attachment: t.name, property: "offsets", keys });
-        }
+    for (const keys of reindexDeformKeys(store.doc, deforms, source)) store.apply("setKeys", keys);
     });
     return true;
   } catch (e) {

@@ -304,7 +304,7 @@ public final class AnimationState {
       }
       // Additive: the chain poses the bones from the setup pose and that change is added; the rest blends by alpha.
       java.util.Set<String> inherit = new java.util.HashSet<>();
-      for (TrackEntry n : chain) inherit.addAll(Animations.inheritKeyed(n.animation));
+      for (TrackEntry n : chain) inherit.addAll(Animations.inheritKeyed(n.animation, n.localTime()));
       Animations.applyAdditive(sk, e.alpha, () -> play(sk, e, chain, 1, 1), inherit);
       play(sk, e, chain, 2, e.alpha);
     }

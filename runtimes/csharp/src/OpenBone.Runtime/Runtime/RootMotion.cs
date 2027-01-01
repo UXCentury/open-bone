@@ -70,13 +70,26 @@ namespace OpenBone
             Timeline tx = null, ty = null;
             foreach (var tl in anim.Timelines)
             {
-                if (tl.Target != "bone" || tl.Id != Bone || tl.Keys.Count == 0) continue;
+                if (tl.Target != "bone" || tl.Id != Bone || tl.Keys.Count == 0 || NotStarted(anim, tl, from, to, loop)) continue;
                 if (tl.Property == "x") tx = tl;
                 else if (tl.Property == "y") ty = tl;
             }
             double w = Math.Min(1, weight);
             if (tx != null && X) _frameX += (Displacement(anim, tx, from, to, loop) - _frameX) * w;
             if (ty != null && Y) _frameY += (Displacement(anim, ty, from, to, loop) - _frameY) * w;
+        }
+
+        /// <summary>Whether a delayed timeline hasn't started anywhere between two total times: then the animation doesn't move the bone.</summary>
+        static bool NotStarted(AnimationData anim, Timeline tl, double from, double to, bool loop)
+        {
+            if (!tl.Delayed) return false;
+            double d = anim.ComputedDuration(), first = tl.Keys[0].Time;
+            from = Math.Max(0, from);
+            to = Math.Max(0, to);
+            if (!loop || d <= 0) return Math.Max(from, to) < first;
+            // A frame that crosses into the next loop still has the end of the last one to move by.
+            double k = Math.Floor(to / d);
+            return Math.Floor(from / d) == k && Math.Max(from, to) - k * d < first;
         }
 
         /// <summary>Hold the bone at its setup position on the axes taken (before world transforms).</summary>

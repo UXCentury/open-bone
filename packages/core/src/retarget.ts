@@ -200,7 +200,10 @@ export function retarget(target: OpenBoneDocument, source: OpenBoneDocument, o: 
       if (!targets) continue; // a source bone nothing here follows
       for (const { t, s, m, flip } of targets) {
         const id = standIn.get(t.id)!;
-        const get = (p: string) => tls.find((x) => x.property === p) as { keys: Key<number>[] } | undefined;
+        const get = (p: string) => tls.find((x) => x.property === p) as { delayed?: boolean; keys: Key<number>[] } | undefined;
+        const late = (on: boolean | undefined) => (on ? { delayed: true } : {});
+        const at = (tl: { delayed?: boolean; keys: Key<number>[] } | undefined, time: number, setup: number) =>
+          tl && !(tl.delayed && time < tl.keys[0].time) ? (sampleKeys(tl.keys, time, "number") as number) : setup;
         for (const tl of tls) {
           if (tl.property === "x" || tl.property === "y") continue;
           const keys = tl.keys as Key<unknown>[];
@@ -225,7 +228,7 @@ export function retarget(target: OpenBoneDocument, source: OpenBoneDocument, o: 
               out.push({ ...tl, id, keys: structuredClone(keys) } as Timeline);
               continue;
           }
-          out.push({ target: "bone", id, property: tl.property, keys: keys.map((k) => ({ ...k, value: r6(map(k.value as number)) })) } as Timeline);
+          out.push({ target: "bone", id, property: tl.property, ...late(tl.delayed), keys: keys.map((k) => ({ ...k, value: r6(map(k.value as number)) })) } as Timeline);
         }
         // Moves: the change from setup, turned into this bone's parent space and scaled.
         const xt = get("x");
@@ -233,8 +236,8 @@ export function retarget(target: OpenBoneDocument, source: OpenBoneDocument, o: 
         if (!xt && !yt) continue;
         const mixes = Math.abs(m.b) > 1e-6 || Math.abs(m.c) > 1e-6;
         if (!mixes) {
-          if (xt) out.push({ target: "bone", id, property: "x", keys: xt.keys.map((k) => ({ ...k, value: r6(t.x + m.a * (k.value - s.x)) })) });
-          if (yt) out.push({ target: "bone", id, property: "y", keys: yt.keys.map((k) => ({ ...k, value: r6(t.y + m.d * (k.value - s.y)) })) });
+          if (xt) out.push({ target: "bone", id, property: "x", ...late(xt.delayed), keys: xt.keys.map((k) => ({ ...k, value: r6(t.x + m.a * (k.value - s.x)) })) });
+          if (yt) out.push({ target: "bone", id, property: "y", ...late(yt.delayed), keys: yt.keys.map((k) => ({ ...k, value: r6(t.y + m.d * (k.value - s.y)) })) });
           continue;
         }
         // The axes turn into each other: key both at every time either was keyed.
@@ -243,13 +246,14 @@ export function retarget(target: OpenBoneDocument, source: OpenBoneDocument, o: 
         const xs: Key<number>[] = [];
         const ys: Key<number>[] = [];
         for (const time of times) {
-          const dx = (xt ? (sampleKeys(xt.keys, time, "number") as number) : s.x) - s.x;
-          const dy = (yt ? (sampleKeys(yt.keys, time, "number") as number) : s.y) - s.y;
+          const dx = at(xt, time, s.x) - s.x;
+          const dy = at(yt, time, s.y) - s.y;
           const curve = curveAt(time);
           xs.push({ time, value: r6(t.x + m.a * dx + m.b * dy), curve });
           ys.push({ time, value: r6(t.y + m.c * dx + m.d * dy), curve });
         }
-        out.push({ target: "bone", id, property: "x", keys: xs }, { target: "bone", id, property: "y", keys: ys });
+        const delayed = late((!xt || xt.delayed) && (!yt || yt.delayed));
+        out.push({ target: "bone", id, property: "x", ...delayed, keys: xs }, { target: "bone", id, property: "y", ...delayed, keys: ys });
       }
     }
     anim.timelines = out;

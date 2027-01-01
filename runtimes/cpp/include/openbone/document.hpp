@@ -46,7 +46,7 @@ struct Value {
   std::string toString() const;
 };
 
-enum class Inherit : uint8_t { Normal, OnlyTranslation, NoRotation, NoScale };
+enum class Inherit : uint8_t { Normal, OnlyTranslation, NoRotation, NoRotationStretch, NoScale };
 enum class BlendMode : uint8_t { Normal, Additive, Multiply, Screen };
 const char* blendName(BlendMode b);
 const char* inheritName(Inherit i);
@@ -411,6 +411,10 @@ struct Timeline {
   CProp cprop = CProp::Unknown;
   std::string attachment;
   std::vector<Key> keys;
+  /** Skipped before its first key (otherwise the first key holds from time 0). */
+  bool delayed = false;
+  /** Deform timelines with `layout: "influences"`: offsets per bone influence instead of per vertex. */
+  bool influences = false;
   /** Draw order folder (a drawOrder timeline with `slots`): the slots it reorders among their places. */
   bool folder = false;
   std::vector<Id> slots;
@@ -615,9 +619,9 @@ inline constexpr int MAX_FORMAT_VERSION = 2;
  * Features this runtime plays (`requires` of a version 2 document; core/requirements.ts:KNOWN_FEATURES). A document
  * that requires anything else is refused with an error naming it.
  */
-inline const std::array<const char*, 9> KNOWN_FEATURES = {"inverseClipping", "vertexColors", "skinKeys", "attachmentFades",
+inline const std::array<const char*, 12> KNOWN_FEATURES = {"inverseClipping", "vertexColors", "skinKeys", "attachmentFades",
                                                           "drawOrderFolders", "boundingCircles", "nestedSkeletons", "skinSets",
-                                                          "outlines"};
+                                                          "outlines", "delayedTimelines", "stretchInherit", "influenceDeforms"};
 
 /** Parse a .obone JSON document. Throws std::runtime_error on invalid input. */
 std::shared_ptr<const Document> loadJson(const std::string& text);

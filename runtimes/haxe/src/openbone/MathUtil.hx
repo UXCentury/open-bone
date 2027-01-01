@@ -131,6 +131,17 @@ class MathUtil {
 				var sx = hypot(parent.a, parent.c);
 				var sy = hypot(parent.b, parent.d);
 				return new Affine(l.a * sx, l.b * sy, l.c * sx, l.d * sy, wx, wy);
+			case NoRotationStretch:
+				// The parent as a stretch after a turn (P = V·Q, polar decomposition): keep the stretch V, which pulls along
+				// fixed world directions, and drop the turn Q (with any mirroring). V = √(P·Pᵀ), written out for 2 x 2.
+				var det = Math.abs(parent.a * parent.d - parent.b * parent.c);
+				var t = Math.sqrt(parent.a * parent.a + parent.b * parent.b + parent.c * parent.c + parent.d * parent.d + 2 * det);
+				if (t < 1e-12)
+					return new Affine(0, 0, 0, 0, wx, wy);
+				var xx = (parent.a * parent.a + parent.b * parent.b + det) / t;
+				var xy = (parent.a * parent.c + parent.b * parent.d) / t;
+				var yy = (parent.c * parent.c + parent.d * parent.d + det) / t;
+				return new Affine(xx * l.a + xy * l.c, xx * l.b + xy * l.d, xy * l.a + yy * l.c, xy * l.b + yy * l.d, wx, wy);
 			case NoScale:
 				var sx = hypot(parent.a, parent.c);
 				if (sx == 0)

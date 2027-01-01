@@ -180,11 +180,14 @@ namespace OpenBone
             }
         }
 
-        /// <summary>Ids of the bones an animation keys the inherit mode of.</summary>
-        public static HashSet<string> InheritKeyed(AnimationData anim)
+        /// <summary>Whether a timeline does nothing yet at <paramref name="time"/>: delayed, and before its first key.</summary>
+        static bool Waiting(Timeline tl, double time) => tl.Delayed && tl.Keys.Count > 0 && time < tl.Keys[0].Time;
+
+        /// <summary>Ids of the bones an animation keys the inherit mode of at <paramref name="time"/> (a delayed timeline counts from its first key).</summary>
+        public static HashSet<string> InheritKeyed(AnimationData anim, double time)
         {
             var ids = new HashSet<string>();
-            foreach (var tl in anim.Timelines) if (tl.Target == "bone" && tl.Property == "inherit" && tl.Id != null) ids.Add(tl.Id);
+            foreach (var tl in anim.Timelines) if (tl.Target == "bone" && tl.Property == "inherit" && tl.Id != null && !Waiting(tl, time)) ids.Add(tl.Id);
             return ids;
         }
 
@@ -220,12 +223,16 @@ namespace OpenBone
             }
         }
 
-        /// <summary>Whether any of <paramref name="anims"/> has a keyed timeline for the same value as <paramref name="tl"/> (same target, id, property and attachment).</summary>
+        /// <summary>
+        /// Whether any of <paramref name="anims"/> has a keyed timeline for the same value as <paramref name="tl"/> (same target,
+        /// id, property and attachment). Delayed timelines don't count: they may not have started, so the value under them has
+        /// to fade by itself.
+        /// </summary>
         public static bool KeyedBy(IReadOnlyList<AnimationData> anims, Timeline tl)
         {
             foreach (var a in anims)
                 foreach (var o in a.Timelines)
-                    if (o.Keys.Count > 0 && o.Target == tl.Target && o.Id == tl.Id && o.Property == tl.Property && o.Attachment == tl.Attachment) return true;
+                    if (o.Keys.Count > 0 && !o.Delayed && o.Target == tl.Target && o.Id == tl.Id && o.Property == tl.Property && o.Attachment == tl.Attachment) return true;
             return false;
         }
 
@@ -246,7 +253,7 @@ namespace OpenBone
             List<(List<string> Slots, string[] Order)> folders = null;
             foreach (var tl in timelines)
             {
-                if (tl.Keys.Count == 0) continue;
+                if (tl.Keys.Count == 0 || Waiting(tl, time)) continue;
                 double alpha = chain != null && Blends(tl) ? full * ChainAlpha(chain, tl) : own;
                 if (alpha <= 0) continue;
                 switch (tl.Target)
@@ -340,7 +347,9 @@ namespace OpenBone
                             if (slot == null) break;
                             var v = SampleArray(tl.Keys, time);
                             var name = tl.Attachment ?? "undefined";
-                            slot.Deform.TryGetValue(name, out var cur);
+                            var into = tl.PerInfluence ? slot.DeformInfluences : slot.Deform;
+                            var other = tl.PerInfluence ? slot.Deform : slot.DeformInfluences;
+                            into.TryGetValue(name, out var cur);
                             double[] o;
                             if (cur != null && alpha < 1)
                             {
@@ -353,7 +362,18 @@ namespace OpenBone
                                 for (int i = 0; i < v.Length; i++) o[i] = v[i] * alpha;
                             }
                             else o = v;
-                            slot.Deform[name] = o;
+                            into[name] = o;
+                            // Offsets of the other layout are replaced too: they ease out by what this timeline takes.
+                            if (other.TryGetValue(name, out var rest))
+                            {
+                                if (alpha >= 1) other.Remove(name);
+                                else
+                                {
+                                    var eased = new double[rest.Length];
+                                    for (int i = 0; i < rest.Length; i++) eased[i] = rest[i] * (1 - alpha);
+                                    other[name] = eased;
+                                }
+                            }
                             break;
                         }
                     case "sequence":

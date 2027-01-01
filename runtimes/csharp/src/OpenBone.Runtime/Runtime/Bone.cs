@@ -133,6 +133,8 @@ namespace OpenBone
         public double FadeProgress = 1;
         /// <summary>Mesh/path deform offsets by attachment name.</summary>
         public readonly Dictionary<string, double[]> Deform = new Dictionary<string, double[]>();
+        /// <summary>Deform offsets per bone influence (<see cref="Timeline.PerInfluence"/>), added on top of <see cref="Deform"/>.</summary>
+        public readonly Dictionary<string, double[]> DeformInfluences = new Dictionary<string, double[]>();
         /// <summary>Keyed sequence frame counters by attachment name.</summary>
         public readonly Dictionary<string, double> SequenceFrames = new Dictionary<string, double>();
 
@@ -153,6 +155,7 @@ namespace OpenBone
             FadeFrom = null;
             FadeProgress = 1;
             Deform.Clear();
+            DeformInfluences.Clear();
             SequenceFrames.Clear();
         }
     }

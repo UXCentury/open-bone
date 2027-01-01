@@ -796,7 +796,128 @@ function outlines(): OpenBoneDocument {
   return s.doc;
 }
 
-export const FIXTURES: Record<string, () => OpenBoneDocument> = { transforms, constraints, meshes, dynamics, interactive, rigging, mixing, bounds, paths, mapping, layers, clipping, easedMix, vertexColors, skinsAndFades, foldersAndCircles, nested, skinSets, outlines };
+/**
+ * Two-bone IK with uneven scale, shear and mirroring: on the upper bone, on its parent, longer across than along (the
+ * longest reach is then bent), with softness and stretch, both bend directions, targets in and out of reach.
+ */
+function unevenIk(): OpenBoneDocument {
+  const s = store("unevenIk");
+  image(s, "seg", 60, 12);
+  s.apply("createAnimation", { name: "reach", duration: 2 });
+  const arm = (n: string, x: number, o: { parent?: object; upper?: object; lower?: object; ik?: object; length?: number }) => {
+    s.apply("addBone", { name: `${n}-base`, x, y: 120, length: 20, ...o.parent });
+    s.apply("addBone", { name: `${n}-upper`, parent: `${n}-base`, rotation: -60, length: 50, ...o.upper });
+    s.apply("addBone", { name: `${n}-lower`, parent: `${n}-upper`, x: 50, rotation: 30, length: o.length ?? 40, ...o.lower });
+    s.apply("addBone", { name: `${n}-hand`, parent: `${n}-lower`, x: o.length ?? 40, length: 10 });
+    s.apply("addBone", { name: `${n}-goal`, x: x + 60, y: 60 });
+    s.apply("addIkConstraint", { name: n, bones: [`${n}-upper`, `${n}-lower`], target: `${n}-goal`, ...o.ik });
+    s.apply("addSlot", { name: n, bone: `${n}-lower` });
+    s.apply("addRegion", { slot: n, image: "seg", x: 20 });
+    const key = (property: string, values: number[]) => s.apply("setKeys", { animation: "reach", target: "bone", id: `${n}-goal`, property, keys: values.map((value, i) => ({ time: i * 0.5, value })) });
+    key("x", [x + 60, x - 20, x - 90, x + 30, x + 60]);
+    key("y", [60, 30, 130, 210, 60]);
+  };
+  arm("long", -120, { upper: { scaleX: 1.6 } });
+  arm("wide", -60, { upper: { scaleX: 0.6, scaleY: 1.7 }, ik: { bendPositive: false } });
+  arm("squashed", 0, { parent: { scaleX: 1.4, scaleY: 0.7, rotation: 25 } });
+  arm("sheared", 40, { parent: { shearY: 20 }, upper: { shearX: 12, scaleY: 1.3 }, lower: { shearX: -15, y: 6, scaleX: 1.2 }, ik: { bendPositive: false, softness: 15 } });
+  arm("mirrored", 90, { parent: { scaleX: -1.3, scaleY: 0.9 }, ik: { stretch: true } });
+  arm("volume", 130, { upper: { scaleY: 0.5 }, length: 30, ik: { stretch: true, volume: true, softness: 5, mix: 0.7 } });
+  s.apply("setKeys", { animation: "reach", target: "ik", id: "long", property: "bend", keys: [{ time: 0, value: 1, curve: "stepped" }, { time: 1.2, value: -1 }] });
+  s.apply("setKeys", { animation: "reach", target: "bone", id: "wide-upper", property: "scaleX", keys: [{ time: 0, value: 0.6 }, { time: 1, value: 1.7 }, { time: 2, value: 0.6 }] });
+  return s.doc;
+}
+
+/** Transform mixes below zero (world and local, mapped, keyed through zero) and the noRotationStretch inherit mode. */
+function signedMixes(): OpenBoneDocument {
+  const s = store("signedMixes");
+  image(s, "seg", 40, 12);
+  s.apply("addBone", { name: "driver", x: 20, y: 120, rotation: 30, scaleX: 1.4, scaleY: 0.8, shearY: 12, length: 40 });
+  for (const [i, n] of ["away", "away-local", "mapped", "keyed"].entries()) {
+    s.apply("addBone", { name: n, x: -120 + i * 60, y: 200, length: 30 });
+    s.apply("addSlot", { name: n, bone: n });
+    s.apply("addRegion", { slot: n, image: "seg", x: 15 });
+  }
+  s.apply("addTransformConstraint", { name: "away", bones: ["away"], target: "driver", mixRotate: -0.5, mixTranslate: -0.25, mixScale: -0.4, mixShear: -0.6 });
+  s.apply("addTransformConstraint", { name: "away-local", bones: ["away-local"], target: "driver", local: true, relative: true, mixRotate: -0.5, mixTranslate: -0.3, mixScale: -0.4, mixShear: -0.6 });
+  s.apply("addTransformConstraint", { name: "mapped", bones: ["mapped"], target: "driver", mixRotate: -0.5, mixTranslate: -0.5, map: [{ from: "rotation", to: "y", scale: 0.5 }, { from: "x", to: "rotation" }] });
+  s.apply("addTransformConstraint", { name: "keyed", bones: ["keyed"], target: "driver", mixRotate: 1, mixTranslate: 0, mixScale: 0, mixShear: 0 });
+  for (const [i, [n, o]] of (Object.entries({ plain: {}, mirrored: { scaleX: -1.5, rotation: 40 }, sheared: { scaleX: 2, scaleY: 0.6, shearX: 25, rotation: -70 } }) as [string, object][]).entries()) {
+    s.apply("addBone", { name: `${n}-parent`, x: -80 + i * 90, y: 40, scaleX: 1.8, length: 30, ...o });
+    s.apply("addBone", { name: n, parent: `${n}-parent`, x: 20, rotation: 35, scaleY: 1.2, length: 30, inherit: "noRotationStretch" });
+    s.apply("addSlot", { name: n, bone: n });
+    s.apply("addRegion", { slot: n, image: "seg", x: 15 });
+  }
+  s.apply("createAnimation", { name: "turn", duration: 1.5 });
+  s.apply("setKeys", { animation: "turn", target: "bone", id: "driver", property: "rotation", keys: [{ time: 0, value: 30 }, { time: 1.5, value: 190 }] });
+  s.apply("setKeys", { animation: "turn", target: "transform", id: "keyed", property: "mixRotate", keys: [{ time: 0, value: 1 }, { time: 1, value: -1 }, { time: 1.5, value: 0 }] });
+  for (const n of ["plain", "mirrored", "sheared"]) s.apply("setKeys", { animation: "turn", target: "bone", id: `${n}-parent`, property: "rotation", keys: [{ time: 0, value: 0 }, { time: 1.5, value: 200 }] });
+  s.apply("setKeys", { animation: "turn", target: "bone", id: "plain", property: "inherit", keys: [{ time: 0, value: "noRotationStretch" }, { time: 0.6, value: "noRotation" }, { time: 1.1, value: "noRotationStretch" }] });
+  return s.doc;
+}
+
+/**
+ * Timelines that start at their first key (of every kind, alone, cross-faded and added), and deform keys with an offset
+ * per bone influence (on a mesh, a linked mesh that follows them and a path), cross-faded with keys per vertex.
+ */
+function lateKeys(): OpenBoneDocument {
+  const s = store("lateKeys");
+  image(s, "cloth", 80, 80);
+  image(s, "cloth-blue", 80, 80);
+  image(s, "part", 30, 12);
+  s.apply("addBone", { name: "top", y: 160, rotation: -90, length: 50 });
+  s.apply("addBone", { name: "bottom", parent: "top", x: 40, rotation: 35, scaleX: 1.3, length: 50 });
+  s.apply("addBone", { name: "goal", x: 90, y: 90 });
+  s.apply("addBone", { name: "arm", x: 60, y: 160, length: 40 });
+  s.apply("addIkConstraint", { name: "aim", bones: ["arm"], target: "goal", mix: 0 });
+  s.apply("addBone", { name: "knob", x: 150, rotation: 60, length: 20 });
+  s.apply("addSlot", { name: "cloth", bone: "top" });
+  s.apply("addMesh", { slot: "cloth", image: "cloth", x: 30, cols: 2, rows: 2 });
+  s.apply("setMeshWeights", {
+    slot: "cloth",
+    attachment: "cloth",
+    vertices: Array.from({ length: 9 }, (_, vertex) => ({ vertex, influences: vertex < 3 ? [{ bone: "top", weight: 1 }] : vertex < 6 ? [{ bone: "top", weight: 0.6 }, { bone: "bottom", weight: 0.4 }] : [{ bone: "bottom", weight: 1 }] })),
+  });
+  s.apply("addSkin", { name: "blue" });
+  s.apply("addLinkedMesh", { slot: "cloth", skin: "blue", name: "cloth", image: "cloth-blue", parent: "cloth", parentSkin: "default" });
+  for (const n of ["arm", "badge"]) {
+    s.apply("addSlot", { name: n, bone: n === "arm" ? "arm" : "bottom" });
+    s.apply("addRegion", { slot: n, image: "part", x: 15 });
+  }
+  s.apply("addRegion", { slot: "badge", image: "part", name: "alt", y: 10, activate: false });
+  const key = (animation: string, target: string, id: string | undefined, property: string, keys: unknown[], more: object = {}) =>
+    s.apply("setKeys", { animation, target, ...(id ? { id } : {}), property, keys, delayed: true, ...more });
+  // 12 influences: 1 each for the first and last row, 2 each for the middle one.
+  const offsets = (f: number) => Array.from({ length: 24 }, (_, i) => Math.round(Math.sin(i * 1.7) * f * 100) / 100);
+  s.apply("createAnimation", { name: "late", duration: 1.5 });
+  key("late", "bone", "top", "rotation", [{ time: 0.5, value: -60, curve: "easeInOut" }, { time: 1.2, value: -120 }]);
+  key("late", "bone", "bottom", "inherit", [{ time: 0.7, value: "noRotation" }]);
+  key("late", "bone", "bottom", "scaleX", [{ time: 0.4, value: 0.8 }]);
+  key("late", "slot", "badge", "color", [{ time: 0.6, value: "#ff0000ff" }, { time: 1.2, value: "#0000ff80" }]);
+  key("late", "slot", "badge", "dark", [{ time: 0.6, value: "#402000" }]);
+  key("late", "slot", "badge", "attachment", [{ time: 0.8, value: "alt" }]);
+  key("late", "ik", "aim", "mix", [{ time: 0.5, value: 1 }, { time: 1, value: 0.5 }]);
+  key("late", "drawOrder", undefined, "order", [{ time: 0.9, value: ["badge", "arm", "cloth"] }]);
+  key("late", "skin", undefined, "skin", [{ time: 1, value: "blue" }]);
+  key("late", "deform", "cloth", "offsets", [{ time: 0.3, value: offsets(12) }, { time: 1.1, value: offsets(-9), curve: "easeInOut" }, { time: 1.5, value: offsets(0) }], { attachment: "cloth", layout: "influences" });
+  s.apply("createAnimation", { name: "early", duration: 1 });
+  key("early", "bone", "top", "rotation", [{ time: 0, value: -100 }, { time: 0.5, value: -80 }, { time: 1, value: -100 }]);
+  key("early", "slot", "badge", "color", [{ time: 0, value: "#00ff00ff" }]);
+  key("early", "deform", "cloth", "offsets", [{ time: 0, value: offsets(6).slice(0, 18) }, { time: 1, value: offsets(-6).slice(0, 18) }], { attachment: "cloth" });
+  s.apply("createAnimation", { name: "add", duration: 1 });
+  key("add", "bone", "bottom", "rotation", [{ time: 0.4, value: 60 }, { time: 1, value: 20 }]);
+  key("add", "bone", "bottom", "inherit", [{ time: 0.5, value: "noScale" }]);
+  s.apply("addSlider", { name: "add", animation: "add", bone: "knob", property: "rotation", from: 0, to: 90, additive: true });
+  key("early", "bone", "knob", "rotation", [{ time: 0, value: 0 }, { time: 1, value: 90 }]);
+  s.apply("createStateMachine", { name: "mover" });
+  s.apply("addInput", { stateMachine: "mover", name: "late", type: "bool", default: false });
+  for (const n of ["early", "late"]) s.apply("addState", { stateMachine: "mover", name: n, animation: n });
+  s.apply("addTransition", { stateMachine: "mover", from: "early", to: "late", duration: 0.8, conditions: [{ input: "late", op: "==", value: true }] });
+  s.apply("addTransition", { stateMachine: "mover", from: "late", to: "early", duration: 0.6, conditions: [{ input: "late", op: "==", value: false }] });
+  return s.doc;
+}
+
+export const FIXTURES: Record<string, () => OpenBoneDocument> = { transforms, constraints, meshes, dynamics, interactive, rigging, mixing, bounds, paths, mapping, layers, clipping, easedMix, vertexColors, skinsAndFades, foldersAndCircles, nested, skinSets, outlines, unevenIk, signedMixes, lateKeys };
 
 /** Bounding-box queries recorded for a fixture (see conformance/README.md). Candidates unstable under a tiny nudge are dropped. */
 export interface BoundsQueries {

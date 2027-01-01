@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Timeline sampling and application (runtime/animation.ts). */
@@ -152,10 +153,15 @@ public final class Animations {
     }
   }
 
-  /** Ids of the bones an animation keys the inherit mode of. */
-  public static Set<String> inheritKeyed(AnimationData anim) {
+  /** Whether a delayed timeline hasn't reached its first key at {@code time} (it does nothing until then). */
+  private static boolean waiting(Timeline tl, double time) {
+    return tl.delayed && tl.keys.length > 0 && time < tl.keys[0].time;
+  }
+
+  /** Ids of the bones an animation keys the inherit mode of at {@code time} (a delayed timeline counts from its first key). */
+  public static Set<String> inheritKeyed(AnimationData anim, double time) {
     Set<String> ids = new HashSet<>();
-    for (Timeline tl : anim.timelines) if (tl.target.equals("bone") && tl.property.equals("inherit")) ids.add(tl.id);
+    for (Timeline tl : anim.timelines) if (tl.target.equals("bone") && tl.property.equals("inherit") && !waiting(tl, time)) ids.add(tl.id);
     return ids;
   }
 
@@ -187,11 +193,14 @@ public final class Animations {
     }
   }
 
-  /** Whether any of {@code anims} has a keyed timeline for the same value as {@code tl} (same target, id, property and attachment). */
+  /**
+   * Whether any of {@code anims} has a keyed timeline for the same value as {@code tl} (same target, id, property and
+   * attachment). Delayed timelines don't count: they may not have started, so the value under them has to fade by itself.
+   */
   public static boolean keyedBy(List<AnimationData> anims, Timeline tl) {
     for (AnimationData a : anims)
       for (Timeline o : a.timelines)
-        if (o.keys.length > 0 && Objects.equals(o.target, tl.target) && Objects.equals(o.id, tl.id)
+        if (o.keys.length > 0 && !o.delayed && Objects.equals(o.target, tl.target) && Objects.equals(o.id, tl.id)
             && Objects.equals(o.property, tl.property) && Objects.equals(o.attachment, tl.attachment)) return true;
     return false;
   }
@@ -209,7 +218,7 @@ public final class Animations {
     // Draw order folders apply after the skeleton-wide draw order, which would otherwise replace them.
     List<Object[]> folders = null;
     for (Timeline tl : timelines) {
-      if (tl.keys.length == 0) continue;
+      if (tl.keys.length == 0 || waiting(tl, time)) continue;
       double alpha = chain != null && blends(tl) ? full * chainAlpha(chain, tl) : own;
       if (alpha <= 0) continue;
       switch (tl.target) {
@@ -288,7 +297,9 @@ public final class Animations {
           Slot slot = sk.slotById(tl.id);
           if (slot == null) break;
           double[] v = sampleArray(tl.keys, time);
-          double[] cur = slot.deform.get(tl.attachment);
+          Map<String, double[]> into = tl.influences ? slot.deformInfluences : slot.deform;
+          Map<String, double[]> other = tl.influences ? slot.deform : slot.deformInfluences;
+          double[] cur = into.get(tl.attachment);
           double[] out;
           if (cur != null && alpha < 1) {
             out = new double[v.length];
@@ -297,7 +308,17 @@ public final class Animations {
             out = new double[v.length];
             for (int i = 0; i < v.length; i++) out[i] = v[i] * alpha;
           } else out = v;
-          slot.deform.put(tl.attachment, out);
+          into.put(tl.attachment, out);
+          // Offsets of the other layout are replaced too: they ease out by what this timeline takes.
+          double[] rest = other.get(tl.attachment);
+          if (rest != null) {
+            if (alpha >= 1) other.remove(tl.attachment);
+            else {
+              double[] eased = new double[rest.length];
+              for (int i = 0; i < rest.length; i++) eased[i] = rest[i] * (1 - alpha);
+              other.put(tl.attachment, eased);
+            }
+          }
           break;
         }
         case "sequence": {

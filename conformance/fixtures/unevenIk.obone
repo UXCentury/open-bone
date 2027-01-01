@@ -1,0 +1,1132 @@
+{
+  "format": "openbone",
+  "version": 1,
+  "name": "unevenIk",
+  "width": 400,
+  "height": 400,
+  "originX": 200,
+  "originY": 300,
+  "background": null,
+  "fps": 30,
+  "images": [
+    {
+      "id": "img_seg",
+      "name": "seg",
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+      "width": 60,
+      "height": 12
+    }
+  ],
+  "skeleton": {
+    "bones": [
+      {
+        "id": "bone_3xu6qb9",
+        "name": "root",
+        "parent": null,
+        "length": 0,
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_nvh0nbb",
+        "name": "long-base",
+        "parent": "bone_3xu6qb9",
+        "length": 20,
+        "x": -120,
+        "y": 120,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_anxq6bc",
+        "name": "long-upper",
+        "parent": "bone_nvh0nbb",
+        "length": 50,
+        "x": 0,
+        "y": 0,
+        "rotation": -60,
+        "scaleX": 1.6,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_h3n5zbd",
+        "name": "long-lower",
+        "parent": "bone_anxq6bc",
+        "length": 40,
+        "x": 50,
+        "y": 0,
+        "rotation": 30,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_062nabe",
+        "name": "long-hand",
+        "parent": "bone_h3n5zbd",
+        "length": 10,
+        "x": 40,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_nyvezbf",
+        "name": "long-goal",
+        "parent": "bone_3xu6qb9",
+        "length": 50,
+        "x": -60,
+        "y": 60,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_prltdbi",
+        "name": "wide-base",
+        "parent": "bone_3xu6qb9",
+        "length": 20,
+        "x": -60,
+        "y": 120,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_x11qsbj",
+        "name": "wide-upper",
+        "parent": "bone_prltdbi",
+        "length": 50,
+        "x": 0,
+        "y": 0,
+        "rotation": -60,
+        "scaleX": 0.6,
+        "scaleY": 1.7,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_mvnunbk",
+        "name": "wide-lower",
+        "parent": "bone_x11qsbj",
+        "length": 40,
+        "x": 50,
+        "y": 0,
+        "rotation": 30,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_1ngq0bl",
+        "name": "wide-hand",
+        "parent": "bone_mvnunbk",
+        "length": 10,
+        "x": 40,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_u6k0mbm",
+        "name": "wide-goal",
+        "parent": "bone_3xu6qb9",
+        "length": 50,
+        "x": 0,
+        "y": 60,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_rogp0bp",
+        "name": "squashed-base",
+        "parent": "bone_3xu6qb9",
+        "length": 20,
+        "x": 0,
+        "y": 120,
+        "rotation": 25,
+        "scaleX": 1.4,
+        "scaleY": 0.7,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_rlxahbq",
+        "name": "squashed-upper",
+        "parent": "bone_rogp0bp",
+        "length": 50,
+        "x": 0,
+        "y": 0,
+        "rotation": -60,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_2kqtcbr",
+        "name": "squashed-lower",
+        "parent": "bone_rlxahbq",
+        "length": 40,
+        "x": 50,
+        "y": 0,
+        "rotation": 30,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_4n7rkbs",
+        "name": "squashed-hand",
+        "parent": "bone_2kqtcbr",
+        "length": 10,
+        "x": 40,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_8qs5mbt",
+        "name": "squashed-goal",
+        "parent": "bone_3xu6qb9",
+        "length": 50,
+        "x": 60,
+        "y": 60,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_8ocsfbw",
+        "name": "sheared-base",
+        "parent": "bone_3xu6qb9",
+        "length": 20,
+        "x": 40,
+        "y": 120,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 20,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_rgm0ybx",
+        "name": "sheared-upper",
+        "parent": "bone_8ocsfbw",
+        "length": 50,
+        "x": 0,
+        "y": 0,
+        "rotation": -60,
+        "scaleX": 1,
+        "scaleY": 1.3,
+        "shearX": 12,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_bropvby",
+        "name": "sheared-lower",
+        "parent": "bone_rgm0ybx",
+        "length": 40,
+        "x": 50,
+        "y": 6,
+        "rotation": 30,
+        "scaleX": 1.2,
+        "scaleY": 1,
+        "shearX": -15,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_qcwstbz",
+        "name": "sheared-hand",
+        "parent": "bone_bropvby",
+        "length": 10,
+        "x": 40,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_jmu9vc0",
+        "name": "sheared-goal",
+        "parent": "bone_3xu6qb9",
+        "length": 50,
+        "x": 100,
+        "y": 60,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_jscikc3",
+        "name": "mirrored-base",
+        "parent": "bone_3xu6qb9",
+        "length": 20,
+        "x": 90,
+        "y": 120,
+        "rotation": 0,
+        "scaleX": -1.3,
+        "scaleY": 0.9,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_vo5cic4",
+        "name": "mirrored-upper",
+        "parent": "bone_jscikc3",
+        "length": 50,
+        "x": 0,
+        "y": 0,
+        "rotation": -60,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_8ermkc5",
+        "name": "mirrored-lower",
+        "parent": "bone_vo5cic4",
+        "length": 40,
+        "x": 50,
+        "y": 0,
+        "rotation": 30,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_dz7pyc6",
+        "name": "mirrored-hand",
+        "parent": "bone_8ermkc5",
+        "length": 10,
+        "x": 40,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_hhkt6c7",
+        "name": "mirrored-goal",
+        "parent": "bone_3xu6qb9",
+        "length": 50,
+        "x": 150,
+        "y": 60,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_o22rfca",
+        "name": "volume-base",
+        "parent": "bone_3xu6qb9",
+        "length": 20,
+        "x": 130,
+        "y": 120,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_86770cb",
+        "name": "volume-upper",
+        "parent": "bone_o22rfca",
+        "length": 50,
+        "x": 0,
+        "y": 0,
+        "rotation": -60,
+        "scaleX": 1,
+        "scaleY": 0.5,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_piij7cc",
+        "name": "volume-lower",
+        "parent": "bone_86770cb",
+        "length": 30,
+        "x": 50,
+        "y": 0,
+        "rotation": 30,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_mw7k0cd",
+        "name": "volume-hand",
+        "parent": "bone_piij7cc",
+        "length": 10,
+        "x": 30,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_n2zwgce",
+        "name": "volume-goal",
+        "parent": "bone_3xu6qb9",
+        "length": 50,
+        "x": 190,
+        "y": 60,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      }
+    ],
+    "slots": [
+      {
+        "id": "slot_ea8nqbh",
+        "name": "long",
+        "bone": "bone_h3n5zbd",
+        "color": "#ffffff",
+        "attachment": "seg",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_q62epbo",
+        "name": "wide",
+        "bone": "bone_mvnunbk",
+        "color": "#ffffff",
+        "attachment": "seg",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_n09qzbv",
+        "name": "squashed",
+        "bone": "bone_2kqtcbr",
+        "color": "#ffffff",
+        "attachment": "seg",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_qsih4c2",
+        "name": "sheared",
+        "bone": "bone_bropvby",
+        "color": "#ffffff",
+        "attachment": "seg",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_yed4vc9",
+        "name": "mirrored",
+        "bone": "bone_8ermkc5",
+        "color": "#ffffff",
+        "attachment": "seg",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_ouqbecg",
+        "name": "volume",
+        "bone": "bone_piij7cc",
+        "color": "#ffffff",
+        "attachment": "seg",
+        "blend": "normal"
+      }
+    ],
+    "skins": [
+      {
+        "id": "skin_default",
+        "name": "default",
+        "attachments": {
+          "slot_ea8nqbh": {
+            "seg": {
+              "type": "region",
+              "name": "seg",
+              "image": "img_seg",
+              "x": 20,
+              "y": 0,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 60,
+              "height": 12,
+              "color": "#ffffff"
+            }
+          },
+          "slot_q62epbo": {
+            "seg": {
+              "type": "region",
+              "name": "seg",
+              "image": "img_seg",
+              "x": 20,
+              "y": 0,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 60,
+              "height": 12,
+              "color": "#ffffff"
+            }
+          },
+          "slot_n09qzbv": {
+            "seg": {
+              "type": "region",
+              "name": "seg",
+              "image": "img_seg",
+              "x": 20,
+              "y": 0,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 60,
+              "height": 12,
+              "color": "#ffffff"
+            }
+          },
+          "slot_qsih4c2": {
+            "seg": {
+              "type": "region",
+              "name": "seg",
+              "image": "img_seg",
+              "x": 20,
+              "y": 0,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 60,
+              "height": 12,
+              "color": "#ffffff"
+            }
+          },
+          "slot_yed4vc9": {
+            "seg": {
+              "type": "region",
+              "name": "seg",
+              "image": "img_seg",
+              "x": 20,
+              "y": 0,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 60,
+              "height": 12,
+              "color": "#ffffff"
+            }
+          },
+          "slot_ouqbecg": {
+            "seg": {
+              "type": "region",
+              "name": "seg",
+              "image": "img_seg",
+              "x": 20,
+              "y": 0,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 60,
+              "height": 12,
+              "color": "#ffffff"
+            }
+          }
+        }
+      }
+    ],
+    "ik": [
+      {
+        "id": "ik_pvfombg",
+        "name": "long",
+        "bones": [
+          "bone_anxq6bc",
+          "bone_h3n5zbd"
+        ],
+        "target": "bone_nyvezbf",
+        "mix": 1,
+        "bendPositive": true,
+        "softness": 0,
+        "stretch": false,
+        "compress": false
+      },
+      {
+        "id": "ik_tbzmvbn",
+        "name": "wide",
+        "bones": [
+          "bone_x11qsbj",
+          "bone_mvnunbk"
+        ],
+        "target": "bone_u6k0mbm",
+        "mix": 1,
+        "bendPositive": false,
+        "softness": 0,
+        "stretch": false,
+        "compress": false
+      },
+      {
+        "id": "ik_o4u2ebu",
+        "name": "squashed",
+        "bones": [
+          "bone_rlxahbq",
+          "bone_2kqtcbr"
+        ],
+        "target": "bone_8qs5mbt",
+        "mix": 1,
+        "bendPositive": true,
+        "softness": 0,
+        "stretch": false,
+        "compress": false
+      },
+      {
+        "id": "ik_jxkq3c1",
+        "name": "sheared",
+        "bones": [
+          "bone_rgm0ybx",
+          "bone_bropvby"
+        ],
+        "target": "bone_jmu9vc0",
+        "mix": 1,
+        "bendPositive": false,
+        "softness": 15,
+        "stretch": false,
+        "compress": false
+      },
+      {
+        "id": "ik_r2c02c8",
+        "name": "mirrored",
+        "bones": [
+          "bone_vo5cic4",
+          "bone_8ermkc5"
+        ],
+        "target": "bone_hhkt6c7",
+        "mix": 1,
+        "bendPositive": true,
+        "softness": 0,
+        "stretch": true,
+        "compress": false
+      },
+      {
+        "id": "ik_eovbrcf",
+        "name": "volume",
+        "bones": [
+          "bone_86770cb",
+          "bone_piij7cc"
+        ],
+        "target": "bone_n2zwgce",
+        "mix": 0.7,
+        "bendPositive": true,
+        "softness": 5,
+        "stretch": true,
+        "compress": false,
+        "volume": true
+      }
+    ],
+    "transform": [],
+    "path": [],
+    "physics": []
+  },
+  "events": [],
+  "animations": [
+    {
+      "id": "anim_tqo4uba",
+      "name": "reach",
+      "duration": 2,
+      "timelines": [
+        {
+          "target": "bone",
+          "id": "bone_nyvezbf",
+          "property": "x",
+          "keys": [
+            {
+              "time": 0,
+              "value": -60,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": -140,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": -210,
+              "curve": "linear"
+            },
+            {
+              "time": 1.5,
+              "value": -90,
+              "curve": "linear"
+            },
+            {
+              "time": 2,
+              "value": -60,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_nyvezbf",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 60,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 30,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": 130,
+              "curve": "linear"
+            },
+            {
+              "time": 1.5,
+              "value": 210,
+              "curve": "linear"
+            },
+            {
+              "time": 2,
+              "value": 60,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_u6k0mbm",
+          "property": "x",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": -80,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": -150,
+              "curve": "linear"
+            },
+            {
+              "time": 1.5,
+              "value": -30,
+              "curve": "linear"
+            },
+            {
+              "time": 2,
+              "value": 0,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_u6k0mbm",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 60,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 30,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": 130,
+              "curve": "linear"
+            },
+            {
+              "time": 1.5,
+              "value": 210,
+              "curve": "linear"
+            },
+            {
+              "time": 2,
+              "value": 60,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_8qs5mbt",
+          "property": "x",
+          "keys": [
+            {
+              "time": 0,
+              "value": 60,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": -20,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": -90,
+              "curve": "linear"
+            },
+            {
+              "time": 1.5,
+              "value": 30,
+              "curve": "linear"
+            },
+            {
+              "time": 2,
+              "value": 60,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_8qs5mbt",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 60,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 30,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": 130,
+              "curve": "linear"
+            },
+            {
+              "time": 1.5,
+              "value": 210,
+              "curve": "linear"
+            },
+            {
+              "time": 2,
+              "value": 60,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_jmu9vc0",
+          "property": "x",
+          "keys": [
+            {
+              "time": 0,
+              "value": 100,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 20,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": -50,
+              "curve": "linear"
+            },
+            {
+              "time": 1.5,
+              "value": 70,
+              "curve": "linear"
+            },
+            {
+              "time": 2,
+              "value": 100,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_jmu9vc0",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 60,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 30,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": 130,
+              "curve": "linear"
+            },
+            {
+              "time": 1.5,
+              "value": 210,
+              "curve": "linear"
+            },
+            {
+              "time": 2,
+              "value": 60,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_hhkt6c7",
+          "property": "x",
+          "keys": [
+            {
+              "time": 0,
+              "value": 150,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 70,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 1.5,
+              "value": 120,
+              "curve": "linear"
+            },
+            {
+              "time": 2,
+              "value": 150,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_hhkt6c7",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 60,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 30,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": 130,
+              "curve": "linear"
+            },
+            {
+              "time": 1.5,
+              "value": 210,
+              "curve": "linear"
+            },
+            {
+              "time": 2,
+              "value": 60,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_n2zwgce",
+          "property": "x",
+          "keys": [
+            {
+              "time": 0,
+              "value": 190,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 110,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": 40,
+              "curve": "linear"
+            },
+            {
+              "time": 1.5,
+              "value": 160,
+              "curve": "linear"
+            },
+            {
+              "time": 2,
+              "value": 190,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_n2zwgce",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 60,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 30,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": 130,
+              "curve": "linear"
+            },
+            {
+              "time": 1.5,
+              "value": 210,
+              "curve": "linear"
+            },
+            {
+              "time": 2,
+              "value": 60,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "ik",
+          "id": "ik_pvfombg",
+          "property": "bend",
+          "keys": [
+            {
+              "time": 0,
+              "value": 1,
+              "curve": "stepped"
+            },
+            {
+              "time": 1.2,
+              "value": -1,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_x11qsbj",
+          "property": "scaleX",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0.6,
+              "curve": "linear"
+            },
+            {
+              "time": 1,
+              "value": 1.7,
+              "curve": "linear"
+            },
+            {
+              "time": 2,
+              "value": 0.6,
+              "curve": "linear"
+            }
+          ]
+        }
+      ],
+      "events": []
+    }
+  ],
+  "stateMachines": [],
+  "scripts": []
+}

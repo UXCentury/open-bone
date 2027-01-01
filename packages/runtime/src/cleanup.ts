@@ -80,7 +80,7 @@ export interface CleanupResult {
  * keep only the keys needed. The values at both ends of the range stay, so the motion joins the keys around it.
  */
 export function smoothKeys(doc: OpenBoneDocument, o: SmoothKeysOptions): CleanupResult {
-  const { anim, start, end, times } = resolve(doc, o);
+  const { anim, start, end, times: all } = resolve(doc, o);
   const only = boneIds(doc, o.bones);
   const sigma = Math.max(0.1, o.strength ?? 2);
   const tol = Math.max(0, o.tolerance ?? 0.05);
@@ -92,6 +92,10 @@ export function smoothKeys(doc: OpenBoneDocument, o: SmoothKeysOptions): Cleanup
     if (tl.target !== "bone" || tl.property === "inherit" || tl.keys.length < 2) continue;
     if (only && !only.includes(tl.id)) continue;
     const keys = tl.keys as Key<unknown>[];
+    // A delayed timeline plays nothing before its first key, so nothing is smoothed there.
+    const from = tl.delayed ? Math.max(start, tl.keys[0].time) : start;
+    const times = all.filter((t) => t >= from - 1e-6);
+    if (times.length < 2) continue;
     const vals = times.map((t) => sampleKeys(keys, t, keyKind(tl)) as number);
     const out = vals.map((_, i) => {
       if (i === 0 || i === vals.length - 1) return vals[i];
@@ -104,7 +108,7 @@ export function smoothKeys(doc: OpenBoneDocument, o: SmoothKeysOptions): Cleanup
       }
       return sum / w;
     });
-    ops.push(replaceRange(anim, "bone", tl.id, tl.property, start, end, simplified(times, out, tolFor(tl.property, tol))));
+    ops.push(replaceRange(anim, "bone", tl.id, tl.property, from, end, simplified(times, out, tolFor(tl.property, tol))));
     const b = doc.skeleton.bones.find((x) => x.id === tl.id);
     if (b) bones.add(b.name);
   }

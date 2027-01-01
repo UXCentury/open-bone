@@ -18,7 +18,8 @@ public final class Requirements {
 
   /** Every feature this runtime can play, in the order they were added (the same list in every runtime). */
   public static final List<String> KNOWN_FEATURES = Collections.unmodifiableList(Arrays.asList(
-      "inverseClipping", "vertexColors", "skinKeys", "attachmentFades", "drawOrderFolders", "boundingCircles", "nestedSkeletons", "skinSets", "outlines"));
+      "inverseClipping", "vertexColors", "skinKeys", "attachmentFades", "drawOrderFolders", "boundingCircles", "nestedSkeletons", "skinSets", "outlines",
+      "delayedTimelines", "stretchInherit", "influenceDeforms"));
 
   /** Throw a clear error if the document ({@code version}, {@code requires}) needs features this runtime doesn't know. */
   public static void check(Object version, Object requires) {

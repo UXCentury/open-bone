@@ -600,7 +600,7 @@ namespace OpenBone
                 // Additive: bone keys add their change from the setup pose on top of the current pose; everything else
                 // (colours, constraint values…) mixes in by `mix`.
                 var (boneTls, other) = Animations.SplitBoneTimelines(anim);
-                Animations.ApplyAdditive(this, sl.Mix, () => Animations.Apply(this, anim, boneTls, t, 1), Animations.InheritKeyed(anim));
+                Animations.ApplyAdditive(this, sl.Mix, () => Animations.Apply(this, anim, boneTls, t, 1), Animations.InheritKeyed(anim, t));
                 if (other.Count > 0) Animations.Apply(this, anim, other, t, sl.Mix);
             }
             AnimationTime = savedTime;
@@ -660,32 +660,47 @@ namespace OpenBone
             var p = bones[0];
             var ch = bones[1];
             double px = p.World.X, py = p.World.Y;
+            double dRaw = Js.Hypot(tx - px, ty - py);
+            double ux = dRaw > 1e-9 ? (tx - px) / dRaw : 1;
+            double uy = dRaw > 1e-9 ? (ty - py) / dRaw : 0;
             double l1 = Js.Hypot(ch.World.X - px, ch.World.Y - py);
             double l2 = ch.Data.Length * MathUtil.WorldScaleX(ch.World);
-            double reach = l1 + l2;
-            double dRaw = Js.Hypot(tx - px, ty - py);
+            // Uneven scale or shear on the way: the bones' lengths change as they turn (see UnevenArm).
+            UnevenArm arm = default;
+            bool uneven = ch.Parent == p && ch.Inherit == "normal" && (p.Parent == null || p.Inherit == "normal")
+                && UnevenArm.TryCreate(p.Parent != null ? p.Parent.World : root, p.Applied, ch.Applied, ch.Data.Length, bendPositive, ux, uy, out arm);
+            double reach = uneven ? arm.Reach : l1 + l2;
+            double near = uneven ? arm.Near : Math.Abs(l1 - l2);
             double dSoft = dRaw;
             double softness = v.TryGetValue("softness", out var sv) ? sv : 0;
             double soft = Math.Min(softness * Math.Abs(UnitScaleX), reach);
             if (soft > 1e-6 && dRaw > reach - soft) dSoft = reach - soft + soft * (1 - Math.Exp(-(dRaw - (reach - soft)) / soft));
-            double dEff = Math.Min(Math.Max(dSoft, Math.Abs(l1 - l2) + 1e-4), reach - 1e-4);
-            double ux = dRaw > 1e-9 ? (tx - px) / dRaw : 1;
-            double uy = dRaw > 1e-9 ? (ty - py) / dRaw : 0;
+            double dEff = Math.Min(Math.Max(dSoft, near + 1e-4), reach - 1e-4);
             double ax = px + ux * dEff, ay = py + uy * dEff;
-            double baseA = Math.Atan2(uy, ux);
-            double denom = 2 * l1 * dEff;
-            if (denom == 0 || double.IsNaN(denom)) denom = 1;
-            double cosA = (l1 * l1 + dEff * dEff - l2 * l2) / denom;
-            double a1 = baseA + (bendPositive ? -1 : 1) * Math.Acos(Math.Max(-1, Math.Min(1, cosA)));
-            double curDir = Math.Atan2(ch.World.Y - py, ch.World.X - px);
-            double sP = Det(p.Parent != null ? p.Parent.World : root);
-            double deltaP = MathUtil.WrapDeg((a1 - curDir) * MathUtil.RAD) * sP;
             double pRot = p.Applied.Rotation, cRot = ch.Applied.Rotation;
-            p.Applied.Rotation = pRot + deltaP;
-            p.UpdateSubtree(root);
-            double want2 = Math.Atan2(ay - ch.World.Y, ax - ch.World.X) * MathUtil.RAD;
-            double sC = Det(p.World);
-            double deltaC = MathUtil.WrapDeg(want2 - ch.WorldRotation) * sC;
+            double deltaP, deltaC;
+            if (uneven)
+            {
+                arm.Solve(dEff, out var rp, out var rc);
+                deltaP = MathUtil.WrapDeg(rp - pRot);
+                deltaC = MathUtil.WrapDeg(rc - cRot);
+            }
+            else
+            {
+                double baseA = Math.Atan2(uy, ux);
+                double denom = 2 * l1 * dEff;
+                if (denom == 0 || double.IsNaN(denom)) denom = 1;
+                double cosA = (l1 * l1 + dEff * dEff - l2 * l2) / denom;
+                double a1 = baseA + (bendPositive ? -1 : 1) * Math.Acos(Math.Max(-1, Math.Min(1, cosA)));
+                double curDir = Math.Atan2(ch.World.Y - py, ch.World.X - px);
+                double sP = Det(p.Parent != null ? p.Parent.World : root);
+                deltaP = MathUtil.WrapDeg((a1 - curDir) * MathUtil.RAD) * sP;
+                p.Applied.Rotation = pRot + deltaP;
+                p.UpdateSubtree(root);
+                double want2 = Math.Atan2(ay - ch.World.Y, ax - ch.World.X) * MathUtil.RAD;
+                double sC = Det(p.World);
+                deltaC = MathUtil.WrapDeg(want2 - ch.WorldRotation) * sC;
+            }
             p.Applied.Rotation = pRot + deltaP * mix;
             ch.Applied.Rotation = cRot + deltaC * mix;
             p.UpdateWorld(root);
@@ -753,7 +768,7 @@ namespace OpenBone
             double m = v.TryGetValue("mix", out var mm) ? mm : 1;
             double mr = V(v, "mixRotate") * m, mt = V(v, "mixTranslate") * m, ms = V(v, "mixScale") * m;
             double mh = (v.TryGetValue("mixShear", out var msh) ? msh : 0) * m;
-            if (mr <= 0 && mt <= 0 && ms <= 0 && mh <= 0) return;
+            if (mr == 0 && mt == 0 && ms == 0 && mh == 0) return;
             var target = BoneById(c.Target);
             if (target == null) return;
             var root = RootMatrix;
@@ -798,13 +813,13 @@ namespace OpenBone
                 if (c.Relative)
                 {
                     var s = SetupWorldOf(target.Data.Id);
-                    if (mr > 0) RotateAxes(w, (MathUtil.WrapDeg(MathUtil.WorldRotation(tw) - MathUtil.WorldRotation(s)) + c.OffsetRotation) * mr * MathUtil.DEG);
-                    if (mt > 0)
+                    if (mr != 0) RotateAxes(w, (MathUtil.WrapDeg(MathUtil.WorldRotation(tw) - MathUtil.WorldRotation(s)) + c.OffsetRotation) * mr * MathUtil.DEG);
+                    if (mt != 0)
                     {
                         w.X += (tw.X - s.X + c.OffsetX) * mt;
                         w.Y += (tw.Y - s.Y + c.OffsetY) * mt;
                     }
-                    if (ms > 0)
+                    if (ms != 0)
                     {
                         double kx = 1 + (MathUtil.WorldScaleX(tw) / Or1(MathUtil.WorldScaleX(s)) - 1 + offScaleX) * ms;
                         double ky = 1 + (MathUtil.WorldScaleY(tw) / Or1(MathUtil.WorldScaleY(s)) - 1 + offScaleY) * ms;
@@ -813,18 +828,18 @@ namespace OpenBone
                         w.B *= ky;
                         w.D *= ky;
                     }
-                    if (mh > 0) SetSkew(w, SkewOf(w) + (MathUtil.WrapDeg(SkewOf(tw) - SkewOf(s)) + offShear) * mh);
+                    if (mh != 0) SetSkew(w, SkewOf(w) + (MathUtil.WrapDeg(SkewOf(tw) - SkewOf(s)) + offShear) * mh);
                 }
                 else
                 {
-                    if (mr > 0) RotateAxes(w, MathUtil.WrapDeg(MathUtil.WorldRotation(tw) + c.OffsetRotation - MathUtil.WorldRotation(w)) * mr * MathUtil.DEG);
-                    if (mt > 0)
+                    if (mr != 0) RotateAxes(w, MathUtil.WrapDeg(MathUtil.WorldRotation(tw) + c.OffsetRotation - MathUtil.WorldRotation(w)) * mr * MathUtil.DEG);
+                    if (mt != 0)
                     {
                         tw.Apply(c.OffsetX, c.OffsetY, out var ox, out var oy);
                         w.X += (ox - w.X) * mt;
                         w.Y += (oy - w.Y) * mt;
                     }
-                    if (ms > 0)
+                    if (ms != 0)
                     {
                         double sx = Or1(MathUtil.WorldScaleX(w)), sy = Or1(MathUtil.WorldScaleY(w));
                         double kx = (sx + (MathUtil.WorldScaleX(tw) + offScaleX - sx) * ms) / sx;
@@ -834,7 +849,7 @@ namespace OpenBone
                         w.B *= ky;
                         w.D *= ky;
                     }
-                    if (mh > 0)
+                    if (mh != 0)
                     {
                         double sb = SkewOf(w);
                         SetSkew(w, sb + MathUtil.WrapDeg(SkewOf(tw) + offShear - sb) * mh);
@@ -933,7 +948,7 @@ namespace OpenBone
                 {
                     if (!values.TryGetValue(ch, out var val)) continue;
                     double mix = ch == "rotation" ? mr : ch == "x" || ch == "y" ? mt : ch == "shearY" ? mh : ms;
-                    if (mix <= 0) continue;
+                    if (mix == 0) continue;
                     if (c.Local)
                     {
                         var p = b.Applied;
@@ -1305,12 +1320,18 @@ namespace OpenBone
                     verts = bba.Vertices; weights = bba.Weights;
                 }
                 int n = verts.Length / 2;
-                double[] deform = null;
-                if (linked != null) slot.Deform.TryGetValue(linked, out deform);
-                if (deform == null && att.Name != null) slot.Deform.TryGetValue(att.Name, out deform);
+                // A linked mesh that inherits deform uses its parent's deform keys (on this slot); its own keys otherwise.
+                string key = linked != null && (slot.Deform.ContainsKey(linked) || slot.DeformInfluences.ContainsKey(linked)) ? linked : att.Name;
+                double[] deform = null, perInfluence = null;
+                if (key != null)
+                {
+                    slot.Deform.TryGetValue(key, out deform);
+                    slot.DeformInfluences.TryGetValue(key, out perInfluence);
+                }
                 var o = new float[n * 2];
                 if (weights != null)
                 {
+                    int k = 0;
                     for (int vi = 0; vi < n; vi++)
                     {
                         double wx = 0, wy = 0;
@@ -1321,6 +1342,12 @@ namespace OpenBone
                             {
                                 var bm = BoneById(inf.Bone)?.World ?? m;
                                 double lx = inf.X + dx, ly = inf.Y + dy;
+                                if (perInfluence != null)
+                                {
+                                    if (k < perInfluence.Length) lx += perInfluence[k];
+                                    if (k + 1 < perInfluence.Length) ly += perInfluence[k + 1];
+                                    k += 2;
+                                }
                                 wx += (bm.A * lx + bm.B * ly + bm.X) * inf.Weight;
                                 wy += (bm.C * lx + bm.D * ly + bm.Y) * inf.Weight;
                             }
