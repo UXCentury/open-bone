@@ -1,6 +1,6 @@
 {
   "name": "@openbone/canvaskit",
-  "version": "0.6.3",
+  "version": "0.7.0",
   "description": "OpenBone runtime for CanvasKit (Skia WebAssembly): renderer and player",
   "keywords": [
     "openbone",

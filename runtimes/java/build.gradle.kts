@@ -12,7 +12,7 @@ plugins {
 allprojects {
   // Maven coordinates: io.openbone:openbone-<module>. The Java/Kotlin packages stay com.openbone.*.
   group = "io.openbone"
-  version = "0.6.3"
+  version = "0.7.0"
 }
 
 extra["gdxVersion"] = "1.14.2"

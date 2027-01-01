@@ -2,7 +2,7 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
-## Unreleased
+## 0.7.0 (2027-01-01)
 
 - **Two-bone IK reaches its target with uneven scale.** When a bone of the arm or its parent was stretched, squashed or
   sheared, the tip missed the target. Arms with even scale pose exactly as before

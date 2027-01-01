@@ -1,3 +1,11 @@
+## 0.7.0
+
+- Two-bone IK reaches its target when a bone of the arm or its parent is stretched, squashed or sheared.
+- Timelines can start at their first key; until then the setup pose, or a lower track, shows.
+- Transform constraint mixes below 0 work in world space too.
+- Plays files with the new inherit mode `noRotationStretch` and with deform keys that hold an offset per bone. Older
+  versions refuse these files with a clear message.
+
 ## 0.6.3
 
 - No changes to the plugin; released with the other OpenBone packages.
