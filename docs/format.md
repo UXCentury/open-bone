@@ -276,6 +276,8 @@ On import from 3.8 skeleton JSON, adjacent rotation keys follow the shortest arc
 −170° become 170° and 190° before adding the setup rotation. In 4.x, the importer preserves the authored turns.
 The skeleton JSON importer uses one easing curve per colour key. For separate 4.x channel curves, the first
 changing channel sets the easing for that colour. Light and dark keys are handled separately.
+An imported 4.x numeric curve can have equal endpoint values and still move in between. The importer splits
+such a curve into two segments so each can use normalised value handles.
 
 | `target` | `property` | Notes |
 |---|---|---|

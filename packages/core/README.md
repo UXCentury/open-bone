@@ -208,6 +208,7 @@ without trailing whitespace. Missing images keep their dimensions and use a tran
 call `unpremultiplyPixels` on the RGBA bytes of those crops before encoding.
 The importer preserves slot colour easing. When channels have separate curves, it uses the first changing channel
 for each light or dark colour key.
+When a 4.x numeric curve leaves a value and returns to it, the importer can add one intermediate key to keep the motion.
 
 ```ts
 import { writeFileSync } from "node:fs";

@@ -313,6 +313,52 @@ describe("skeleton JSON import", () => {
     [w.a, w.c, w.b, w.d].forEach((v, i) => expect(v).toBeCloseTo([0, 1, -2, 0][i]));
   });
 
+  it("keeps a 4.x value excursion even when both keys have the same value", () => {
+    const x = [1 / 3, 8, 2 / 3, -8];
+    const y = [1 / 3, 8, 2 / 3, 8];
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root", y: 10 }],
+      animations: { bob: { bones: { root: { translate: [{ curve: [...x, ...y] }, { time: 1 }] } } } },
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    const bone = sk.findBone("root")!;
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      applyAnimation(sk, doc.animations[0], t);
+      expect(bone.y).toBeCloseTo(10 + 24 * t * (1 - t), 3);
+      expect(bone.x).toBeCloseTo(24 * t * (1 - t) * (1 - 2 * t), 3);
+    }
+    expect(validate(doc).filter((i) => i.level === "error")).toEqual([]);
+  });
+
+  it("splits in curve time and applies the setup scale to the extra key", () => {
+    const scalex = [{ value: 1, curve: [0, 3, 0, 3] }, { time: 1, value: 1 }];
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root", scaleX: 2 }],
+      animations: { pulse: { bones: { root: { scalex } } } },
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    // x(t) = t³, so the value peaks one eighth of a second into the segment.
+    applyAnimation(sk, doc.animations[0], 0.125);
+    expect(sk.findBone("root")!.scaleX).toBeCloseTo(5);
+  });
+
+  it("keeps flat channels and stepped keys free of extra keys", () => {
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      animations: { hold: { bones: { root: { translatex: [
+        { curve: [0.25, 0, 0.75, 0] }, { time: 1, curve: "stepped" }, { time: 2 },
+      ] } } } },
+    });
+    const keys = tl(doc, "hold", "bone", "root", "x")!.keys;
+    expect(keys.map((k) => k.time)).toEqual([0, 1, 2]);
+    expect(keys[1].curve).toBe("stepped");
+  });
+
   it("turns keyed image sequences into sequence attachments", () => {
     const { doc } = importSpine(v41, IMAGES);
     const fx = doc.skeleton.slots[2];

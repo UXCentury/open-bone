@@ -1,7 +1,7 @@
 import { influenceValues } from "../deform-layout.ts";
 import { createDocument, newId, normalizeDocument } from "../document.ts";
 import { syncLinkedMeshes } from "../linked.ts";
-import { apply as applyM, invert, parseHex, wrapDeg } from "../math.ts";
+import { apply as applyM, invert, lerp, parseHex, wrapDeg } from "../math.ts";
 import { setupWorld } from "../setup.ts";
 import type {
   AnimationData,
@@ -379,17 +379,53 @@ function curveOf(ctx: Ctx, keys: J[], k: number, vi: number, v0: number, v1: num
   return [r4(nx1), r4((cy1 - v0) / dv), r4(nx2), r4((cy2 - v0) / dv)];
 }
 
+/** The two halves of a cubic at parameter t, sharing the middle point. */
+function splitAxis(a: number, b: number, c: number, d: number, t: number) {
+  const ab = lerp(a, b, t);
+  const bc = lerp(b, c, t);
+  const cd = lerp(c, d, t);
+  const left = lerp(ab, bc, t);
+  const right = lerp(bc, cd, t);
+  return [ab, left, lerp(left, right, t), right, cd];
+}
+
 /**
  * Number keys from source keyframes: `read(key)` gives the source value (defaults applied), `abs` turns it into the
  * OpenBone value, `vi` is the value's index in a multi-value curve.
  */
 function numberKeys(ctx: Ctx, keys: J[], read: (k: J) => number, abs: (v: number) => number, vi = 0): Key<number>[] {
   const raw = keys.map(read);
-  return keys.map((k, i) => ({
-    time: r4(k.time ?? 0),
-    value: r4(abs(raw[i])),
-    curve: curveOf(ctx, keys, i, vi, raw[i], raw[i + 1] ?? raw[i]),
-  }));
+  const out: Key<number>[] = [];
+  keys.forEach((k, i) => {
+    const key: Key<number> = {
+      time: r4(k.time ?? 0),
+      value: r4(abs(raw[i])),
+      curve: curveOf(ctx, keys, i, vi, raw[i], raw[i + 1] ?? raw[i]),
+    };
+    out.push(key);
+    // Equal endpoints cannot encode a bump with normalised value handles. Split the absolute cubic once.
+    if (!ctx.v4 || !keys[i + 1] || raw[i] !== raw[i + 1] || !Array.isArray(k.curve) || k.curve.length < vi * 4 + 4) return;
+    const [x1, y1, x2, y2] = k.curve.slice(vi * 4, vi * 4 + 4);
+    const a = y1 - raw[i];
+    const b = y2 - raw[i];
+    if (a === 0 && b === 0) return;
+    const end = r4(keys[i + 1].time ?? 0);
+    if (x1 < key.time || x1 > end || x2 < key.time || x2 > end) return;
+    // Opposite handles can cancel at the midpoint. Split on the side of the larger handle instead.
+    const t = a * b >= 0 ? 0.5 : Math.abs(a) > Math.abs(b) ? 0.25 : 0.75;
+    const [xa, xb, time, xc, xd] = splitAxis(key.time, x1, x2, end, t);
+    const [ya, yb, dy, yc, yd] = splitAxis(0, a, b, 0, t);
+    if (time <= key.time || time >= end || Math.abs(dy) < 1e-9) return;
+    const left = time - key.time;
+    const right = end - time;
+    key.curve = [(xa - key.time) / left, ya / dy, (xb - key.time) / left, yb / dy];
+    out.push({
+      time,
+      value: r4(abs(raw[i] + dy)),
+      curve: [(xc - time) / right, 1 - yc / dy, (xd - time) / right, 1 - yd / dy],
+    });
+  });
+  return out;
 }
 
 const differs = (keys: Key<number>[], setup: number) => keys.some((k) => Math.abs(k.value - setup) > 1e-6) || keys.length > 1;
