@@ -492,7 +492,8 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     ctx.eventByName.set(name, ev);
   }
 
-  // Constraints
+  // The source defaults an omitted order to zero. OpenBone would use the index in the grouped list.
+  const readOrder = (c: J): number => (typeof c.order === "number" ? c.order : 0);
   const v4 = ctx.v4;
   for (const c of (j.ik ?? []) as J[]) {
     const bones = ((c.bones ?? []) as string[]).map((n) => ctx.boneByName.get(n)?.id).filter((x): x is Id => !!x);
@@ -504,7 +505,7 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     const ik: IkConstraintData = {
       id: newId("ik"),
       name: String(c.name),
-      ...(typeof c.order === "number" ? { order: c.order } : {}),
+      order: readOrder(c),
       bones,
       target: target.id,
       mix: c.mix ?? 1,
@@ -536,7 +537,7 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     const t: TransformConstraintData = {
       id: newId("transform"),
       name: String(c.name),
-      ...(typeof c.order === "number" ? { order: c.order } : {}),
+      order: readOrder(c),
       bones,
       target: target.id,
       mixRotate: v4 ? (c.mixRotate ?? 1) : (c.rotateMix ?? 1),
@@ -573,7 +574,7 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     const p: PathConstraintData = {
       id: newId("path"),
       name: String(c.name),
-      ...(typeof c.order === "number" ? { order: c.order } : {}),
+      order: readOrder(c),
       bones,
       target: target.id,
       positionMode: c.positionMode === "fixed" ? "fixed" : "percent",
@@ -600,7 +601,7 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     const p: PhysicsConstraintData = {
       id: newId("physics"),
       name: String(c.name),
-      ...(typeof c.order === "number" ? { order: c.order } : {}),
+      order: readOrder(c),
       bone: bone.id,
       x: c.x ?? 0,
       y: c.y ?? 0,

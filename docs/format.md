@@ -142,6 +142,9 @@ in one list sorted by a key: `order` when set, otherwise the constraint's index 
 anywhere this is exactly the default order. The `setConstraintOrder` op writes `order` 0..n-1 on every constraint (an
 empty list removes them all); constraints added afterwards get the next number.
 
+When importing skeleton JSON in the 3.8–4.2 layout, the importer writes `order: 0` for any constraint that omits
+the field. This preserves the source order across constraint kinds.
+
 ### Reference scale
 
 `skeleton.referenceScale` (default 100) is the size, in percent, the rig's physics and IK values were made for:

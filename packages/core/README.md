@@ -198,6 +198,9 @@ Skeleton JSON in the 3.8–4.2 layout (with its `.atlas` or loose images) and Dr
 next to the JSON, cuts the atlas regions back into images and embeds them; the CLI does the same with
 `openbone import hero.json`.
 
+For the 3.8–4.2 layout, the importer fills in a missing constraint `order` with `0`. This keeps a constraint that
+moves an IK target ahead of an IK constraint with `order: 1`.
+
 ```ts
 import { writeFileSync } from "node:fs";
 import { serialize } from "@openbone/core";

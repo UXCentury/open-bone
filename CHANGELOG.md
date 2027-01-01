@@ -25,6 +25,8 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 - All of this is in every runtime. Files that use late timelines, the new inherit mode or per-bone deform keys need
   runtimes from this version on; older ones refuse them with a clear message. Three new conformance fixtures:
   `unevenIk`, `signedMixes` and `lateKeys`.
+- Skeleton JSON import now preserves the solve order when the first constraint omits `order`. This fixes poses
+  where IK ran before another constraint moved its target.
 
 ## 0.6.3 (2026-12-31)
 

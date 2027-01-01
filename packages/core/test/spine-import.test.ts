@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drawOrderFromOffsets, importSpine, isSpineJson, parseSpineAtlas, validate } from "../src/index.ts";
+import { constraintOrder, drawOrderFromOffsets, importSpine, isSpineJson, parseSpineAtlas, validate } from "../src/index.ts";
 import type { OpenBoneDocument, Timeline } from "../src/index.ts";
 import { Skeleton, applyAnimation } from "../../runtime/src/index.ts";
 
@@ -111,6 +111,42 @@ describe("skeleton JSON import", () => {
     expect(missingImages).toEqual([]);
     expect(warnings.filter((w) => /not supported/.test(w))).toEqual([]);
     expect(validate(doc).filter((i) => i.level === "error")).toEqual([]);
+  });
+
+  it("moves the target before solving IK when the transform omits order", () => {
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [
+        { name: "root" },
+        { name: "arm", parent: "root", length: 10 },
+        { name: "target", parent: "root", x: 10 },
+        { name: "goal", parent: "root", y: 10 },
+      ],
+      ik: [{ name: "aim", bones: ["arm"], target: "target", order: 1 }],
+      transform: [{ name: "move", bones: ["target"], target: "goal" }],
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    sk.updateWorldTransform();
+    const arm = sk.findBone("arm")!.world;
+    expect(arm.a).toBeCloseTo(0);
+    expect(arm.c).toBeCloseTo(1);
+    expect(doc.skeleton.ik[0].order).toBe(1);
+  });
+
+  it.each([
+    { kind: "ik", data: { bones: ["b"], target: "root" } },
+    { kind: "transform", data: { bones: ["b"], target: "root" } },
+    { kind: "path", data: { bones: ["b"], target: "track" } },
+    { kind: "physics", data: { bone: "b" } },
+  ])("imports an omitted $kind order as zero", ({ kind, data }) => {
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }, { name: "b", parent: "root" }],
+      slots: [{ name: "track", bone: "root" }],
+      [kind]: [{ name: "test", ...data }],
+    });
+    expect(constraintOrder(doc.skeleton)[0].data.order).toBe(0);
   });
 
   it("keeps weighted meshes where they were and links linked meshes to their parent", () => {
