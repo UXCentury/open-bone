@@ -269,6 +269,9 @@ An animation has a `duration`, `timelines`, `events` and optional `audio` keys. 
 (left out of exports unless picked), `color` (for the editor's lists) and `markers`: `[{ "time", "name", "color?" }]`,
 named points in time shown on the editor's timeline. Runtimes ignore `color` and `markers`.
 
+On import from 3.8 skeleton JSON, adjacent rotation keys follow the shortest arc. For example, angles of 170° and
+−170° become 170° and 190° before adding the setup rotation. In 4.x, the importer preserves the authored turns.
+
 | `target` | `property` | Notes |
 |---|---|---|
 | `bone` | `rotation`, `x`, `y`, `scaleX`, `scaleY`, `shearX`, `shearY` | |

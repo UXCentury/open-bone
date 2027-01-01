@@ -1,7 +1,7 @@
 import { influenceValues } from "../deform-layout.ts";
 import { createDocument, newId, normalizeDocument } from "../document.ts";
 import { syncLinkedMeshes } from "../linked.ts";
-import { apply as applyM, invert } from "../math.ts";
+import { apply as applyM, invert, wrapDeg } from "../math.ts";
 import { setupWorld } from "../setup.ts";
 import type {
   AnimationData,
@@ -758,9 +758,18 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
     for (const [type, keys] of Object.entries(props)) {
       if (!Array.isArray(keys) || !keys.length) continue;
       switch (type) {
-        case "rotate":
-          push("rotation", numberKeys(ctx, keys, (k) => (v4 ? (k.value ?? 0) : (k.angle ?? 0)), (v) => bone.rotation + v));
+        case "rotate": {
+          const rotation = numberKeys(ctx, keys, (k) => (v4 ? (k.value ?? 0) : (k.angle ?? 0)), (v) => bone.rotation + v);
+          // 3.8 stores angles on a circle. Unwrap adjacent keys before linear interpolation in OpenBone.
+          if (!v4) {
+            for (let i = 1; i < rotation.length; i++) {
+              const prev = rotation[i - 1].value;
+              rotation[i].value = r4(prev + wrapDeg(rotation[i].value - prev));
+            }
+          }
+          push("rotation", rotation);
           break;
+        }
         case "translate":
           push("x", numberKeys(ctx, keys, (k) => k.x ?? 0, (v) => bone.x + v, 0));
           push("y", numberKeys(ctx, keys, (k) => k.y ?? 0, (v) => bone.y + v, 1));

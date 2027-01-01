@@ -279,6 +279,29 @@ describe("skeleton JSON import", () => {
     expect(seq.keys.map((k) => k.value)).toEqual([0, 9.999, 1]);
   });
 
+  it("takes the short arc across 180 degrees for 3.8 rotations", () => {
+    const { doc } = importSpine({
+      skeleton: { spine: "3.8.99" },
+      bones: [{ name: "root", rotation: 5 }],
+      animations: { turn: { bones: { root: { rotate: [{ angle: 170 }, { time: 1, angle: -170 }, { time: 2, angle: 170 }] } } } },
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    for (const time of [0.5, 1.5]) {
+      applyAnimation(sk, doc.animations[0], time);
+      expect(sk.findBone("root")!.rotation).toBeCloseTo(185);
+    }
+  });
+
+  it("keeps deliberate full turns in 4.x rotations", () => {
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      animations: { turn: { bones: { root: { rotate: [{ value: 0 }, { time: 1, value: 720 }] } } } },
+    });
+    expect(tl(doc, "turn", "bone", "root", "rotation")!.keys[1].value).toBe(720);
+  });
+
   it("reads the 3.8 layout (angle keys, normalised curves, mixes, deform section)", () => {
     const v38 = {
       skeleton: { spine: "3.8.99" },
