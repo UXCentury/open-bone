@@ -494,8 +494,8 @@ void main() {
     });
   }
 
-  test('suite has 33 files / 218 cases', () {
-    expect(files.length, 33);
-    expect(total, 218);
+  test('suite has 36 files / 235 cases', () {
+    expect(files.length, 36);
+    expect(total, 235);
   });
 }
