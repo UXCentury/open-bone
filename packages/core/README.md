@@ -202,6 +202,8 @@ For the 3.8–4.2 layout, the importer fills in a missing constraint `order` wit
 moves an IK target ahead of an IK constraint with `order: 1`.
 The importer unwraps 3.8 rotation keys along the shortest arc. It preserves full turns in 4.x files.
 When a clipping attachment names its own slot as the end, the importer keeps the mask active through the last slot.
+Atlas region names keep trailing spaces. If the exact image path is missing, the importer also tries the path
+without trailing whitespace. Missing images keep their dimensions and use a transparent placeholder.
 
 ```ts
 import { writeFileSync } from "node:fs";

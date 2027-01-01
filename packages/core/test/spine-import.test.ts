@@ -1,3 +1,4 @@
+import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
 import { constraintOrder, drawOrderFromOffsets, importSpine, isSpineJson, parseSpineAtlas, validate } from "../src/index.ts";
 import type { OpenBoneDocument, Timeline } from "../src/index.ts";
@@ -354,14 +355,36 @@ describe("skeleton JSON import", () => {
     expect(sk.drawList().map((item) => !!item.clip)).toEqual(clipped);
   });
 
-  it("keeps attachments whose images are missing, drawn empty, and lists them", () => {
+  it("keeps attachments whose images are missing, drawn empty, and lists them", async () => {
     const { doc, missingImages } = importSpine(v41, {});
     expect(missingImages).toContain("body");
-    expect(doc.images.find((i) => i.name === "body")).toMatchObject({ width: 40, height: 80 });
+    const body = doc.images.find((i) => i.name === "body")!;
+    expect(body).toMatchObject({ width: 40, height: 80 });
+    const context = createCanvas(1, 1).getContext("2d");
+    context.drawImage(await loadImage(body.src), 0, 0);
+    expect(context.getImageData(0, 0, 1, 1).data[3]).toBe(0);
   });
 });
 
 describe("atlas text", () => {
+  it("distinguishes region names with trailing spaces and falls back to trimmed paths", () => {
+    const atlas = parseSpineAtlas("hero.png\nsize:8,8\narm\nbounds:0,0,4,4\narm \nbounds:4,0,4,4\n");
+    expect(atlas.crops.map((c) => c.name)).toEqual(["arm", "arm "]);
+    const input = {
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      slots: [{ name: "s", bone: "root", attachment: "hand" }],
+      skins: [{ name: "default", attachments: { s: { hand: { path: "arm " } } } }],
+    };
+    const exact = importSpine(input, { arm: img(5, 5), "arm ": img(4, 4) });
+    expect(exact.doc.images[0].width).toBe(4);
+    const fallback = importSpine(input, new Map([["arm", img(5, 5)]]));
+    expect(fallback.missingImages).toEqual([]);
+    expect(fallback.doc.images[0].width).toBe(5);
+    input.skins[0].attachments.s.hand.path = "arm";
+    expect(importSpine(input, { "arm ": img(4, 4) }).missingImages).toEqual([]);
+  });
+
   it("reads the old indented layout, with trimming and rotation", () => {
     const a = parseSpineAtlas(`
 hero.png

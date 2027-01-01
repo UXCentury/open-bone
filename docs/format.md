@@ -362,6 +362,9 @@ when it ends. Binary files store embedded audio as raw bytes.
 Images are embedded as `data:` URIs or stored as paths relative to the `.obone` file. An image whose `src` is `""`
 exists only in the atlas.
 
+When importing skeleton JSON, the importer keeps trailing spaces in atlas region names. It uses a transparent
+placeholder for missing images and reports their paths in `missingImages`.
+
 The optional atlas (set with the `setAtlas` op) has `pages`, packed textures, and `regions`, each saying where an image
 lives in a page:
 
