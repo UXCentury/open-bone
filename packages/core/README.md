@@ -204,6 +204,8 @@ The importer unwraps 3.8 rotation keys along the shortest arc. It preserves full
 When a clipping attachment names its own slot as the end, the importer keeps the mask active through the last slot.
 Atlas region names keep trailing spaces. If the exact image path is missing, the importer also tries the path
 without trailing whitespace. Missing images keep their dimensions and use a transparent placeholder.
+`parseSpineAtlas` marks crops from premultiplied pages with `pma: true`. When extracting standalone images,
+call `unpremultiplyPixels` on the RGBA bytes of those crops before encoding.
 
 ```ts
 import { writeFileSync } from "node:fs";

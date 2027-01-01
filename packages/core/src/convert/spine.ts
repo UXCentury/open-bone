@@ -93,6 +93,7 @@ export function parseSpineAtlas(text: string): ParsedSpineAtlas {
     out.crops.push({
       name,
       page: page.name,
+      ...(page.pma ? { pma: true } : {}),
       x,
       y,
       width: w,

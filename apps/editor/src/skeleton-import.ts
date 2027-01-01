@@ -1,4 +1,4 @@
-import { type AtlasCrop, type ImportResult, type SourceImage, importDragonBones, importSpine, isDragonBones, isSpineJson, parseDragonBonesAtlas, parseSpineAtlas } from "@openbone/core";
+import { type AtlasCrop, type ImportResult, type SourceImage, importDragonBones, importSpine, isDragonBones, isSpineJson, parseDragonBonesAtlas, parseSpineAtlas, unpremultiplyPixels } from "@openbone/core";
 import { confirmDiscard } from "./destructive.ts";
 import { askForm } from "./dialogs.tsx";
 import { imageSize, readFileAsDataUrl } from "./images.ts";
@@ -93,6 +93,12 @@ export async function cutAtlas(crops: AtlasCrop[], pages: Map<string, string>): 
     // The region was turned clockwise by `rotate` to pack it; turn it back.
     g.rotate((-c.rotate * Math.PI) / 180);
     g.drawImage(page, c.x, c.y, pw, ph, -pw / 2, -ph / 2, pw, ph);
+    if (c.pma) {
+      const pixels = g.getImageData(0, 0, canvas.width, canvas.height);
+      unpremultiplyPixels(pixels.data);
+      g.resetTransform();
+      g.putImageData(pixels, 0, 0);
+    }
     images.set(c.name, { src: canvas.toDataURL("image/png"), width: canvas.width, height: canvas.height });
   }
   return { images, missingPages: [...missingPages] };

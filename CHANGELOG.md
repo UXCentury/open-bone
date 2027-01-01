@@ -30,6 +30,7 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 - Importing 3.8 skeleton JSON no longer makes bones spin the long way when rotations cross 180 degrees.
 - Skeleton JSON masks that name their own slot as the end now clip the remaining slots after import.
 - Skeleton JSON import recognises atlas regions with trailing spaces and shows missing images as transparent.
+- Skeleton imports in the editor, CLI and MCP server now preserve soft edges on premultiplied atlas pages.
 
 ## 0.6.3 (2026-12-31)
 

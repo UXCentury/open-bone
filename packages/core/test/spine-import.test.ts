@@ -439,6 +439,7 @@ bounds:0,0,8,8
       ["fx", "hero_2.png", 0],
     ]);
     expect(a.crops[0]).toMatchObject({ offsetX: 1, offsetY: 1, originalWidth: 54, originalHeight: 64 });
+    expect(a.crops.map((c) => !!c.pma)).toEqual([true, true, false]);
   });
 });
 
