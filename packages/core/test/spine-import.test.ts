@@ -388,6 +388,38 @@ describe("skeleton JSON import", () => {
     expect(keys[1].curve).toBe("stepped");
   });
 
+  it("keeps stepped keys and events on the original time boundary", () => {
+    const time = 0.06666666;
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      events: { hit: {} },
+      animations: {
+        jump: {
+          bones: { root: { translatex: [{ curve: "stepped" }, { time, value: 10 }] } },
+          events: [{ name: "hit", time }],
+        },
+      },
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    const anim = doc.animations[0];
+    applyAnimation(sk, anim, time - 0.00001);
+    expect(sk.findBone("root")!.x).toBe(0);
+    applyAnimation(sk, anim, 2 / 30);
+    expect(sk.findBone("root")!.x).toBe(10);
+    expect(anim.events[0].time).toBe(time);
+  });
+
+  it("does not insert a sequence key before a very short interval", () => {
+    const input = structuredClone(v41);
+    const keys = input.animations.walk.attachments.default.fx.spark.sequence;
+    keys[1].time = 0.00005;
+    const { doc } = importSpine(input, IMAGES);
+    const seq = doc.animations[0].timelines.find((t) => t.target === "sequence")!;
+    expect(seq.keys.map((k) => k.time)).toEqual([0, 0.00005]);
+  });
+
   it("turns keyed image sequences into sequence attachments", () => {
     const { doc } = importSpine(v41, IMAGES);
     const fx = doc.skeleton.slots[2];

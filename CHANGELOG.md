@@ -34,6 +34,7 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 - Skeleton JSON import keeps the easing of slot colour and opacity changes.
 - Skeleton JSON import now preserves 4.x numeric curves that move away from a value and return to it.
 - Importing 4.x skeleton JSON preserves outlying Bézier time handles when the curve still moves forward.
+- Skeleton JSON import preserves key and event times so stepped changes play on the intended frame.
 
 ## 0.6.3 (2026-12-31)
 

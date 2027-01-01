@@ -280,6 +280,8 @@ An imported 4.x numeric curve can have equal endpoint values and still move in b
 such a curve into two segments so each can use normalised value handles.
 For imported 4.x curves, a normalised time handle can lie outside 0..1 while the time coordinate is still
 monotone. The importer preserves such handles so the timing remains intact.
+The skeleton JSON importer preserves source key and event times in seconds. Rounding these times can move
+a stepped change past the frame that should display it.
 
 | `target` | `property` | Notes |
 |---|---|---|
