@@ -374,21 +374,37 @@ function curveOf(ctx: Ctx, keys: J[], k: number, vi: number, v0: number, v1: num
   const dt = t1 - t0 || 1;
   const dv = v1 - v0;
   if (Math.abs(dv) < 1e-9) return "linear";
-  let x1 = (cx1 - t0) / dt;
-  let x2 = (cx2 - t0) / dt;
-  if (x1 < 0 || x1 > 1 || x2 < 0 || x2 > 1) {
-    // The time derivative divided by 3 is x1(1-s)² + 2(x2-x1)s(1-s) + (1-x2)s².
-    // It stays non-negative when x1 and 1-x2 are non-negative and x2-x1 >= -sqrt(x1*(1-x2)).
-    if (x1 < 0 || x2 > 1 || x2 - x1 < -Math.sqrt(x1 * (1 - x2))) {
-      ctx.warnings.add("Some curves go backwards in time. Their time handles were clamped to the key span.");
-      x1 = Math.min(1, Math.max(0, x1));
-      x2 = Math.min(1, Math.max(0, x2));
-    }
-  } else {
-    x1 = r4(x1);
-    x2 = r4(x2);
-  }
+  const [h1, h2] = timeHandles(ctx, t0, t1, cx1, cx2);
+  // Handles inside the key span are rounded; outlying ones are kept as they are.
+  const inside = h1 >= t0 && h1 <= t1 && h2 >= t0 && h2 <= t1;
+  const norm = (t: number) => (inside ? r4((t - t0) / dt) : (t - t0) / dt);
+  const x1 = norm(h1);
+  const x2 = norm(h2);
   return [x1, r4((cy1 - v0) / dv), x2, r4((cy2 - v0) / dv)];
+}
+
+/** Seconds a time handle may miss the key span by because the file's times and handles were rounded differently. */
+const HANDLE_ROUNDING = 1e-3;
+
+/**
+ * Time handles (seconds) between keys at `t0` and `t1`. Outlying handles stay while time keeps moving forward; when it
+ * would go backwards they are clamped to the key span, with a warning unless rounding explains the miss.
+ */
+function timeHandles(ctx: Ctx, t0: number, t1: number, h1: number, h2: number): [number, number] {
+  const dt = t1 - t0 || 1;
+  const x1 = (h1 - t0) / dt;
+  const x2 = (h2 - t0) / dt;
+  // The time derivative divided by 3 is x1(1-s)² + 2(x2-x1)s(1-s) + (1-x2)s².
+  // It stays non-negative when x1 and 1-x2 are non-negative and x2-x1 >= -sqrt(x1*(1-x2)).
+  if (x1 >= 0 && x2 <= 1 && x2 - x1 >= -Math.sqrt(x1 * (1 - x2))) return [h1, h2];
+  const clamp = (t: number) => Math.min(t1, Math.max(t0, t));
+  // Try again with only the handles that rounding explains moved onto the span.
+  const snap = (t: number) => (Math.abs(t - clamp(t)) <= HANDLE_ROUNDING ? clamp(t) : t);
+  const s1 = snap(h1);
+  const s2 = snap(h2);
+  if (s1 !== h1 || s2 !== h2) return timeHandles(ctx, t0, t1, s1, s2);
+  ctx.warnings.add("Some curves go backwards in time. Their time handles were clamped to the key span.");
+  return [clamp(h1), clamp(h2)];
 }
 
 /** The two halves of a cubic at parameter t, sharing the middle point. */
@@ -417,12 +433,13 @@ function numberKeys(ctx: Ctx, keys: J[], read: (k: J) => number, abs: (v: number
     out.push(key);
     // Equal endpoints cannot encode a bump with normalised value handles. Split the absolute cubic once.
     if (!ctx.v4 || !keys[i + 1] || raw[i] !== raw[i + 1] || !Array.isArray(k.curve) || k.curve.length < vi * 4 + 4) return;
-    const [x1, y1, x2, y2] = k.curve.slice(vi * 4, vi * 4 + 4);
+    const [h1, y1, h2, y2] = k.curve.slice(vi * 4, vi * 4 + 4);
     const a = y1 - raw[i];
     const b = y2 - raw[i];
     if (a === 0 && b === 0) return;
     const end = keys[i + 1].time ?? 0;
-    if (x1 < key.time || x1 > end || x2 < key.time || x2 > end) return;
+    if (end <= key.time) return;
+    const [x1, x2] = timeHandles(ctx, key.time, end, h1, h2);
     // Opposite handles can cancel at the midpoint. Split on the side of the larger handle instead.
     const t = a * b >= 0 ? 0.5 : Math.abs(a) > Math.abs(b) ? 0.25 : 0.75;
     const [xa, xb, time, xc, xd] = splitAxis(key.time, x1, x2, end, t);
@@ -890,11 +907,13 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
         } else if (offset === "alpha") {
           curve = curveOf(ctx, keys, i, 0, k.value ?? 1, next.value ?? 1);
         } else {
-          // One OpenBone colour key shares its easing across channels. Ignore flat channels in a fade.
+          // One OpenBone colour key shares its easing across channels: the one that changes most is the one seen.
           const from = parseHex(values[i]);
           const to = parseHex(values[i + 1]);
-          const channel = from.findIndex((v, j) => v !== to[j]);
-          curve = channel < 0 ? "linear" : curveOf(ctx, keys, i, offset + channel, from[channel], to[channel]);
+          const change = from.map((v, j) => Math.abs(to[j] - v));
+          const most = Math.max(...change);
+          const channel = change.indexOf(most);
+          curve = most === 0 ? "linear" : curveOf(ctx, keys, i, offset + channel, from[channel], to[channel]);
         }
         return { time: k.time ?? 0, value: values[i], curve };
       });

@@ -272,16 +272,17 @@ An animation has a `duration`, `timelines`, `events` and optional `audio` keys. 
 (left out of exports unless picked), `color` (for the editor's lists) and `markers`: `[{ "time", "name", "color?" }]`,
 named points in time shown on the editor's timeline. Runtimes ignore `color` and `markers`.
 
-On import from 3.8 skeleton JSON, adjacent rotation keys follow the shortest arc. For example, angles of 170° and
-−170° become 170° and 190° before adding the setup rotation. In 4.x, the importer preserves the authored turns.
-The skeleton JSON importer uses one easing curve per colour key. For separate 4.x channel curves, the first
-changing channel sets the easing for that colour. Light and dark keys are handled separately.
-An imported 4.x numeric curve can have equal endpoint values and still move in between. The importer splits
-such a curve into two segments so each can use normalised value handles.
-For imported 4.x curves, a normalised time handle can lie outside 0..1 while the time coordinate is still
-monotone. The importer preserves such handles so the timing remains intact.
-The skeleton JSON importer preserves source key and event times in seconds. Rounding these times can move
-a stepped change past the frame that should display it.
+When importing skeleton JSON:
+
+- 3.8 rotation keys follow the shortest arc: angles of 170° and −170° become 170° and 190° before adding the setup
+  rotation. In 4.x, the authored turns are kept.
+- A colour key has one easing curve. For separate 4.x channel curves, the channel that changes most sets it. Light and
+  dark keys are handled separately.
+- A 4.x numeric curve between equal values can still move in between. It is split into two segments, so each can use
+  normalised value handles.
+- A 4.x time handle outside the key span is kept while time still moves forward. Otherwise it is clamped to the span,
+  with a warning unless it misses only by rounding.
+- Key and event times are kept as they are: rounding them can move a stepped change past the frame that should show it.
 
 | `target` | `property` | Notes |
 |---|---|---|

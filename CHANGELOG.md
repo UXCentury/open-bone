@@ -25,16 +25,16 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
 - All of this is in every runtime. Files that use late timelines, the new inherit mode or per-bone deform keys need
   runtimes from this version on; older ones refuse them with a clear message. Three new conformance fixtures:
   `unevenIk`, `signedMixes` and `lateKeys`.
-- Skeleton JSON import now preserves the solve order when the first constraint omits `order`. This fixes poses
-  where IK ran before another constraint moved its target.
-- Importing 3.8 skeleton JSON no longer makes bones spin the long way when rotations cross 180 degrees.
-- Skeleton JSON masks that name their own slot as the end now clip the remaining slots after import.
-- Skeleton JSON import recognises atlas regions with trailing spaces and shows missing images as transparent.
-- Skeleton imports in the editor, CLI and MCP server now preserve soft edges on premultiplied atlas pages.
-- Skeleton JSON import keeps the easing of slot colour and opacity changes.
-- Skeleton JSON import now preserves 4.x numeric curves that move away from a value and return to it.
-- Importing 4.x skeleton JSON preserves outlying Bézier time handles when the curve still moves forward.
-- Skeleton JSON import preserves key and event times so stepped changes play on the intended frame.
+- **More faithful skeleton JSON import**, thanks to [LiyanChen-X](https://github.com/LiyanChen-X):
+  - Constraints solve in the right order when the first one omits `order` ([#28](https://github.com/UXCentury/open-bone/pull/28)).
+  - 3.8 rotations that cross 180 degrees no longer spin the long way ([#29](https://github.com/UXCentury/open-bone/pull/29)).
+  - Masks that name their own slot as the end clip the slots after it ([#30](https://github.com/UXCentury/open-bone/pull/30)).
+  - Key and event times are no longer rounded, so stepped changes play on the intended frame ([#32](https://github.com/UXCentury/open-bone/pull/32)).
+  - Slot colour and opacity changes keep their easing ([#34](https://github.com/UXCentury/open-bone/pull/34)).
+  - Atlas regions with trailing spaces are found, and missing images are transparent ([#36](https://github.com/UXCentury/open-bone/pull/36)).
+  - Premultiplied atlas pages keep their soft edges, in the editor, CLI and MCP server ([#37](https://github.com/UXCentury/open-bone/pull/37)).
+  - 4.x curves that leave a value and return to it keep their motion ([#38](https://github.com/UXCentury/open-bone/pull/38)).
+  - 4.x time handles outside the key span are kept while the curve still moves forward ([#40](https://github.com/UXCentury/open-bone/pull/40)).
 
 ## 0.6.3 (2026-12-31)
 

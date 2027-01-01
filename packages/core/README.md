@@ -206,11 +206,11 @@ Atlas region names keep trailing spaces. If the exact image path is missing, the
 without trailing whitespace. Missing images keep their dimensions and use a transparent placeholder.
 `parseSpineAtlas` marks crops from premultiplied pages with `pma: true`. When extracting standalone images,
 call `unpremultiplyPixels` on the RGBA bytes of those crops before encoding.
-The importer preserves slot colour easing. When channels have separate curves, it uses the first changing channel
-for each light or dark colour key.
+The importer preserves slot colour easing. When channels have separate curves, it uses the channel that
+changes most for each light or dark colour key.
 When a 4.x numeric curve leaves a value and returns to it, the importer can add one intermediate key to keep the motion.
 For 4.x skeleton JSON, time handles can lie outside the key span if time stays monotone. The importer warns
-when a curve reverses in time and clamps its time handles.
+when a curve reverses in time and clamps its time handles; handles that miss the span only by rounding are clamped silently.
 The importer keeps key and event times at the precision supplied in skeleton JSON.
 
 ```ts

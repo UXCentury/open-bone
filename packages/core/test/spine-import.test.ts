@@ -269,6 +269,62 @@ describe("skeleton JSON import", () => {
     expect(slot.dark![0]).toBeCloseTo(0.125);
   });
 
+  it("takes a colour's easing from the channel that changes most", () => {
+    const flat = [0.25, 1, 0.75, 1];
+    const { doc } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      slots: [{ name: "s", bone: "root" }],
+      animations: { fade: { slots: { s: { rgba: [
+        { color: "feffff00", curve: [...flat, ...flat, ...flat, 0.25, 0, 0.75, 0] },
+        { time: 1, color: "ffffffff" },
+      ] } } } },
+    });
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    applyAnimation(sk, doc.animations[0], 0.5);
+    expect(sk.findSlot("s")!.color[3]).toBeCloseTo(0.125);
+  });
+
+  it.each([
+    { name: "a bump between equal values", curve: [0.133, 8, 0.2, 8], end: 0, time: 0.2, min: 5.5, max: 6.1 },
+    { name: "a change", curve: [0.133, 0, 0.3, 10], end: 10, time: 0.2333, min: 4, max: 6 },
+    { name: "a handle just past the end", curve: [0.2, 8, 0.334, 8], end: 0, time: 0.2667, min: 5.5, max: 6.1 },
+  ])("accepts time handles that miss the key span by rounding: $name", ({ curve, end, time, min, max }) => {
+    const { doc, warnings } = importSpine({
+      skeleton: { spine: "4.2.0" },
+      bones: [{ name: "root" }],
+      animations: { a: { bones: { root: { translatex: [{ time: 0.1333, curve }, { time: 0.3333, value: end }] } } } },
+    });
+    expect(warnings).toEqual([]);
+    const sk = new Skeleton(doc);
+    sk.setToSetupPose();
+    applyAnimation(sk, doc.animations[0], time);
+    expect(sk.findBone("root")!.x).toBeGreaterThan(min);
+    expect(sk.findBone("root")!.x).toBeLessThan(max);
+  });
+
+  it("keeps a bump whose time handles lie outside the key span, and clamps it when time would reverse", () => {
+    const at = (curve: number[], time: number) => {
+      const { doc, warnings } = importSpine({
+        skeleton: { spine: "4.2.0" },
+        bones: [{ name: "root" }],
+        animations: { a: { bones: { root: { translatex: [{ curve }, { time: 1 }] } } } },
+      });
+      const sk = new Skeleton(doc);
+      sk.setToSetupPose();
+      applyAnimation(sk, doc.animations[0], time);
+      return { x: sk.findBone("root")!.x, warnings };
+    };
+    // Handles 1.1 and 0.4: at s = 0.5 the time is (3 * 1.1 + 3 * 0.4 + 1) / 8 and the value 0.75 * 8.
+    const kept = at([1.1, 8, 0.4, 8], 0.6875);
+    expect(kept.warnings).toEqual([]);
+    expect(kept.x).toBeCloseTo(6, 3);
+    const reversed = at([-0.5, 8, 0.5, 8], 0.3125);
+    expect(reversed.warnings).toHaveLength(1);
+    expect(reversed.x).toBeCloseTo(6, 3);
+  });
+
   it("keeps an offset per bone influence on weighted meshes and plays them", () => {
     const { doc, warnings } = importSpine(v41, IMAGES);
     const slotId = doc.skeleton.slots[1].id;
